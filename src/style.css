@@ -39,8 +39,8 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .hero-copy { text-shadow: 0 2px 24px #090e12; }
 .orbit-stage { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .orbit-track { position: absolute; inset: 0; }
-.orbit-track::before,.orbit-track::after { content: ''; position: absolute; inset: 9% 5%; border: 1px dashed #22e6f253; border-radius: 50%; }
-.orbit-track::after { inset: 15% 11%; border: 0; background: conic-gradient(from 20deg, transparent 0 16%, #22e6f2 19%, transparent 25% 54%, #b63ce8 59%, transparent 67% 100%); mask-image: radial-gradient(ellipse, transparent 69%, black 70%, transparent 72%); }
+.orbit-track::before,.orbit-track::after { content: ''; position: absolute; inset: 5% 15%; border: 1px dashed #22e6f253; border-radius: 50%; }
+.orbit-track::after { inset: -18% -6%; border: 0; background: conic-gradient(from 20deg, transparent 0 16%, #22e6f2 19%, transparent 25% 54%, #b63ce8 59%, transparent 67% 100%); mask-image: radial-gradient(ellipse, transparent 69%, black 70%, transparent 72%); }
 .orbit-track.kinetic::before { animation: track-pulse 9s ease-in-out infinite alternate; }
 .orbit-track.kinetic::after { animation: trail 20s linear infinite; }
 @keyframes trail { to { transform: rotate(360deg); } }
@@ -160,7 +160,7 @@ figure { margin: 0; }
   .hero-copy { padding-block: 24px; }
   .hero h1 { font-size: clamp(30px, 8vw, 60px); }
   
-  .orbit-item { width: clamp(40px, 11vw, 66px); }
+  .orbit-item { width: min(11vw, 62px); }
   .orbit-item:nth-child(n+7) .orbit-label { top: auto; bottom: 100%; }
   .orbit-item:nth-child(6n+1) .orbit-label { left: 0; transform: none; }
   .orbit-item:nth-child(6n) .orbit-label { left: auto; right: 0; transform: none; }

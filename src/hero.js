@@ -4,12 +4,9 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const control = document.querySelector('.motion-control');
 const hero = document.querySelector('.hero');
 const orbit = [...document.querySelectorAll('.orbit-item')];
-// Each emblem has its own phase and clock so motion never marches in lockstep.
-const orbitMotion = orbit.map((_, index) => ({
-  phase: index * Math.PI / 6 + Math.sin(index * 2.41) * .18,
-  rate: (index % 2 ? -1 : 1) * (.095 + (index * 7 % 11) * .008),
-  time: 0, speed: 1
-}));
+// Keep six slots on each track; bounded individual drift prevents bunching.
+const orbitMotion = orbit.map(() => ({ lag: 0 }));
+let orbitTime = 0;
 const rail = document.querySelector('.rail-fill');
 const marker = document.querySelector('.rail-marker');
 const links = [...document.querySelectorAll('.section-index a')];
@@ -71,26 +68,39 @@ function positionOrbit(dt) {
   if (!hero) return;
   const width = hero.clientWidth;
   const height = hero.clientHeight;
+  orbitTime += dt;
+  const time = orbitTime;
+  const iconSize = Math.max(0, ...orbit.map(item => item.offsetWidth));
+  const trackGap = Math.max(145, iconSize * 1.65);
+  const innerX = Math.max(width * .35, iconSize * 2.4);
+  const innerY = Math.max(height * .45, iconSize * 2.4);
   orbit.forEach((item, index) => {
     const state = orbitMotion[index];
-    const target = item.matches(':hover, :focus-visible') ? .18 : 1;
-    state.speed += (target - state.speed) * (1 - Math.exp(-dt * 4));
-    state.time += dt * state.speed;
-    const time = state.time;
+    const hovered = item.matches(':hover, :focus-visible');
+    state.lag += ((hovered ? .035 : 0) - state.lag) * (1 - Math.exp(-dt * 1.5));
     const ring = index % 2;
-    const angle = state.phase + time * state.rate + Math.sin(time * .31 + index) * .085;
+    const direction = ring ? -1 : 1;
+    const rate = ring ? .105 : .135;
+    const angle = index * Math.PI / 6 + direction * (time * rate - state.lag) + Math.sin(time * .31 + index * 1.8) * .065;
     const depth = (Math.sin(time * .42 + index * 1.7) + 1) / 2;
-    const drift = 1 + .045 * Math.sin(time * .47 + index * .8);
+    const radiusX = (ring ? Math.max(width * .56, innerX + trackGap) : innerX) * (1 + .016 * Math.sin(time * .47 + index * .8));
+    const radiusY = (ring ? Math.max(height * .68, innerY + trackGap) : innerY) * (1 + .016 * Math.sin(time * .39 + index * .8));
+    let px = Math.cos(angle) * radiusX + x * 12 + Math.sin(time * .65 + index * 2.3) * 4;
+    let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
+    const scale = .76 + depth * .3;
     const margin = item.offsetWidth * .6 + 8;
-    const radiusX = Math.max(0, Math.min(width * (ring ? .37 : .44) * drift, width / 2 - margin, 710));
-    const radiusY = Math.max(0, Math.min(height * (ring ? .34 : .42) * drift, height / 2 - margin));
-    let px = Math.cos(angle) * radiusX + x * 12 + Math.sin(time * .65 + index * 2.3) * 7;
-    let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 8;
     if (width <= 760) {
-      px = (index % 6 - 2.5) * (width / 6) + Math.sin(time * .7 + index) * 3;
+      px = (index % 6 - 2.5) * (width / 6) + Math.sin(time * .45 + index) * 2;
       py = (index < 6 ? -1 : 1) * (height / 2 - margin - 12) + Math.cos(time * .55 + index) * 5;
     }
-    item.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + (.76 + depth * .3) + ') rotate(' + (Math.sin(time * .34 + index) * 5) + 'deg)';
+    const focused = item.matches(':focus-visible');
+    // Off-panel emblems remain in motion; keyboard focus stays visible.
+    if (focused) {
+      px = Math.max(-width / 2 + margin, Math.min(width / 2 - margin, px));
+      py = Math.max(-height / 2 + margin, Math.min(height / 2 - margin, py));
+    }
+    item.tabIndex = focused || (Math.abs(px) < width / 2 - margin && Math.abs(py) < height / 2 - margin) ? 0 : -1;
+    item.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + scale + ') rotate(' + (Math.sin(time * .34 + index) * 5) + 'deg)';
     item.style.opacity = .67 + depth * .33;
   });
 }

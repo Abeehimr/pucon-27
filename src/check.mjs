@@ -77,16 +77,17 @@ const hero = element();
 hero.clientWidth = 1200;
 hero.clientHeight = 700;
 hero.querySelector = () => element();
-const orbitItem = element();
-orbitItem.offsetWidth = 100;
-orbitItem.matches = () => held;
-const otherOrbitItem = element();
-otherOrbitItem.offsetWidth = 100;
-otherOrbitItem.matches = () => false;
+const orbitItems = Array.from({ length: 12 }, (_, index) => {
+  const item = element();
+  item.offsetWidth = 96;
+  item.matches = selector => index === 0 && held && selector.includes(':hover');
+  return item;
+});
+const [orbitItem, otherOrbitItem] = orbitItems;
 const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero };
 const document = {
   body, hidden: false, querySelector: selector => selectors[selector] ?? null,
-  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? [orbitItem, otherOrbitItem] : [],
+  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? orbitItems : [],
   addEventListener() {}
 };
 const window = { matchMedia: () => preference, addEventListener() {} };
@@ -116,6 +117,33 @@ assert.notEqual(orbitItem.style.transform, slowPosition, 'Hovered emblem still d
 held = false;
 nextFrame(1600);
 assert.notEqual(orbitItem.style.transform, slowPosition);
+// Sample complete orbital cycles across desktop and mobile sizes.
+let now = 1600;
+let exitsHero = false;
+for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]) {
+  hero.clientWidth = width;
+  hero.clientHeight = height;
+  for (const item of orbitItems) item.offsetWidth = width <= 760 ? Math.min(width * .11, 62) : Math.min(122, Math.max(65, width * .08));
+  for (let i = 0; i < 1400; i++) {
+    held = i % 90 < 30;
+    nextFrame(now += 50);
+    const boxes = orbitItems.map(item => {
+      const [, x, y, scale, rotation] = item.style.transform.match(/translate\(([^p]+)px,([^p]+)px\) scale\(([^)]+)\) rotate\(([^d]+)deg\)/).map(Number);
+      const radians = rotation * Math.PI / 180;
+      const hoverScale = item === orbitItem && held ? 1.1 : 1;
+      const radius = item.offsetWidth * scale * hoverScale * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
+      if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) exitsHero = true;
+      return { x, y, radius };
+    });
+    boxes.forEach((a, index) => {
+      for (const b of boxes.slice(index + 1)) {
+        assert.ok(Math.abs(a.x - b.x) >= a.radius + b.radius || Math.abs(a.y - b.y) >= a.radius + b.radius, 'Orbit emblems overlap');
+      }
+    });
+  }
+}
+assert.ok(exitsHero, 'Orbit must extend beyond the hero boundary');
+held = false;
 for (const button of buttons) {
   filters.handlers.click({ target: { closest: () => button } });
   const expected = modules.filter(module => button.dataset.filter === 'All' || module.category === button.dataset.filter);
