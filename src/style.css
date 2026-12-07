@@ -63,10 +63,8 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 
 .orbit-stage { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .orbit-track { position: absolute; inset: 0; }
-.orbit-track::before,.orbit-track::after { content: ''; position: absolute; inset: 5% 15%; border: 1px dashed #22e6f253; border-radius: 50%; }
-.orbit-track::after { inset: -18% -6%; border: 0; background: conic-gradient(from 20deg, transparent 0 16%, #22e6f2 19%, transparent 25% 54%, #b63ce8 59%, transparent 67% 100%); mask-image: radial-gradient(ellipse, transparent 69%, black 70%, transparent 72%); }
+.orbit-track::before { content: ''; position: absolute; inset: 5% 15%; border: 1px dashed #22e6f253; border-radius: 50%; }
 .orbit-track.kinetic::before { animation: track-pulse 9s ease-in-out infinite alternate; }
-.orbit-track.kinetic::after { transform: rotate(var(--trail-angle, 0deg)); opacity: var(--trail-power, 1); }
 .pixel-fallback .hero-pixels.pixel-visible,.pixel-fallback .feature-art.pixel-visible,.pixel-fallback .detail-art.pixel-visible { background-size: 120% 120%; animation: pixel-drift 8s steps(80) infinite alternate; }
 @keyframes pixel-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 @keyframes track-pulse { from { opacity: calc(var(--trail-power, 1) * .25); transform: scale(.96) rotate(-3deg); } to { opacity: var(--trail-power, 1); transform: scale(1.03) rotate(3deg); } }
@@ -97,7 +95,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .orbit-track.kinetic .orbit-item { left: 50%; top: 50%; will-change: transform; }
 .motion-control { background: transparent; color: var(--color-ink-secondary); border: 1px solid var(--line); padding: 7px 10px; font: 11px var(--font-mono); cursor: pointer; white-space: nowrap; }
 .motion-control:focus-visible { outline: 2px solid var(--color-accent-lime); outline-offset: 3px; }
-.hero.offscreen .orbit-track::before,.hero.offscreen .orbit-track::after { animation-play-state: paused; }
+.hero.offscreen .orbit-track::before { animation-play-state: paused; }
 .motion-paused *,.motion-paused *::before,.motion-paused *::after { animation-play-state: paused !important; transition: none !important; }
 .section-index { position: fixed; right: 18px; top: 13vh; bottom: 5vh; width: 144px; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; pointer-events: none; font: 11px var(--font-mono); }
 .rail-track { position: absolute; top: 0; right: 0; bottom: 0; width: 13px; border-right: 1px solid #c4cfd83d; background: repeating-linear-gradient(to bottom, #c4cfd855 0 1px, transparent 1px 18px) right center/7px 100% no-repeat; }

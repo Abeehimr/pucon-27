@@ -140,7 +140,6 @@ function positionOrbit(dt) {
   const height = hero.clientHeight;
   orbitTime += dt;
   const time = orbitTime;
-  orbitTrack.style.setProperty('--trail-angle', (time * 18 % 360) + 'deg');
   orbitTrack.style.setProperty('--trail-power', String(Math.max(0, Math.min(1, (introProgress - .35) / .6))));
   const sizes = orbit.map(item => item.offsetWidth);
   const iconSize = Math.max(0, ...sizes);
