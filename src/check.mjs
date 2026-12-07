@@ -10,6 +10,12 @@ assert.equal(routes.length, 21);
 assert.equal(new Set(routes).size, 21);
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('class="pixel-field"'));
+for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
+  assert.ok(home.includes('data-gradient="' + variant + '"'));
+  for (const [directory, suffix] of [['raw-gradients', 'raw'], ['dithered', 'dithered']]) {
+    assert.ok((await stat(join(dist, 'assets', directory, 'aurora-gradient-' + variant + '-' + suffix + '.png'))).size > 0);
+  }
+}
 assert.equal(home.split('data-filter=').length - 1, 5);
 assert.equal(home.split('class="orbit-item"').length - 1, 12);
 const artwork = new Set();

@@ -42,15 +42,17 @@ const icon = module => `<img src="/assets/modules/${module.slug}.svg" alt="" wid
 const categories = ['All', ...new Set(modules.map(module => module.category))];
 const filters = `<div class="filters" hidden aria-label="Filter competitions">${categories.map(category => `<button type="button" data-filter="${category}" aria-pressed="${category === 'All'}">${category}</button>`).join('')}<span class="filter-count" aria-live="polite">17 modules</span></div>`;
 const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
+const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
-const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual">${pixels}${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
+const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => `<div class="orbit-item" aria-hidden="true">${icon(modules[index])}</div>`).join('');
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await Promise.all([
   cp(join(kit, 'assets/brand/logo-white.png'), join(dist, 'assets/brand/logo-white.png')),
-  cp(join(kit, 'assets/dithered/aurora-poster-dithered.png'), join(dist, 'assets/dithered/aurora-poster-dithered.png')),
+  cp(join(kit, 'assets/dithered'), join(dist, 'assets/dithered'), { recursive: true }),
+  cp(join(kit, 'assets/raw-gradients'), join(dist, 'assets/raw-gradients'), { recursive: true }),
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
@@ -61,20 +63,20 @@ await Promise.all([
 ]);
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
-  <div class="hero-pixels">${pixels}</div><div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div>
+  <div class="hero-pixels" data-gradient="panoramic">${pixels}</div><div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div>
   <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration</a></div><p class="pending">Event date to be announced.</p></div>
 </section>
 <aside class="section-index" aria-label="Homepage sections"><div class="rail-track" aria-hidden="true"><div class="rail-fill"></div><div class="rail-marker"></div></div><a href="#overview" aria-current="location">Overview</a><a href="#modules">Modules</a><a href="#explore">Explore</a><a href="#footer">Community</a></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${filters}${lineup}</section>
-<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art">${pixels}${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
+<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art" data-gradient="${gradients[index]}">${pixels}${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
 
-for (const module of modules) {
-  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art">${pixels}${icon(module)}</div></div></section>`));
+for (const [index, module] of modules.entries()) {
+  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}</div></div></section>`));
 }
 
-await emit('highlights', page('Highlights', `<section class="wrap detail"><div class="detail-grid"><div><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p></div><div class="detail-art">${pixels}${panel('highlights')}</div></div><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
-await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art">${pixels}${panel('timeline')}</div></div></section>`, '/timeline/'));
-await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art">${pixels}${panel('registration')}</div></div></section>`, '/registration/'));
+await emit('highlights', page('Highlights', `<section class="wrap detail"><div class="detail-grid"><div><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p></div><div class="detail-art" data-gradient="wide">${pixels}${panel('highlights')}</div></div><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art" data-gradient="vertical">${pixels}${panel('timeline')}</div></div></section>`, '/timeline/'));
+await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art" data-gradient="square">${pixels}${panel('registration')}</div></div></section>`, '/registration/'));
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
 console.log('Built 21 pages and 404 fallback.');

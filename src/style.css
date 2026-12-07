@@ -96,7 +96,6 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .module-list a { display: flex; flex-direction: column; height: 100%; transition: background .2s; }
 .module-list a:hover { background: var(--color-surface-elevated); }
 .module-visual { position: relative; display: grid; place-items: center; min-height: 165px; aspect-ratio: 16/9; background: #101a21; overflow: hidden; border-bottom: 1px solid var(--line); }
-.module-visual::before { content: ''; position: absolute; inset: 0; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .module-visual img { position: relative; width: 150px; height: 150px; max-width: 75%; max-height: 85%; object-fit: contain; transition: transform .35s ease, filter .35s ease; filter: drop-shadow(0 8px 16px #0008); }
 .module-list li[data-category="Computing"] { --category-accent: #22e6f2; }
 .module-list li[data-category="Robotics"] { --category-accent: #d0ea6b; }
@@ -137,6 +136,10 @@ figure { margin: 0; }
 .gallery figure:first-child { grid-column: span 2; }
 .gallery figure:first-child img { height: 340px; }
 .gallery figure:nth-child(2) img { height: 340px; }
+[data-gradient="wide"] { background: url('/assets/dithered/aurora-gradient-wide-dithered.png') center/100% 100%; }
+[data-gradient="vertical"] { background: url('/assets/dithered/aurora-gradient-vertical-dithered.png') center/100% 100%; }
+[data-gradient="panoramic"] { background: url('/assets/dithered/aurora-gradient-panoramic-dithered.png') center/100% 100%; }
+[data-gradient="square"] { background: url('/assets/dithered/aurora-gradient-square-dithered.png') center/100% 100%; }
 @media (min-width: 1201px) and (max-width: 1450px) { main > .wrap { width: calc(100% - 220px); margin-left: 48px; } }
 @media (max-width: 1200px) { .section-index { display: none; } }
 @media (max-width: 1050px) { .module-list { grid-template-columns: repeat(3,minmax(0,1fr)); }  }
