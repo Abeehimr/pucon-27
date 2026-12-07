@@ -1,0 +1,10 @@
+{
+  "name": "pucon-27",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "preview": "python3 -m http.server 4173 --directory dist",
+    "test": "node src/check.mjs"
+  }
+}
