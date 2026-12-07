@@ -11,12 +11,13 @@ assert.equal(new Set(routes).size, 21);
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('class="pixel-field"'));
 assert.ok(home.includes('<div class="hero-logo"><img src="/assets/brand/logo-white.png"'));
+assert.equal(home.split('class="pixel-field"').length - 1, 1, 'Only the hero may allocate a canvas');
 for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
   assert.ok(home.includes('data-gradient="' + variant + '"'));
-  for (const [directory, suffix] of [['raw-gradients', 'raw'], ['dithered', 'dithered']]) {
-    assert.ok((await stat(join(dist, 'assets', directory, 'aurora-gradient-' + variant + '-' + suffix + '.png'))).size > 0);
-  }
+  assert.ok((await stat(join(dist, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'))).size > 0);
 }
+assert.ok((await stat(join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'))).size > 0);
+assert.ok((await stat(join(dist, 'assets/dithered/aurora-poster-dithered.webp'))).size > 0);
 assert.equal(home.split('data-filter=').length - 1, 5);
 assert.equal(home.split('class="orbit-item"').length - 1, 12);
 const orbitLinks = [...home.matchAll(/<a class="orbit-item" href="(\/modules\/[^"]+)" aria-label="([^"]+)"/g)];
@@ -53,6 +54,7 @@ for (const route of routes) {
     if (fragment) assert.ok((await readFile(target, 'utf8')).includes('id="' + fragment + '"'), link);
   }
   assert.ok(!html.includes('<form'));
+  if (route !== '/') assert.ok(!html.includes('<canvas'), 'Secondary pages must not allocate canvases');
   assert.ok(html.includes('aria-controls="primary-nav"') && html.includes('id="primary-nav"'));
 }
 
@@ -120,12 +122,14 @@ const window = { scrollY: 0, innerHeight: 700, matchMedia: () => preference, han
 const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
 const observers = [];
 let nextFrame;
+let requestedFrames = 0;
 const context = {
   document, window, performance: { now: () => 0 }, IntersectionObserver: class {
     constructor(callback) { observers.push(callback); }
     observe() {}
   },
-  requestAnimationFrame: callback => { nextFrame = callback; return 1; }, cancelAnimationFrame() {}
+  ResizeObserver: class { observe() {} },
+  requestAnimationFrame: callback => { requestedFrames++; nextFrame = callback; return 1; }, cancelAnimationFrame() {}
 };
 runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;') + '\nglobalThis.orbitClock = () => orbitTime;', context);
 menuToggle.handlers.click();
@@ -192,6 +196,7 @@ for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]
   hero.clientWidth = width;
   hero.clientHeight = height;
   for (const item of orbitItems) item.offsetWidth = width <= 760 ? Math.min(width * .11, 62) : Math.min(122, Math.max(65, width * .08));
+  window.handlers.resize();
   for (let i = 0; i < 1400; i++) {
     held = i % 90 < 30;
     nextFrame(now += 50);
@@ -211,6 +216,11 @@ for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]
   }
 }
 assert.ok(exitsHero, 'Orbit must extend beyond the hero boundary');
+observers[0]([{ target: hero, isIntersecting: false }]);
+const framesBeforeExit = requestedFrames;
+nextFrame(now += 50);
+assert.equal(requestedFrames, framesBeforeExit, 'No animation frames should be requested after leaving the hero');
+
 held = false;
 for (const button of buttons) {
   filters.handlers.click({ target: { closest: () => button } });

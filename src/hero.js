@@ -30,6 +30,7 @@ if (menuToggle && navigation) {
 
 const hero = document.querySelector('.hero');
 const orbitTrack = hero?.querySelector('.orbit-track');
+const heroCanvas = hero?.querySelector('.pixel-field');
 const orbit = [...document.querySelectorAll('.orbit-item')];
 // Keep six slots on each track; bounded individual drift prevents bunching.
 const orbitMotion = orbit.map(() => ({ lag: 0, reveal: 0 }));
@@ -40,10 +41,9 @@ const railCaption = document.querySelector('.rail-caption');
 const railPercent = document.querySelector('.rail-percent');
 const links = [...document.querySelectorAll('.section-index a')];
 const sections = links.map(link => document.querySelector(link.hash));
-const visible = new Set();
-const canvases = [...document.querySelectorAll('.pixel-field')];
-const renderPixels = createPixels();
-if (!renderPixels) document.body.classList.add('pixel-fallback');
+const panels = [...document.querySelectorAll('.module-visual,.feature-art,.detail-art')];
+let pixelAttempted = !motion.matches;
+let renderPixels = pixelAttempted ? createPixels(heroCanvas) : null;
 let paused = false;
 let introStart = null;
 let introProgress = 1;
@@ -51,7 +51,10 @@ let elapsed = 0;
 let lastTime = 0;
 let frame = 0;
 let heroVisible = false;
-let lastPanelFrame = 0;
+let lastPixelFrame = -Infinity;
+let panelsObserved = false;
+let orbitWidth = 0, orbitHeight = 0, orbitSize = 0;
+let lastTrailPower = -1;
 let previousScroll = window.scrollY || 0;
 let previousScrollTime = performance.now();
 let scrollEnergy = 0;
@@ -64,14 +67,21 @@ const observer = new IntersectionObserver(entries => {
       heroVisible = entry.isIntersecting;
       hero.classList.toggle('offscreen', !heroVisible);
     } else {
-      entry.target.parentElement.classList.toggle('pixel-visible', entry.isIntersecting);
-      if (entry.isIntersecting) visible.add(entry.target);
-      else visible.delete(entry.target);
+      entry.target.classList.toggle('pixel-visible', entry.isIntersecting);
     }
   }
   schedule();
 });
-canvases.forEach(canvas => observer.observe(canvas));
+function observePanels() {
+  const desktop = window.innerWidth > 760;
+  if (desktop === panelsObserved) return;
+  panelsObserved = desktop;
+  panels.forEach(panel => {
+    if (desktop) observer.observe(panel);
+    else { observer.unobserve(panel); panel.classList.remove('pixel-visible'); }
+  });
+}
+observePanels();
 if (hero) {
   orbitTrack.classList.add('kinetic');
   if (!motion.matches) {
@@ -100,6 +110,7 @@ if (hero) {
     });
   });
   observer.observe(hero);
+  new ResizeObserver(() => { measureOrbit(); positionOrbit(0); }).observe(hero);
   hero.addEventListener('pointermove', event => {
     const rect = hero.getBoundingClientRect();
     pointerX = (event.clientX - rect.left) / rect.width * 2 - 1;
@@ -117,8 +128,9 @@ if (hero) {
 }
 
 function updateSection() {
-  if (!links.length) return;
-  const index = sections.findLastIndex(section => section.getBoundingClientRect().top <= window.innerHeight * .5);
+  if (!links.length || window.innerWidth <= 1200) return;
+  const tops = sections.map(section => section.getBoundingClientRect().top);
+  const index = tops.findLastIndex(top => top <= window.innerHeight * .5);
   const max = document.documentElement.scrollHeight - window.innerHeight;
   const progress = max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0;
   rail.style.transform = 'scaleY(' + progress + ')';
@@ -131,7 +143,7 @@ function updateSection() {
   }
   railPercent.textContent = String(Math.round(progress * 100)).padStart(2, '0') + '%';
   links.forEach((link, i) => {
-    const start = sections[i].getBoundingClientRect().top + window.scrollY;
+    const start = tops[i] + window.scrollY;
     link.style.top = (max > 0 ? Math.max(0, Math.min(1, start / max)) * 100 : 0) + '%';
     if (i === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
@@ -146,12 +158,12 @@ window.addEventListener('scroll', () => {
   const scroll = window.scrollY;
   const now = performance.now();
   const velocity = Math.abs(scroll - previousScroll) / Math.max(16, now - previousScrollTime) * 1000;
-  if (!paused && !motion.matches) scrollEnergy = Math.max(scrollEnergy, Math.min(9, velocity / 170));
+  if (heroVisible && !paused && !motion.matches) scrollEnergy = Math.max(scrollEnergy, Math.min(9, velocity / 170));
   previousScroll = scroll;
   previousScrollTime = now;
   updateSection();
 }, { passive: true });
-window.addEventListener('resize', () => { updateSection(); positionOrbit(0); });
+window.addEventListener('resize', () => { updateSection(); measureOrbit(); positionOrbit(0); observePanels(); });
 updateSection();
 
 function finishIntro() {
@@ -160,15 +172,24 @@ function finishIntro() {
   hero?.classList.remove('intro-ready');
 }
 
-function positionOrbit(dt) {
+function measureOrbit() {
   if (!hero) return;
-  const width = hero.clientWidth;
-  const height = hero.clientHeight;
+  orbitWidth = hero.clientWidth;
+  orbitHeight = hero.clientHeight;
+  orbitSize = orbit[0]?.offsetWidth || 0;
+}
+function positionOrbit(dt) {
+  if (!orbitWidth || !orbitHeight) return;
+  const width = orbitWidth;
+  const height = orbitHeight;
   orbitTime += dt;
   const time = orbitTime;
-  orbitTrack.style.setProperty('--trail-power', String(Math.max(0, Math.min(1, (introProgress - .35) / .6))));
-  const sizes = orbit.map(item => item.offsetWidth);
-  const iconSize = Math.max(0, ...sizes);
+  const trailPower = Math.max(0, Math.min(1, (introProgress - .35) / .6));
+  if (trailPower !== lastTrailPower) {
+    orbitTrack.style.setProperty('--trail-power', String(trailPower));
+    lastTrailPower = trailPower;
+  }
+  const iconSize = orbitSize;
   const trackGap = Math.max(145, iconSize * 1.65);
   const innerX = Math.max(width * .35, iconSize * 2.4);
   const innerY = Math.max(height * .45, iconSize * 2.4);
@@ -186,7 +207,7 @@ function positionOrbit(dt) {
     let px = Math.cos(angle) * radiusX + x * 12 + Math.sin(time * .65 + index * 2.3) * 4;
     let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
     const scale = .76 + depth * .3;
-    const margin = sizes[index] * .6 + 8;
+    const margin = iconSize * .6 + 8;
     if (width <= 760) {
       px = (index % 6 - 2.5) * (width / 6) + Math.sin(time * .45 + index) * 2;
       py = (index < 6 ? -1 : 1) * (height / 2 - margin - 12) + Math.cos(time * .55 + index) * 5;
@@ -198,10 +219,14 @@ function positionOrbit(dt) {
       py = Math.max(-height / 2 + margin, Math.min(height / 2 - margin, py));
     }
     // Match the shader's radial ignition front at the moving emblem's center.
-    const ignition = Math.min(.94, Math.hypot(px * 2 / width, py * 2 / height) * Math.SQRT1_2 * .94 + .03);
-    state.reveal = Math.max(state.reveal, Math.max(0, Math.min(1, (introProgress - ignition) / .06)));
-    item.style.visibility = state.reveal > 0 ? 'visible' : 'hidden';
-    item.tabIndex = state.reveal > .2 && (focused || (Math.abs(px) < width / 2 - margin && Math.abs(py) < height / 2 - margin)) ? 0 : -1;
+    if (state.reveal < 1) {
+      const ignition = Math.min(.94, Math.hypot(px * 2 / width, py * 2 / height) * Math.SQRT1_2 * .94 + .03);
+      state.reveal = introProgress >= 1 ? 1 : Math.max(state.reveal, Math.max(0, Math.min(1, (introProgress - ignition) / .06)));
+    }
+    const visibility = state.reveal > 0 ? 'visible' : 'hidden';
+    if (item.style.visibility !== visibility) item.style.visibility = visibility;
+    const tabIndex = state.reveal > .2 && (focused || (Math.abs(px) < width / 2 - margin && Math.abs(py) < height / 2 - margin)) ? 0 : -1;
+    if (item.tabIndex !== tabIndex) item.tabIndex = tabIndex;
     item.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + scale + ') rotate(' + (Math.sin(time * .34 + index) * 5) + 'deg)';
     item.style.opacity = (hovered ? 1 : .67 + depth * .33) * state.reveal;
   });
@@ -222,21 +247,17 @@ function tick(now) {
   x += (pointerX - x) * .065;
   y += (pointerY - y) * .065;
   if (heroVisible) positionOrbit(dt * (1 + scrollBoost));
-  if (renderPixels) {
-    for (const canvas of visible) {
-      const isHero = canvas.closest('.hero');
-      if (isHero || now - lastPanelFrame >= 33) {
-        const progress = isHero ? introProgress : 1;
-        renderPixels(canvas, elapsed + canvases.indexOf(canvas) * .23, x, y, progress);
-      }
-    }
-    if (now - lastPanelFrame >= 33) lastPanelFrame = now;
+  // Pixel art does not need display-rate updates, while emblem transforms remain fluid.
+  const pixelInterval = orbitWidth <= 760 ? 1000 / 24 : 1000 / 30;
+  if (heroVisible && renderPixels && now - lastPixelFrame >= pixelInterval - 1) {
+    renderPixels(elapsed, x, y, introProgress);
+    lastPixelFrame = now;
   }
   schedule();
 }
 function schedule() {
-  if (!frame && !paused && !motion.matches && !document.hidden && (heroVisible || (renderPixels && visible.size))) frame = requestAnimationFrame(tick);
-  else if (!heroVisible && !visible.size) lastTime = 0;
+  if (!frame && !paused && !motion.matches && !document.hidden && heroVisible) frame = requestAnimationFrame(tick);
+  else if (!heroVisible) lastTime = 0;
 }
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused || motion.matches);
@@ -246,15 +267,24 @@ function updateMotion() {
   if (paused || motion.matches) {
     finishIntro();
     positionOrbit(0);
+    if (heroVisible && !motion.matches) renderPixels?.(elapsed, x, y, 1);
+    if (motion.matches) heroCanvas?.classList.remove('ready');
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
     scrollBoost = scrollEnergy = 0;
-  } else schedule();
+  } else {
+    if (hero && !pixelAttempted) {
+      pixelAttempted = true;
+      renderPixels = createPixels(heroCanvas);
+    }
+    schedule();
+  }
 }
 control.addEventListener('click', () => { paused = !paused; updateMotion(); });
 motion.addEventListener('change', updateMotion);
 document.addEventListener('visibilitychange', () => { lastTime = 0; schedule(); });
+measureOrbit();
 positionOrbit(0);
 updateMotion();
 
@@ -270,7 +300,7 @@ if (filters) {
     filters.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     cards.forEach(card => {
       card.hidden = category !== 'All' && card.dataset.category !== category;
-      if (!card.hidden && !paused && !motion.matches) card.animate([{ opacity: .3, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 250 });
+      if (!card.hidden && !paused && !motion.matches && window.innerWidth > 760) card.animate([{ opacity: .3, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 250 });
     });
     filters.querySelector('.filter-count').textContent = cards.filter(card => !card.hidden).length + ' modules';
   });
@@ -281,4 +311,4 @@ const reveal = new IntersectionObserver(entries => {
     if (!paused && !motion.matches) entry.target.animate([{ opacity: .55, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 }, { threshold: .12 });
-document.querySelectorAll('.section-head,.module-list li,.next-grid a,.detail-grid,.gallery figure').forEach(item => reveal.observe(item));
+if (window.innerWidth > 760) document.querySelectorAll('.section-head,.module-list li,.next-grid a,.detail-grid,.gallery figure').forEach(item => reveal.observe(item));

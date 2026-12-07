@@ -19,7 +19,8 @@ function page(title, content, path = '/') {
 <meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
 <link rel="icon" href="/assets/brand/logo-white.png">
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&display=swap">
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header"><div class="wrap header-inner">
@@ -39,13 +40,13 @@ async function emit(path, html) {
 }
 const art = (name, alt = '') => `<img src="/assets/svg/${name}.svg" alt="${alt}" loading="lazy">`;
 const back = '<a class="back" href="/#modules">← All modules</a>';
-const icon = module => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96">`;
+const icon = (module, lazy = false) => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;
 const categories = ['All', ...new Set(modules.map(module => module.category))];
 const filters = `<div class="filters" hidden aria-label="Filter competitions">${categories.map(category => `<button type="button" data-filter="${category}" aria-pressed="${category === 'All'}">${category}</button>`).join('')}<span class="filter-count" aria-live="polite">17 modules</span></div>`;
 const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
-const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
+const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${icon(module, true)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
   const module = modules[index];
   return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}" data-category="${module.category}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
@@ -55,8 +56,9 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 await Promise.all([
   cp(join(kit, 'assets/brand/logo-white.png'), join(dist, 'assets/brand/logo-white.png')),
-  cp(join(kit, 'assets/dithered'), join(dist, 'assets/dithered'), { recursive: true }),
-  cp(join(kit, 'assets/raw-gradients'), join(dist, 'assets/raw-gradients'), { recursive: true }),
+  ...gradients.map(variant => cp(join(kit, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'), join(dist, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'))),
+  cp(join(kit, 'assets/dithered/aurora-poster-dithered.webp'), join(dist, 'assets/dithered/aurora-poster-dithered.webp')),
+  cp(join(kit, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'), join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp')),
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
@@ -73,14 +75,14 @@ await emit('', page('Code the Chaos', `
 </section>
 <aside class="section-index" aria-label="Homepage sections"><div class="rail-track"><div class="rail-fill" aria-hidden="true"></div><div class="rail-marker" aria-hidden="true"><span class="rail-caption">Overview</span><span class="rail-percent">00%</span></div><div class="rail-links"><a href="#overview" aria-label="Overview" aria-current="location">Overview</a><a href="#modules" aria-label="Modules">Modules</a><a href="#explore" aria-label="Explore">Explore</a><a href="#footer" aria-label="Community">Community</a></div></div></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${filters}${lineup}</section>
-<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art" data-gradient="${gradients[index]}">${pixels}${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
+<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art" data-gradient="${gradients[index]}">${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
 
 for (const [index, module] of modules.entries()) {
-  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}</div></div></section>`));
+  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`));
 }
 
-await emit('highlights', page('Highlights', `<section class="wrap detail"><div class="detail-grid"><div><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p></div><div class="detail-art" data-gradient="wide">${pixels}${panel('highlights')}</div></div><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
-await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art" data-gradient="vertical">${pixels}${panel('timeline')}</div></div></section>`, '/timeline/'));
-await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art" data-gradient="square">${pixels}${panel('registration')}</div></div></section>`, '/registration/'));
+await emit('highlights', page('Highlights', `<section class="wrap detail"><div class="detail-grid"><div><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p></div><div class="detail-art" data-gradient="wide">${panel('highlights')}</div></div><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art" data-gradient="vertical">${panel('timeline')}</div></div></section>`, '/timeline/'));
+await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art" data-gradient="square">${panel('registration')}</div></div></section>`, '/registration/'));
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
 console.log('Built 21 pages and 404 fallback.');
