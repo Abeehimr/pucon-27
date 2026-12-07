@@ -48,7 +48,9 @@ if (hero) {
     if (event.animationName === 'intro-orbit') hero.classList.remove('intro-ready');
   });
   hero.addEventListener('focusin', () => hero.classList.remove('intro-ready'), { once: true });
-  orbit.forEach(item => {
+  const logo = hero.querySelector('.hero-logo');
+  hero.classList.add('logo-ready');
+  [...orbit, logo].forEach(item => {
     item.addEventListener('pointermove', event => {
       const rect = item.getBoundingClientRect();
       const dx = (event.clientX - rect.left) / rect.width * 2 - 1;
@@ -67,8 +69,16 @@ if (hero) {
     const rect = hero.getBoundingClientRect();
     pointerX = (event.clientX - rect.left) / rect.width * 2 - 1;
     pointerY = (event.clientY - rect.top) / rect.height * 2 - 1;
+    if (!paused && !motion.matches) {
+      logo.style.setProperty('--logo-x', (pointerX * 7) + 'px');
+      logo.style.setProperty('--logo-y', (pointerY * 7) + 'px');
+    }
   });
-  hero.addEventListener('pointerleave', () => { pointerX = pointerY = 0; });
+  hero.addEventListener('pointerleave', () => {
+    pointerX = pointerY = 0;
+    logo.style.removeProperty('--logo-x');
+    logo.style.removeProperty('--logo-y');
+  });
 }
 
 function updateSection() {
@@ -86,6 +96,8 @@ function updateSection() {
   }
   railPercent.textContent = String(Math.round(progress * 100)).padStart(2, '0') + '%';
   links.forEach((link, i) => {
+    const start = sections[i].getBoundingClientRect().top + window.scrollY;
+    link.style.top = (max > 0 ? Math.max(0, Math.min(1, start / max)) * 100 : 0) + '%';
     if (i === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });

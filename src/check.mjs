@@ -10,6 +10,7 @@ assert.equal(routes.length, 21);
 assert.equal(new Set(routes).size, 21);
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('class="pixel-field"'));
+assert.ok(home.includes('<div class="hero-logo"><img src="/assets/brand/logo-white.png"'));
 for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
   assert.ok(home.includes('data-gradient="' + variant + '"'));
   for (const [directory, suffix] of [['raw-gradients', 'raw'], ['dithered', 'dithered']]) {
@@ -56,7 +57,8 @@ for (const route of routes) {
 
 // Exercise the actual filter and pause handlers without requiring a browser.
 const element = (dataset = {}) => ({
-  dataset, hidden: false, attributes: {}, handlers: {}, style: {},
+  dataset, hidden: false, attributes: {}, handlers: {},
+  style: { setProperty(name, value) { this[name] = value; }, removeProperty(name) { delete this[name]; } },
   classList: { toggle() {}, add() {}, remove() {} }, animate() {},
   addEventListener(type, handler) { this.handlers[type] = handler; },
   setAttribute(name, value) { this.attributes[name] = value; },
@@ -77,7 +79,10 @@ let held = false;
 const hero = element();
 hero.clientWidth = 1200;
 hero.clientHeight = 700;
-hero.querySelector = () => element();
+const logo = element();
+logo.getBoundingClientRect = () => ({ left: 500, top: 100, width: 180, height: 208 });
+hero.getBoundingClientRect = () => ({ left: 0, top: 0, width: hero.clientWidth, height: hero.clientHeight });
+hero.querySelector = selector => selector === '.hero-logo' ? logo : element();
 const orbitItems = Array.from({ length: 12 }, (_, index) => {
   const item = element();
   item.offsetWidth = 96;
@@ -115,6 +120,16 @@ const context = {
   requestAnimationFrame: callback => { nextFrame = callback; return 1; }, cancelAnimationFrame() {}
 };
 runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;') + '\nglobalThis.orbitClock = () => orbitTime;', context);
+hero.handlers.pointermove({ clientX: 900, clientY: 250 });
+assert.equal(logo.style['--logo-x'], '3.5px');
+logo.handlers.pointermove({ clientX: 650, clientY: 150 });
+assert.ok(logo.style['--tilt-y']);
+logo.handlers.pointerleave();
+assert.equal(logo.style['--tilt-y'], undefined);
+hero.handlers.pointerleave();
+assert.equal(logo.style['--logo-x'], undefined);
+assert.equal(sections[0].link.style.top, '0%');
+assert.equal(sections[3].link.style.top, '100%');
 observers[0]([{ target: hero, isIntersecting: true }]);
 nextFrame(100);
 nextFrame(150);
