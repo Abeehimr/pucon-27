@@ -134,8 +134,8 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .module-list.filtered .featured .module-visual,.module-list.filtered .final-card .module-visual { aspect-ratio: 16/9; }
 .module-list .featured .module-visual { aspect-ratio: 32/9; }
 .module-list a { position: relative; display: flex; flex-direction: column; height: 100%; }
-.module-list a::before { content: ""; position: absolute; z-index: 2; top: -1px; left: -1px; right: -1px; height: 2px; background: var(--category-accent, var(--color-accent-lime)); transform: scaleX(0); transform-origin: left; transition: transform .65s cubic-bezier(.22,1,.36,1); pointer-events: none; }
-.module-list a:hover::before,.module-list a:focus-visible::before { transform: scaleX(1); }
+.module-list a::before,.next-grid a::before { content: ""; position: absolute; z-index: 2; top: -1px; left: -1px; right: -1px; height: 2px; background: var(--category-accent, var(--color-accent-lime)); transform: scaleX(0); transform-origin: left; transition: transform .65s cubic-bezier(.22,1,.36,1); pointer-events: none; }
+.module-list a:hover::before,.module-list a:focus-visible::before,.next-grid a:hover::before,.next-grid a:focus-visible::before { transform: scaleX(1); }
 .module-visual { position: relative; display: grid; place-items: center; min-height: 165px; aspect-ratio: 16/9; background: #101a21; overflow: hidden; border-bottom: 1px solid var(--line); }
 .module-visual img { position: relative; width: 150px; height: 150px; max-width: 75%; max-height: 85%; object-fit: contain; transition: transform .35s ease, filter .35s ease; filter: drop-shadow(0 8px 16px #0008); }
 .module-list li[data-category="Computing"] { --category-accent: #22e6f2; }
@@ -150,14 +150,16 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .module-copy p { color: var(--color-ink-secondary); font-size: 14px; }
 .module-link { display: flex; justify-content: space-between; color: var(--color-accent-lime); margin-top: auto; padding-top: 16px; }
 .next { padding-block: 48px 80px; border-top: 1px solid var(--line); }
-.next-grid,.gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; margin-top: 28px; background: var(--line); border: 1px solid var(--line); }
+.next-grid,.gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 28px; }
+.next-grid { gap: 14px; }
+.gallery { gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.next-grid a { position: relative; border: 1px solid #c4cfd847; }
 .next-grid a, figure { background: var(--color-surface-terminal); }
-.next-grid a:hover { color: var(--color-accent-lime); }
 .next-grid img, figure img { width: 100%; height: 220px; object-fit: contain; padding: 30px; background: var(--aurora-shade), url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .feature-art { position: relative; height: 220px; display: grid; place-items: center; overflow: hidden; background: var(--aurora-shade), url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .feature-art img { position: relative; width: 150px; height: 150px; object-fit: contain; padding: 0; background: transparent; transition: transform .3s; }
-.next-grid a:hover .feature-art img { transform: scale(1.08) rotate(-3deg); }
-.next-grid span, figcaption { display: block; padding: 18px; }
+.next-grid a:hover .feature-art img,.next-grid a:focus-visible .feature-art img { transform: scale(1.06); }
+.next-grid span, figcaption { display: block; padding: 22px; }
 .footer { border-top: 1px solid var(--line); }
 .footer-inner { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; padding-block: 46px; }
 .footer p { margin-top: 20px; color: var(--color-ink-secondary); font-size: 13px; }
@@ -207,6 +209,7 @@ figure { margin: 0; }
   .detail-grid { grid-template-columns: 1fr; gap: 28px; }
   .detail-art { position: relative; overflow: hidden; min-height: 240px; }
   .next-grid,.gallery { grid-template-columns: 1fr; }
+  .next-grid { gap: 10px; }
   .gallery figure:first-child { grid-column: auto; }
   .gallery figure:first-child img,.gallery figure:nth-child(2) img { height: 240px; }
   .footer-inner { grid-template-columns: 1fr 1fr; gap: 24px; }
