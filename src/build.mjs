@@ -38,7 +38,6 @@ async function emit(path, html) {
 }
 const art = (name, alt = '') => `<img src="/assets/svg/${name}.svg" alt="${alt}" loading="lazy">`;
 const back = '<a class="back" href="/#modules">← All modules</a>';
-const groups = [...new Set(modules.map(module => module.category))];
 const icon = module => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96">`;
 const lineup = `<ul class="module-list">${modules.map(module => `<li><a href="/modules/${module.slug}/"><div class="module-visual">${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14].map(index => `<div class="orbit-item" aria-hidden="true">${icon(modules[index])}</div>`).join('');
@@ -59,7 +58,7 @@ await Promise.all(modules.map((module, index) => writeFile(join(dist, 'assets/mo
 
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
-  <div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div>
+  <div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div><button class="motion-control" type="button" hidden>Pause animation</button>
   <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration</a></div><p class="pending">Event date to be announced.</p></div>
 </section>

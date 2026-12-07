@@ -10,3 +10,20 @@ function updateSection() {
 window.addEventListener('scroll', updateSection, { passive: true });
 window.addEventListener('resize', updateSection);
 updateSection();
+
+const control = document.querySelector('.motion-control');
+const stage = document.querySelector('.orbit-stage');
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let paused = false;
+
+function updateMotion() {
+  control.hidden = motion.matches;
+  stage.classList.toggle('paused', paused || motion.matches);
+  control.textContent = paused ? 'Play animation' : 'Pause animation';
+}
+control.addEventListener('click', () => {
+  paused = !paused;
+  updateMotion();
+});
+motion.addEventListener('change', updateMotion);
+updateMotion();
