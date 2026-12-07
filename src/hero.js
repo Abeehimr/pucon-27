@@ -4,6 +4,7 @@ const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const control = document.querySelector('.motion-control');
 const hero = document.querySelector('.hero');
 const orbit = [...document.querySelectorAll('.orbit-item')];
+const orbitStage = document.querySelector('.orbit-stage');
 const rail = document.querySelector('.rail-fill');
 const marker = document.querySelector('.rail-marker');
 const links = [...document.querySelectorAll('.section-index a')];
@@ -14,6 +15,7 @@ const renderPixels = createPixels();
 if (!renderPixels) document.body.classList.add('pixel-fallback');
 let paused = false;
 let elapsed = 0;
+let orbitTime = 0;
 let lastTime = 0;
 let frame = 0;
 let heroVisible = false;
@@ -58,7 +60,7 @@ function updateSection() {
   });
 }
 window.addEventListener('scroll', updateSection, { passive: true });
-window.addEventListener('resize', () => { updateSection(); if (paused || motion.matches) positionOrbit(elapsed); });
+window.addEventListener('resize', () => { updateSection(); positionOrbit(orbitTime); });
 updateSection();
 
 function positionOrbit(time) {
@@ -67,13 +69,18 @@ function positionOrbit(time) {
   const height = hero.clientHeight;
   orbit.forEach((item, index) => {
     const ring = index % 2;
-    const angle = index * Math.PI / 6 + time * (ring ? -.34 : .46);
+    const angle = index * Math.PI / 6 + time * (ring ? -.22 : .29);
     const depth = (Math.sin(angle * 2 + index) + 1) / 2;
     const drift = 1 + .065 * Math.sin(time * .75 + index * .8);
-    const radiusX = Math.min(Math.max(width * (ring ? .39 : .47), 245), 710) * drift;
-    const radiusY = height * (ring ? .4 : .46) * drift;
-    const px = Math.cos(angle) * radiusX + x * 18;
-    const py = Math.sin(angle) * radiusY + y * 18;
+    const margin = item.offsetWidth * .6 + 8;
+    const radiusX = Math.max(0, Math.min(width * (ring ? .39 : .44) * drift, width / 2 - margin, 710));
+    const radiusY = Math.max(0, Math.min(height * (ring ? .36 : .42) * drift, height / 2 - margin));
+    let px = Math.cos(angle) * radiusX + x * 12;
+    let py = Math.sin(angle) * radiusY + y * 12;
+    if (width <= 760) {
+      px = (index % 6 - 2.5) * (width / 6) + Math.sin(time + index) * 3;
+      py = (index < 6 ? -1 : 1) * (height / 2 - margin - 12) + Math.cos(time + index) * 5;
+    }
     item.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + (.68 + depth * .4) + ') rotate(' + (Math.sin(angle) * 9) + 'deg)';
     item.style.opacity = .67 + depth * .33;
   });
@@ -87,7 +94,10 @@ function tick(now) {
   elapsed += dt;
   x += (pointerX - x) * .065;
   y += (pointerY - y) * .065;
-  if (heroVisible) positionOrbit(elapsed);
+  if (heroVisible && !orbitStage.matches(':hover, :focus-within')) {
+    orbitTime += dt;
+    positionOrbit(orbitTime);
+  }
   if (renderPixels) {
     for (const canvas of visible) {
       if (canvas.closest('.hero') || now - lastPanelFrame >= 33) {

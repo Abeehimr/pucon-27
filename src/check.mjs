@@ -18,13 +18,20 @@ for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
 }
 assert.equal(home.split('data-filter=').length - 1, 5);
 assert.equal(home.split('class="orbit-item"').length - 1, 12);
+const orbitLinks = [...home.matchAll(/<a class="orbit-item" href="(\/modules\/[^"]+)" aria-label="([^"]+)"/g)];
+assert.equal(orbitLinks.length, 12);
+assert.equal(new Set(orbitLinks.map(link => link[1])).size, 12);
+for (const [, route, label] of orbitLinks) {
+  assert.ok(modules.some(module => route === '/modules/' + module.slug + '/' && label === module.name));
+}
+const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
 const artwork = new Set();
 for (const module of modules) {
   const svg = await readFile(join(dist, 'assets/modules', module.slug + '.svg'), 'utf8');
   assert.ok(svg.includes('viewBox=') && svg.includes('<path'));
   artwork.add(svg);
   const route = '/modules/' + module.slug + '/';
-  assert.equal(home.split('href="' + route + '"').length - 1, 1);
+  assert.equal(lineup.split('href="' + route + '"').length - 1, 1);
   assert.ok((await readFile(join(dist, route, 'index.html'), 'utf8')).includes('<h1>' + module.name + '</h1>'));
 }
 assert.equal(artwork.size, 17);
@@ -65,18 +72,42 @@ const body = element();
 const preference = element();
 preference.matches = false;
 const list = element();
-const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list };
+const stage = element();
+let held = false;
+stage.matches = () => held;
+const hero = element();
+hero.clientWidth = 1200;
+hero.clientHeight = 700;
+hero.querySelector = () => element();
+const orbitItem = element();
+orbitItem.offsetWidth = 100;
+const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero, '.orbit-stage': stage };
 const document = {
   body, hidden: false, querySelector: selector => selectors[selector] ?? null,
-  querySelectorAll: selector => selector === '.module-list li' ? cards : [],
+  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? [orbitItem] : [],
   addEventListener() {}
 };
 const window = { matchMedia: () => preference, addEventListener() {} };
 const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
+const observers = [];
+let nextFrame;
 runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;'), {
-  document, window, IntersectionObserver: class { observe() {} },
-  requestAnimationFrame: () => 1, cancelAnimationFrame() {}
+  document, window, IntersectionObserver: class {
+    constructor(callback) { observers.push(callback); }
+    observe() {}
+  },
+  requestAnimationFrame: callback => { nextFrame = callback; return 1; }, cancelAnimationFrame() {}
 });
+observers[0]([{ target: hero, isIntersecting: true }]);
+nextFrame(100);
+nextFrame(150);
+const movingPosition = orbitItem.style.transform;
+held = true;
+nextFrame(200);
+assert.equal(orbitItem.style.transform, movingPosition);
+held = false;
+nextFrame(250);
+assert.notEqual(orbitItem.style.transform, movingPosition);
 for (const button of buttons) {
   filters.handlers.click({ target: { closest: () => button } });
   const expected = modules.filter(module => button.dataset.filter === 'All' || module.category === button.dataset.filter);
@@ -92,5 +123,5 @@ assert.equal(control.textContent, 'Pause motion');
 preference.matches = true;
 preference.handlers.change();
 assert.equal(control.hidden, true);
-console.log('Verified 21 routes, 20 unique vectors, module filters and motion controls.');
+console.log('Verified 21 routes, 20 unique vectors, module filters, orbit navigation and motion controls.');
 

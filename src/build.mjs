@@ -45,7 +45,10 @@ const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="$
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
 const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
-const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => `<div class="orbit-item" aria-hidden="true">${icon(modules[index])}</div>`).join('');
+const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
+  const module = modules[index];
+  return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
+}).join('');
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -63,7 +66,7 @@ await Promise.all([
 ]);
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
-  <div class="hero-pixels" data-gradient="panoramic">${pixels}</div><div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div>
+  <div class="hero-pixels" data-gradient="panoramic">${pixels}</div><div class="orbit-stage" role="group" aria-label="Featured module links"><div class="orbit-track">${orbit}</div></div>
   <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration</a></div><p class="pending">Event date to be announced.</p></div>
 </section>
