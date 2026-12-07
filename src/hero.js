@@ -9,6 +9,8 @@ const orbitMotion = orbit.map(() => ({ lag: 0 }));
 let orbitTime = 0;
 const rail = document.querySelector('.rail-fill');
 const marker = document.querySelector('.rail-marker');
+const railCaption = document.querySelector('.rail-caption');
+const railPercent = document.querySelector('.rail-percent');
 const links = [...document.querySelectorAll('.section-index a')];
 const sections = links.map(link => document.querySelector(link.hash));
 const visible = new Set();
@@ -21,6 +23,8 @@ let lastTime = 0;
 let frame = 0;
 let heroVisible = false;
 let lastPanelFrame = 0;
+let previousScroll = window.scrollY || 0;
+let scrollBoost = 0;
 let pointerX = 0, pointerY = 0, x = 0, y = 0;
 
 const observer = new IntersectionObserver(entries => {
@@ -39,6 +43,25 @@ const observer = new IntersectionObserver(entries => {
 canvases.forEach(canvas => observer.observe(canvas));
 if (hero) {
   hero.querySelector(".orbit-track").classList.add("kinetic");
+  if (!motion.matches) hero.classList.add('intro-ready');
+  hero.addEventListener('animationend', event => {
+    if (event.animationName === 'intro-orbit') hero.classList.remove('intro-ready');
+  });
+  hero.addEventListener('focusin', () => hero.classList.remove('intro-ready'), { once: true });
+  orbit.forEach(item => {
+    item.addEventListener('pointermove', event => {
+      const rect = item.getBoundingClientRect();
+      const dx = (event.clientX - rect.left) / rect.width * 2 - 1;
+      const dy = (event.clientY - rect.top) / rect.height * 2 - 1;
+      item.style.setProperty('--tilt-x', (dy * -10) + 'deg');
+      item.style.setProperty('--tilt-y', (dx * 10) + 'deg');
+      item.style.setProperty('--hover-x', (dx * 4) + 'px');
+      item.style.setProperty('--hover-y', (dy * 4 - 3) + 'px');
+    });
+    item.addEventListener('pointerleave', () => {
+      for (const prop of ['--tilt-x', '--tilt-y', '--hover-x', '--hover-y']) item.style.removeProperty(prop);
+    });
+  });
   observer.observe(hero);
   hero.addEventListener('pointermove', event => {
     const rect = hero.getBoundingClientRect();
@@ -52,15 +75,27 @@ function updateSection() {
   if (!links.length) return;
   const index = sections.findLastIndex(section => section.getBoundingClientRect().top <= window.innerHeight * .5);
   const max = document.documentElement.scrollHeight - window.innerHeight;
-  const progress = max > 0 ? Math.min(1, scrollY / max) : 0;
+  const progress = max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 0;
   rail.style.transform = 'scaleY(' + progress + ')';
   marker.style.top = (progress * 100) + '%';
+  const active = progress >= .99 ? links.length - 1 : Math.max(index, 0);
+  const label = links[active].textContent;
+  if (railCaption.textContent !== label) {
+    railCaption.textContent = label;
+    if (!paused && !motion.matches) railCaption.animate([{ opacity: .1, transform: 'translateX(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+  railPercent.textContent = String(Math.round(progress * 100)).padStart(2, '0') + '%';
   links.forEach((link, i) => {
-    if (i === (progress >= .99 ? links.length - 1 : Math.max(index, 0))) link.setAttribute('aria-current', 'location');
+    if (i === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
 }
-window.addEventListener('scroll', updateSection, { passive: true });
+window.addEventListener('scroll', () => {
+  const scroll = window.scrollY;
+  if (!paused && !motion.matches) scrollBoost = Math.min(2.6, scrollBoost + Math.abs(scroll - previousScroll) / 80);
+  previousScroll = scroll;
+  updateSection();
+}, { passive: true });
 window.addEventListener('resize', () => { updateSection(); positionOrbit(0); });
 updateSection();
 
@@ -70,7 +105,8 @@ function positionOrbit(dt) {
   const height = hero.clientHeight;
   orbitTime += dt;
   const time = orbitTime;
-  const iconSize = Math.max(0, ...orbit.map(item => item.offsetWidth));
+  const sizes = orbit.map(item => item.offsetWidth);
+  const iconSize = Math.max(0, ...sizes);
   const trackGap = Math.max(145, iconSize * 1.65);
   const innerX = Math.max(width * .35, iconSize * 2.4);
   const innerY = Math.max(height * .45, iconSize * 2.4);
@@ -88,7 +124,7 @@ function positionOrbit(dt) {
     let px = Math.cos(angle) * radiusX + x * 12 + Math.sin(time * .65 + index * 2.3) * 4;
     let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
     const scale = .76 + depth * .3;
-    const margin = item.offsetWidth * .6 + 8;
+    const margin = sizes[index] * .6 + 8;
     if (width <= 760) {
       px = (index % 6 - 2.5) * (width / 6) + Math.sin(time * .45 + index) * 2;
       py = (index < 6 ? -1 : 1) * (height / 2 - margin - 12) + Math.cos(time * .55 + index) * 5;
@@ -110,10 +146,11 @@ function tick(now) {
   if (paused || motion.matches || document.hidden) return;
   const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
-  elapsed += dt;
+  scrollBoost *= Math.exp(-dt * 2.8);
+  elapsed += dt * (1 + scrollBoost * .2);
   x += (pointerX - x) * .065;
   y += (pointerY - y) * .065;
-  if (heroVisible) positionOrbit(dt);
+  if (heroVisible) positionOrbit(dt * (1 + scrollBoost));
   if (renderPixels) {
     for (const canvas of visible) {
       if (canvas.closest('.hero') || now - lastPanelFrame >= 33) {
@@ -134,9 +171,11 @@ function updateMotion() {
   control.textContent = paused ? 'Play motion' : 'Pause motion';
   control.setAttribute('aria-pressed', String(paused));
   if (paused || motion.matches) {
+    hero?.classList.remove('intro-ready');
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
+    scrollBoost = 0;
   } else schedule();
 }
 control.addEventListener('click', () => { paused = !paused; updateMotion(); });

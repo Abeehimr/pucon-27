@@ -47,7 +47,7 @@ const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
 const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${pixels}${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
   const module = modules[index];
-  return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
+  return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}" data-category="${module.category}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
 }).join('');
 
 await rm(dist, { recursive: true, force: true });
@@ -67,10 +67,10 @@ await Promise.all([
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
   <div class="hero-pixels" data-gradient="panoramic">${pixels}</div><div class="orbit-stage" role="group" aria-label="Featured module links"><div class="orbit-track">${orbit}</div></div>
-  <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
+  <div class="hero-copy"><img class="hero-intro-mark" src="/assets/brand/logo-white.png" alt="" aria-hidden="true" width="64" height="74"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration</a></div><p class="pending">Event date to be announced.</p></div>
 </section>
-<aside class="section-index" aria-label="Homepage sections"><div class="rail-track" aria-hidden="true"><div class="rail-fill"></div><div class="rail-marker"></div></div><a href="#overview" aria-current="location">Overview</a><a href="#modules">Modules</a><a href="#explore">Explore</a><a href="#footer">Community</a></aside>
+<aside class="section-index" aria-label="Homepage sections"><div class="rail-track" aria-hidden="true"><div class="rail-fill"></div><div class="rail-marker"><span class="rail-caption">Overview</span><span class="rail-percent">00%</span></div></div><div class="rail-links"><a href="#overview" aria-current="location">Overview</a><a href="#modules">Modules</a><a href="#explore">Explore</a><a href="#footer">Community</a></div></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${filters}${lineup}</section>
 <section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art" data-gradient="${gradients[index]}">${pixels}${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
 

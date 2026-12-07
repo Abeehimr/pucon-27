@@ -57,9 +57,10 @@ for (const route of routes) {
 // Exercise the actual filter and pause handlers without requiring a browser.
 const element = (dataset = {}) => ({
   dataset, hidden: false, attributes: {}, handlers: {}, style: {},
-  classList: { toggle() {}, add() {} }, animate() {},
+  classList: { toggle() {}, add() {}, remove() {} }, animate() {},
   addEventListener(type, handler) { this.handlers[type] = handler; },
-  setAttribute(name, value) { this.attributes[name] = value; }
+  setAttribute(name, value) { this.attributes[name] = value; },
+  removeAttribute(name) { delete this.attributes[name]; }
 });
 const buttons = ['All', 'Computing', 'Robotics', 'Creative', 'Gaming'].map(filter => element({ filter }));
 const cards = modules.map(module => element({ category: module.category }));
@@ -84,23 +85,36 @@ const orbitItems = Array.from({ length: 12 }, (_, index) => {
   return item;
 });
 const [orbitItem, otherOrbitItem] = orbitItems;
-const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero };
+const rail = element(), marker = element(), caption = element(), percent = element();
+const sections = ['Overview', 'Modules', 'Explore', 'Community'].map((name, index) => {
+  const section = element();
+  section.getBoundingClientRect = () => ({ top: index * 700 - window.scrollY });
+  const link = element();
+  link.hash = '#' + name;
+  link.textContent = name;
+  return { section, link };
+});
+const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero,
+  '.rail-fill': rail, '.rail-marker': marker, '.rail-caption': caption, '.rail-percent': percent,
+  ...Object.fromEntries(sections.map(({ section, link }) => [link.hash, section]))
+};
 const document = {
-  body, hidden: false, querySelector: selector => selectors[selector] ?? null,
-  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? orbitItems : [],
+  body, hidden: false, documentElement: { scrollHeight: 2800 }, querySelector: selector => selectors[selector] ?? null,
+  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? orbitItems : selector === '.section-index a' ? sections.map(item => item.link) : [],
   addEventListener() {}
 };
-const window = { matchMedia: () => preference, addEventListener() {} };
+const window = { scrollY: 0, innerHeight: 700, matchMedia: () => preference, handlers: {}, addEventListener(type, handler) { this.handlers[type] = handler; } };
 const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
 const observers = [];
 let nextFrame;
-runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;'), {
+const context = {
   document, window, IntersectionObserver: class {
     constructor(callback) { observers.push(callback); }
     observe() {}
   },
   requestAnimationFrame: callback => { nextFrame = callback; return 1; }, cancelAnimationFrame() {}
-});
+};
+runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;') + '\nglobalThis.orbitClock = () => orbitTime;', context);
 observers[0]([{ target: hero, isIntersecting: true }]);
 nextFrame(100);
 nextFrame(150);
@@ -119,6 +133,15 @@ nextFrame(1600);
 assert.notEqual(orbitItem.style.transform, slowPosition);
 // Sample complete orbital cycles across desktop and mobile sizes.
 let now = 1600;
+const beforeScroll = context.orbitClock();
+window.scrollY = 700;
+window.handlers.scroll();
+nextFrame(now += 50);
+assert.ok(context.orbitClock() - beforeScroll > .1, 'Scrolling must accelerate the shared orbit clock');
+assert.equal(caption.textContent, 'Modules');
+assert.equal(percent.textContent, '33%');
+assert.equal(sections[1].link.attributes['aria-current'], 'location');
+
 let exitsHero = false;
 for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]) {
   hero.clientWidth = width;
@@ -130,7 +153,7 @@ for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]
     const boxes = orbitItems.map(item => {
       const [, x, y, scale, rotation] = item.style.transform.match(/translate\(([^p]+)px,([^p]+)px\) scale\(([^)]+)\) rotate\(([^d]+)deg\)/).map(Number);
       const radians = rotation * Math.PI / 180;
-      const hoverScale = item === orbitItem && held ? 1.1 : 1;
+      const hoverScale = item === orbitItem && held ? 1.12 : 1;
       const radius = item.offsetWidth * scale * hoverScale * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
       if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) exitsHero = true;
       return { x, y, radius };
