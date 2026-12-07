@@ -123,8 +123,8 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .filters button:hover { border-color: var(--color-accent-lime); }
 .filters button:focus-visible { outline: 2px solid var(--color-accent-lime); outline-offset: 3px; }
 .filter-count { margin-left: auto; font: 12px var(--font-mono); color: var(--color-ink-secondary); }
-.module-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-.module-list li { background: var(--color-canvas-obsidian); }
+.module-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1px; }
+.module-list li { background: var(--color-canvas-obsidian); box-shadow: 0 0 0 .5px var(--line); }
 .module-list .featured { grid-column: span 2; }
 .module-list .final-card { grid-column: 1 / -1; }
 .module-list .final-card a { display: grid; grid-template-columns: 1fr 1fr; }
