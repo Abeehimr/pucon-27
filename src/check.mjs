@@ -44,7 +44,7 @@ for (const route of routes) {
 // Exercise the actual filter and pause handlers without requiring a browser.
 const element = (dataset = {}) => ({
   dataset, hidden: false, attributes: {}, handlers: {}, style: {},
-  classList: { toggle() {} }, animate() {},
+  classList: { toggle() {}, add() {} }, animate() {},
   addEventListener(type, handler) { this.handlers[type] = handler; },
   setAttribute(name, value) { this.attributes[name] = value; }
 });
