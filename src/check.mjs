@@ -53,6 +53,7 @@ for (const route of routes) {
     if (fragment) assert.ok((await readFile(target, 'utf8')).includes('id="' + fragment + '"'), link);
   }
   assert.ok(!html.includes('<form'));
+  assert.ok(html.includes('aria-controls="primary-nav"') && html.includes('id="primary-nav"'));
 }
 
 // Exercise the actual filter and pause handlers without requiring a browser.
@@ -62,6 +63,8 @@ const element = (dataset = {}) => ({
   classList: { toggle() {}, add() {}, remove() {} }, animate() {},
   addEventListener(type, handler) { this.handlers[type] = handler; },
   setAttribute(name, value) { this.attributes[name] = value; },
+  getAttribute(name) { return this.attributes[name]; },
+  focus() { this.focused = true; },
   removeAttribute(name) { delete this.attributes[name]; }
 });
 const buttons = ['All', 'Computing', 'Robotics', 'Creative', 'Gaming'].map(filter => element({ filter }));
@@ -71,6 +74,10 @@ const count = element();
 filters.querySelectorAll = () => buttons;
 filters.querySelector = () => count;
 const control = element();
+const menuToggle = element(), navigation = element(), header = element();
+menuToggle.parentElement = header;
+menuToggle.attributes['aria-expanded'] = 'false';
+header.contains = target => target === menuToggle;
 const body = element();
 const preference = element();
 preference.matches = false;
@@ -100,14 +107,14 @@ const sections = ['Overview', 'Modules', 'Explore', 'Community'].map((name, inde
   link.textContent = name;
   return { section, link };
 });
-const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero,
+const selectors = { '.motion-control': control, '.menu-toggle': menuToggle, '#primary-nav': navigation, '.filters': filters, '.module-list': list, '.hero': hero,
   '.rail-fill': rail, '.rail-marker': marker, '.rail-caption': caption, '.rail-percent': percent,
   ...Object.fromEntries(sections.map(({ section, link }) => [link.hash, section]))
 };
 const document = {
   body, hidden: false, documentElement: { scrollHeight: 2800 }, querySelector: selector => selectors[selector] ?? null,
   querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? orbitItems : selector === '.section-index a' ? sections.map(item => item.link) : [],
-  addEventListener() {}
+  handlers: {}, addEventListener(type, handler) { this.handlers[type] = handler; }
 };
 const window = { scrollY: 0, innerHeight: 700, matchMedia: () => preference, handlers: {}, addEventListener(type, handler) { this.handlers[type] = handler; } };
 const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
@@ -121,6 +128,17 @@ const context = {
   requestAnimationFrame: callback => { nextFrame = callback; return 1; }, cancelAnimationFrame() {}
 };
 runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;') + '\nglobalThis.orbitClock = () => orbitTime;', context);
+menuToggle.handlers.click();
+assert.equal(menuToggle.attributes['aria-expanded'], 'true');
+navigation.handlers.click({ target: { closest: () => true } });
+assert.equal(menuToggle.attributes['aria-expanded'], 'false');
+menuToggle.handlers.click();
+document.handlers.keydown({ key: 'Escape' });
+assert.equal(menuToggle.attributes['aria-expanded'], 'false');
+assert.equal(menuToggle.focused, true);
+menuToggle.handlers.click();
+document.handlers.pointerdown({ target: {} });
+assert.equal(menuToggle.attributes['aria-expanded'], 'false');
 hero.handlers.pointermove({ clientX: 900, clientY: 250 });
 assert.equal(logo.style['--logo-x'], '3.5px');
 logo.handlers.pointermove({ clientX: 650, clientY: 150 });
@@ -209,5 +227,5 @@ assert.equal(control.textContent, 'Pause motion');
 preference.matches = true;
 preference.handlers.change();
 assert.equal(control.hidden, true);
-console.log('Verified 21 routes, 20 unique vectors, module filters, orbit navigation and motion controls.');
+console.log('Verified 21 routes, 20 unique vectors, module filters, mobile menu, orbit navigation and motion controls.');
 

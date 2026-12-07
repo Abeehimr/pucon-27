@@ -38,4 +38,4 @@ Use the PUCON brand kit as the identity source. The supplied ArtCraft recording 
 
 ## Acceptance
 
-All 21 pages work via direct URL and refresh. Home lists every module once with its correct link. Navigation works on small screens and without JavaScript. Images have appropriate alternatives; keyboard focus and reduced motion are supported. Registration collects no data.
+All 21 pages work via direct URL and refresh. Home lists every module once with its correct link. Mobile uses a hamburger navigation menu and a single-column module lineup. Navigation works on small screens and without JavaScript. Images have appropriate alternatives; keyboard focus and reduced motion are supported. Registration collects no data.

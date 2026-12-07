@@ -2,6 +2,32 @@ import { createPixels } from './pixels.js';
 
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const control = document.querySelector('.motion-control');
+const menuToggle = document.querySelector('.menu-toggle');
+const navigation = document.querySelector('#primary-nav');
+if (menuToggle && navigation) {
+  const header = menuToggle.parentElement;
+  function setMenu(open) {
+    header.classList.toggle('menu-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  header.classList.add('menu-ready');
+  menuToggle.hidden = false;
+  menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+  navigation.addEventListener('click', event => {
+    if (event.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menuToggle.focus();
+    }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!header.contains(event.target)) setMenu(false);
+  });
+}
+
 const hero = document.querySelector('.hero');
 const orbitTrack = hero?.querySelector('.orbit-track');
 const orbit = [...document.querySelectorAll('.orbit-item')];

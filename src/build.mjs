@@ -24,7 +24,8 @@ function page(title, content, path = '/') {
 <a class="skip" href="#main">Skip to content</a>
 <header class="header"><div class="wrap header-inner">
 <a class="brand" href="/"><img src="/assets/brand/logo-white.png" alt="" width="30" height="35">PUCON <span>’27</span></a>
-<nav aria-label="Primary navigation">${navigation.map(([href, label]) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav><button class="motion-control" type="button" hidden>Pause motion</button>
+<button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-nav" hidden><span aria-hidden="true"></span></button>
+<nav id="primary-nav" aria-label="Primary navigation">${navigation.map(([href, label]) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}<button class="motion-control" type="button" hidden>Pause motion</button></nav>
 </div></header>
 <main id="main">${content}</main>
 <script type="module" src="/hero.js"></script>
