@@ -104,7 +104,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .rail-marker::before { content: ""; position: absolute; inset: 0; background: var(--color-accent-lime); transform: rotate(45deg); }
 .rail-caption,.rail-percent { position: absolute; right: 16px; white-space: nowrap; }
 .rail-caption { right: 20px; top: -1px; font: 600 22px/1 var(--font-sans); letter-spacing: -.04em; color: white; text-shadow: 0 2px 7px #090e12; }
-.rail-percent { right: 12px; top: 12px; font-size: 10px; color: var(--color-accent-lime); }
+.rail-percent { right: 20px; top: 27px; font-size: 10px; line-height: 1.2; color: var(--color-accent-lime); }
 .rail-links { position: absolute; inset: 0; pointer-events: none; }
 .rail-links a { position: absolute; right: -4px; width: 17px; height: 24px; transform: translateY(-50%); font-size: 0; pointer-events: auto; color: var(--color-ink-muted); }
 .rail-links a::after { content: ""; position: absolute; right: 4px; top: 50%; width: 10px; height: 2px; background: currentColor; transition: width .25s, color .25s; }
