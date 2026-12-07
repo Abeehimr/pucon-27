@@ -19,6 +19,7 @@ const canvases = [...document.querySelectorAll('.pixel-field')];
 const renderPixels = createPixels();
 if (!renderPixels) document.body.classList.add('pixel-fallback');
 let paused = false;
+let introStart = null;
 let elapsed = 0;
 let lastTime = 0;
 let frame = 0;
@@ -46,11 +47,20 @@ const observer = new IntersectionObserver(entries => {
 canvases.forEach(canvas => observer.observe(canvas));
 if (hero) {
   orbitTrack.classList.add('kinetic');
-  if (!motion.matches) hero.classList.add('intro-ready');
+  if (!motion.matches) {
+    introStart = performance.now();
+    hero.classList.add('intro-ready');
+  }
   hero.addEventListener('animationend', event => {
-    if (event.animationName === 'intro-orbit') hero.classList.remove('intro-ready');
+    if (event.animationName === 'intro-orbit') {
+      introStart = null;
+      hero.classList.remove('intro-ready');
+    }
   });
-  hero.addEventListener('focusin', () => hero.classList.remove('intro-ready'), { once: true });
+  hero.addEventListener('focusin', () => {
+    introStart = null;
+    hero.classList.remove('intro-ready');
+  }, { once: true });
   const logo = hero.querySelector('.hero-logo');
   hero.classList.add('logo-ready');
   [...orbit, logo].forEach(item => {
@@ -178,8 +188,10 @@ function tick(now) {
   if (heroVisible) positionOrbit(dt * (1 + scrollBoost));
   if (renderPixels) {
     for (const canvas of visible) {
-      if (canvas.closest('.hero') || now - lastPanelFrame >= 33) {
-        renderPixels(canvas, elapsed + canvases.indexOf(canvas) * .23, x, y);
+      const isHero = canvas.closest('.hero');
+      if (isHero || now - lastPanelFrame >= 33) {
+        const progress = isHero && introStart !== null ? Math.max(0, Math.min(1, (now - introStart - 1800) / 2200)) : 1;
+        renderPixels(canvas, elapsed + canvases.indexOf(canvas) * .23, x, y, progress);
       }
     }
     if (now - lastPanelFrame >= 33) lastPanelFrame = now;
@@ -196,6 +208,7 @@ function updateMotion() {
   control.textContent = paused ? 'Play motion' : 'Pause motion';
   control.setAttribute('aria-pressed', String(paused));
   if (paused || motion.matches) {
+    introStart = null;
     hero?.classList.remove('intro-ready');
     cancelAnimationFrame(frame);
     frame = 0;

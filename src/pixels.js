@@ -10,6 +10,7 @@ export function createPixels() {
 uniform vec2 resolution;
 uniform float time;
 uniform vec2 pointer;
+uniform float reveal;
 float bayer(vec2 p) {
   vec2 a=mod(p,2.); vec2 b=mod(floor(p/2.),2.); vec2 c=mod(floor(p/4.),2.);
   return (16.*(2.*a.x+3.*a.y-4.*a.x*a.y)+4.*(2.*b.x+3.*b.y-4.*b.x*b.y)+(2.*c.x+3.*c.y-4.*c.x*c.y))/64.;
@@ -24,6 +25,10 @@ void main(){
   vec2 sampleUV=clamp(uv+drift+pointer*.025,0.,1.);
   vec3 color=texture2D(mesh,sampleUV).rgb;
   color=clamp(floor(color*3.+bayer(pixel)),0.,3.)/3.;
+  // Each fixed cell powers on independently as the radial front reaches it.
+  float radius=length((uv-.5)*2.)*.70710678;
+  float ignition=radius*.94+bayer(pixel)*.06;
+  color*=step(ignition,reveal);
   gl_FragColor=vec4(color,1.);
 }`]
   ];
@@ -47,6 +52,7 @@ void main(){
   const resolution = gl.getUniformLocation(program, 'resolution');
   const time = gl.getUniformLocation(program, 'time');
   const pointer = gl.getUniformLocation(program, 'pointer');
+  const reveal = gl.getUniformLocation(program, 'reveal');
   const contexts = new WeakMap();
   const textures = new Map();
   // Source meshes are sampled only by the shader; the dithered exports are the static fallback.
@@ -70,7 +76,7 @@ void main(){
     return textures.get(variant);
   }
   gl.uniform1i(gl.getUniformLocation(program, 'mesh'), 0);
-  return (canvas, elapsed, x, y) => {
+  return (canvas, elapsed, x, y, progress = 1) => {
     if (gl.isContextLost()) {
       canvas.classList.remove('ready');
       return;
@@ -92,6 +98,7 @@ void main(){
     gl.uniform2f(resolution, width, height);
     gl.uniform1f(time, elapsed);
     gl.uniform2f(pointer, x, y);
+    gl.uniform1f(reveal, progress);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!contexts.has(canvas)) contexts.set(canvas, canvas.getContext('2d'));
     const ctx = contexts.get(canvas);
