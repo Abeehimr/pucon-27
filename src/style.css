@@ -41,14 +41,14 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .hero-logo img { width: 100%; height: auto; filter: drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #22e6f228); transform: perspective(500px) translate(var(--logo-x, 0), var(--logo-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform .45s cubic-bezier(.22,1,.36,1), filter .4s; }
 .hero.logo-ready .hero-logo img { animation: logo-float 5s ease-in-out infinite alternate; }
 .hero-logo:hover img { filter: drop-shadow(0 14px 18px #000c) drop-shadow(0 0 24px #d0ea6b70); transform: perspective(500px) translate(var(--hover-x, 0), var(--hover-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.05); }
-.hero.intro-ready .hero-logo { animation: intro-logo 1.9s cubic-bezier(.22,1,.36,1) both; }
-.hero.intro-ready .hero-copy h1 { animation: intro-wordmark .95s cubic-bezier(.22,1,.36,1) .9s both; }
-.hero.intro-ready .hero-copy .eyebrow { animation: intro-copy .65s ease-out 1.15s both; }
-.hero.intro-ready .slogan { animation: intro-copy .7s ease-out 1.2s both; }
-.hero.intro-ready .intro { animation: intro-copy .7s ease-out 1.4s both; }
-.hero.intro-ready .hero-actions { animation: intro-copy .7s ease-out 1.6s both; }
-.hero.intro-ready .pending { animation: intro-copy .65s ease-out 1.8s both; }
-.hero.intro-ready .orbit-stage,.hero.intro-ready .hero-pixels { animation: intro-orbit 1.65s ease-out 1s both; }
+.hero.intro-ready .hero-logo { animation: intro-logo 3s cubic-bezier(.22,1,.36,1) both; }
+.hero.intro-ready .hero-copy h1 { animation: intro-wordmark 1.25s cubic-bezier(.22,1,.36,1) 1.6s both; }
+.hero.intro-ready .hero-copy .eyebrow { animation: intro-copy .85s ease-out 1.95s both; }
+.hero.intro-ready .slogan { animation: intro-copy .9s ease-out 2.05s both; }
+.hero.intro-ready .intro { animation: intro-copy .9s ease-out 2.35s both; }
+.hero.intro-ready .hero-actions { animation: intro-copy .9s ease-out 2.65s both; }
+.hero.intro-ready .pending { animation: intro-copy .85s ease-out 2.9s both; }
+.hero.intro-ready .orbit-stage,.hero.intro-ready .hero-pixels { animation: intro-orbit 2.2s ease-out 1.8s both; }
 @keyframes intro-logo { 0% { opacity: 0; transform: translateY(100px) scale(.8); } 35%, 52% { opacity: 1; transform: translateY(100px) scale(1.65); } 100% { opacity: 1; transform: none; } }
 @keyframes logo-float { from { translate: 0 -3px; scale: 1; } to { translate: 0 4px; scale: 1.025; } }
 @keyframes intro-wordmark { from { opacity: 0; transform: translateY(14px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
