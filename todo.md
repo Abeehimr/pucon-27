@@ -20,6 +20,17 @@
 - [x] Verify static build, unique illustrations and routes.
 - [ ] Review desktop/mobile screenshots against recording and measure animation FPS on real hardware.
 
+## Art direction and motion redesign
+
+- [x] Generate and export 17 competition and three supporting page emblems using Figma.
+- [x] Inspect all 20 exported artwork assets as a contact sheet.
+- [x] Implement kinetic hero with multiple paths, depth, pointer movement and colored trails.
+- [x] Animate Bayer-dithered pixel fields in hero and visible artwork panels.
+- [x] Add editorial card sizes, category filters and scroll-responsive right rail.
+- [x] Add section entrances, hover interactions and global motion pause.
+- [x] Validate shader syntax, build output, asset links, filtering and motion control handlers.
+- [ ] Review full-page browser screenshots and measure animation FPS; local HTTP server blocked by sandbox permissions.
+
 ## Future content
 
 - [ ] Confirm event date and schedule.

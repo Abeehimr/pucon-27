@@ -7,7 +7,7 @@ Generate static HTML using a dependency-free Node build script. Astro was initia
 - Routes: /, /modules/<stable-slug>/, /highlights/, /timeline/, /registration/.
 - Shared page template and a single module collection containing name, slug, introduction and category.
 - Shared CSS and brand assets vendored from ../pucon-kit into brand/ for standalone deployment.
-- Generate 17 distinct SVG competition pictograms from local source. The homepage uses CSS transform-based orbit animation with counter-rotating artwork, a pause control and static reduced-motion layout. A small script updates the active section indicator. All routes remain static.
+- Vendor 20 Figma AI-generated SVG emblems in brand/assets/modules, exported from the editable [PUCON competition emblems file](https://www.figma.com/design/rInMOCusU8yRbGxuIBXHyF). The homepage uses requestAnimationFrame-driven staggered orbits, depth scaling and pointer drift, plus CSS animated trails. A single WebGL renderer supplies Bayer-dithered pixel fields to visible artwork panels with nearest-neighbor scaling; panels update at up to 30 FPS and the hero at display refresh rate. Static brand imagery and stepped background motion provide fallback. Shared JavaScript implements category filters, section reveals, continuous scroll progress, global pause and reduced-motion handling. All routes remain static.
 - Build command: npm run build. Output: dist/.
 - Preview command: npm run preview.
 
