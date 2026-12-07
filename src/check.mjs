@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
@@ -39,4 +40,51 @@ for (const route of routes) {
   }
   assert.ok(!html.includes('<form'));
 }
-console.log('Verified 21 routes, unique module links, local assets and no forms.');
+
+// Exercise the actual filter and pause handlers without requiring a browser.
+const element = (dataset = {}) => ({
+  dataset, hidden: false, attributes: {}, handlers: {}, style: {},
+  classList: { toggle() {} }, animate() {},
+  addEventListener(type, handler) { this.handlers[type] = handler; },
+  setAttribute(name, value) { this.attributes[name] = value; }
+});
+const buttons = ['All', 'Computing', 'Robotics', 'Creative', 'Gaming'].map(filter => element({ filter }));
+const cards = modules.map(module => element({ category: module.category }));
+const filters = element();
+const count = element();
+filters.querySelectorAll = () => buttons;
+filters.querySelector = () => count;
+const control = element();
+const body = element();
+const preference = element();
+preference.matches = false;
+const list = element();
+const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list };
+const document = {
+  body, hidden: false, querySelector: selector => selectors[selector] ?? null,
+  querySelectorAll: selector => selector === '.module-list li' ? cards : [],
+  addEventListener() {}
+};
+const window = { matchMedia: () => preference, addEventListener() {} };
+const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
+runInNewContext(script.replace("import { createPixels } from './pixels.js';", 'const createPixels = () => null;'), {
+  document, window, IntersectionObserver: class { observe() {} },
+  requestAnimationFrame: () => 1, cancelAnimationFrame() {}
+});
+for (const button of buttons) {
+  filters.handlers.click({ target: { closest: () => button } });
+  const expected = modules.filter(module => button.dataset.filter === 'All' || module.category === button.dataset.filter);
+  assert.equal(cards.filter(card => !card.hidden).length, expected.length);
+  assert.equal(count.textContent, expected.length + ' modules');
+  assert.equal(button.attributes['aria-pressed'], 'true');
+}
+control.handlers.click();
+assert.equal(control.textContent, 'Play motion');
+assert.equal(control.attributes['aria-pressed'], 'true');
+control.handlers.click();
+assert.equal(control.textContent, 'Pause motion');
+preference.matches = true;
+preference.handlers.change();
+assert.equal(control.hidden, true);
+console.log('Verified 21 routes, 20 unique vectors, module filters and motion controls.');
+
