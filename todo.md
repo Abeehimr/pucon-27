@@ -31,6 +31,7 @@
 - [x] Validate shader syntax, build output, asset links, filtering and motion control handlers.
 - [x] Add hero opening sequence, scroll acceleration, responsive emblem tilt and revised scroll ruler.
 - [x] Verify scroll progress, acceleration and orbital spacing with simulated frames.
+- [x] Add a large interactive official hero logo, slower opening and remove duplicate scroll navigation labels.
 - [ ] Review full-page browser screenshots and measure animation FPS; local HTTP server blocked by sandbox permissions.
 
 ## Future content
