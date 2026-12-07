@@ -50,7 +50,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .hero.intro-ready .intro { animation: intro-copy .9s ease-out 2.35s both; }
 .hero.intro-ready .hero-actions { animation: intro-copy .9s ease-out 2.65s both; }
 .hero.intro-ready .pending { animation: intro-copy .85s ease-out 2.9s both; }
-.hero.intro-ready .orbit-stage { animation: intro-orbit 2.2s ease-out 1.8s both; }
+.hero.intro-ready .orbit-stage { animation: intro-orbit 1.2s ease-out 4s both; }
 .hero.intro-ready .hero-pixels { animation: intro-gradient 2.2s linear 1.8s both; }
 .hero.intro-ready .hero-pixels:has(.pixel-field.ready) { animation: none; }
 @keyframes intro-logo { 0% { opacity: 0; transform: translateY(100px) scale(.8); } 24%, 36% { opacity: 1; transform: translateY(100px) scale(1.65); } 100% { opacity: 1; transform: none; } }
