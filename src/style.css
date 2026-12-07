@@ -50,12 +50,14 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .hero.intro-ready .intro { animation: intro-copy .9s ease-out 2.35s both; }
 .hero.intro-ready .hero-actions { animation: intro-copy .9s ease-out 2.65s both; }
 .hero.intro-ready .pending { animation: intro-copy .85s ease-out 2.9s both; }
-.hero.intro-ready .orbit-stage,.hero.intro-ready .hero-pixels { animation: intro-orbit 2.2s ease-out 1.8s both; }
+.hero.intro-ready .orbit-stage { animation: intro-orbit 2.2s ease-out 1.8s both; }
+.hero.intro-ready .hero-pixels { animation: intro-gradient 2.2s cubic-bezier(.22,1,.36,1) 1.8s both; transform-origin: center; }
 @keyframes intro-logo { 0% { opacity: 0; transform: translateY(100px) scale(.8); } 24%, 36% { opacity: 1; transform: translateY(100px) scale(1.65); } 100% { opacity: 1; transform: none; } }
 @keyframes logo-float { from { translate: 0 -3px; scale: 1; } to { translate: 0 4px; scale: 1.025; } }
 @keyframes intro-wordmark { 0% { clip-path: inset(0 100% 0 0); } 12% { clip-path: inset(0 80% 0 0); } 31% { clip-path: inset(0 60% 0 0); } 48% { clip-path: inset(0 40% 0 0); } 73% { clip-path: inset(0 20% 0 0); } 100% { clip-path: inset(0); } }
 @keyframes intro-copy { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes intro-orbit { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-gradient { 0% { opacity: 0; transform: scale(.12); } 22% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
 .motion-paused .hero.intro-ready .hero-copy > *,.motion-paused .hero.intro-ready .hero-pixels,.motion-paused .hero.intro-ready .orbit-stage,.hero.intro-ready:focus-within .hero-copy > *,.hero.intro-ready:focus-within .orbit-stage,.hero.intro-ready:focus-within .hero-pixels,.hero.intro-ready:focus-within .wordmark-text,.hero.intro-ready:focus-within .wordmark-edition,.motion-paused .hero.intro-ready .wordmark-text,.motion-paused .hero.intro-ready .wordmark-edition { animation: none !important; }
 .motion-paused .hero.logo-ready .hero-logo img,.hero.offscreen .hero-logo img { animation-play-state: paused; }
 .motion-paused .hero-logo img { transform: none; }
