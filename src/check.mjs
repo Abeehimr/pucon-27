@@ -72,19 +72,21 @@ const body = element();
 const preference = element();
 preference.matches = false;
 const list = element();
-const stage = element();
 let held = false;
-stage.matches = () => held;
 const hero = element();
 hero.clientWidth = 1200;
 hero.clientHeight = 700;
 hero.querySelector = () => element();
 const orbitItem = element();
 orbitItem.offsetWidth = 100;
-const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero, '.orbit-stage': stage };
+orbitItem.matches = () => held;
+const otherOrbitItem = element();
+otherOrbitItem.offsetWidth = 100;
+otherOrbitItem.matches = () => false;
+const selectors = { '.motion-control': control, '.filters': filters, '.module-list': list, '.hero': hero };
 const document = {
   body, hidden: false, querySelector: selector => selectors[selector] ?? null,
-  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? [orbitItem] : [],
+  querySelectorAll: selector => selector === '.module-list li' ? cards : selector === '.orbit-item' ? [orbitItem, otherOrbitItem] : [],
   addEventListener() {}
 };
 const window = { matchMedia: () => preference, addEventListener() {} };
@@ -102,12 +104,18 @@ observers[0]([{ target: hero, isIntersecting: true }]);
 nextFrame(100);
 nextFrame(150);
 const movingPosition = orbitItem.style.transform;
+const otherPosition = otherOrbitItem.style.transform;
 held = true;
 nextFrame(200);
-assert.equal(orbitItem.style.transform, movingPosition);
+assert.notEqual(orbitItem.style.transform, movingPosition, 'Hover must not stop motion');
+assert.notEqual(otherOrbitItem.style.transform, otherPosition, 'Other emblems must keep moving');
+for (let t = 250; t <= 1500; t += 50) nextFrame(t);
+const slowPosition = orbitItem.style.transform;
+nextFrame(1550);
+assert.notEqual(orbitItem.style.transform, slowPosition, 'Hovered emblem still drifts');
 held = false;
-nextFrame(250);
-assert.notEqual(orbitItem.style.transform, movingPosition);
+nextFrame(1600);
+assert.notEqual(orbitItem.style.transform, slowPosition);
 for (const button of buttons) {
   filters.handlers.click({ target: { closest: () => button } });
   const expected = modules.filter(module => button.dataset.filter === 'All' || module.category === button.dataset.filter);
