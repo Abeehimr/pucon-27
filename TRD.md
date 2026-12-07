@@ -1,0 +1,24 @@
+# PUCON ’27 — Technical requirements
+
+## Architecture
+
+Generate static HTML using a dependency-free Node build script. Astro was initially planned but the npm registry is inaccessible in this environment. The static generator maintains the same page and content architecture without installation.
+
+- Routes: /, /modules/<stable-slug>/, /highlights/, /timeline/, /registration/.
+- Shared page template and a single module collection containing name, slug, introduction and category.
+- Shared CSS and brand assets sourced from ../pucon-kit at build time.
+- Reuse BayerAuroraCanvas for optional hero animation, with a static image fallback and reduced-motion support.
+- Build command: npm run build. Output: dist/.
+- Preview command: npm run preview.
+
+## Cloudflare hosting
+
+Deploy dist/ as Workers Static Assets, using directory index HTML handling and a 404 page. Add restrictive security headers in the static output. Only public assets enter the build. Production deployment requires a Cloudflare account and domain decision.
+
+## Future backend
+
+FastAPI can serve registration and other dynamic APIs independently. Keep public routes stable. Define endpoint contracts, authentication and origin policy when the backend is implemented. V1 uses no database, API calls, accounts or form submissions.
+
+## Verification
+
+Check generated page count and links, direct routes, responsive layout, keyboard focus, reduced motion and content accuracy. Keep the generated output out of Git.
