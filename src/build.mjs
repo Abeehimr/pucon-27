@@ -5,7 +5,7 @@ import { modules } from './modules.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
-const kit = join(root, '../pucon-kit');
+const kit = join(root, 'brand');
 const navigation = [
   ['/#modules', 'Modules'], ['/highlights/', 'Highlights'],
   ['/timeline/', 'Event timeline'], ['/registration/', 'Registration']

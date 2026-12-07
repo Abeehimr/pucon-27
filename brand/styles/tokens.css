@@ -1,0 +1,161 @@
+/* ==========================================================================
+   PUCON '27 — CODE THE CHAOS
+   Design System Tokens (Normative CSS Custom Properties)
+   Derived from .data/coming-soon.png, .data/pucon.vectorcraft, and
+   embedded .ai smart objects extracted from artificial-intelligence-template-design*.zip
+   ========================================================================== */
+
+:root {
+  /* --- Core Neutral & Structural Surfaces --- */
+  --color-canvas-obsidian: #090E12;
+  --color-surface-terminal: #0F161C;
+  --color-surface-elevated: #162029;
+  --color-signal-white: #FFFFFF;
+  --color-ink-secondary: #C4CFD8;
+  --color-ink-muted: #7A8B99;
+
+  /* --- Primary & Secondary Signal Accents --- */
+  --color-accent-lime: #D0EA6B;
+  --color-accent-lime-hover: #E2F595;
+  --color-accent-lime-dim: rgba(208, 234, 107, 0.14);
+  --color-accent-azure: #0080FF;
+
+  /* --- Iridescent Bayer 8x8 Spectrum Palette --- */
+  --color-spectrum-cyan: #22E6F2;
+  --color-spectrum-cobalt: #050582;
+  --color-spectrum-indigo: #6263E2;
+  --color-spectrum-magenta: #B63CE8;
+  --color-spectrum-gold: #F4D348;
+
+  /* --- Borders & Architectural Hairlines --- */
+  --color-border-strong: #FFFFFF;
+  --color-border-medium: rgba(255, 255, 255, 0.36);
+  --color-border-subtle: rgba(255, 255, 255, 0.16);
+  --color-border-faint: rgba(255, 255, 255, 0.08);
+  --border-hairline: 1px solid var(--color-border-subtle);
+  --border-frame: 1.5px solid var(--color-border-strong);
+
+  /* --- Typography Families (Upgraded: Press Start 2P + JetBrains Mono) --- */
+  /* Note: Base ZIP templates used Unica One as 2nd font; PUCON '27 upgrades to JetBrains Mono */
+  --font-display: "Press Start 2P", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* --- Type Scale (1:1 with DESIGN.md normative frontmatter) --- */
+  --text-display: clamp(2.25rem, 4.7vw, 4.75rem);
+  --text-headline: clamp(1.5rem, 2.4vw, 2.25rem);
+  --text-subheadline: clamp(1.125rem, 1.75vw, 1.5rem);
+  --text-title: 0.9375rem;   /* 15px */
+  --text-body: 0.9375rem;    /* 15px */
+  --text-caption: 0.875rem;  /* 14px */
+  --text-label: 0.75rem;     /* 12px */
+  --text-micro: 0.6875rem;   /* 11px */
+
+  /* --- Line Heights --- */
+  --leading-display: 1.12;
+  --leading-headline: 1.28;
+  --leading-body: 1.65;
+  --leading-tight: 1.15;
+
+  /* --- Tracking --- */
+  --tracking-pixel: 0.03em;
+  --tracking-mono-wide: 0.08em;
+  --tracking-mono-body: 0.01em;
+
+  /* --- Spacing Scale (4px Base Unit) --- */
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+  --space-4xl: 96px;
+
+  /* --- Shapes & Chamfer Geometry (Strict Zero Border-Radius System) --- */
+  --radius-none: 0px;
+  --chamfer-sm: 12px;
+  --chamfer-md: 24px;
+  --chamfer-lg: 36px;
+  --clip-chamfer-tr: polygon(
+    0 0,
+    calc(100% - var(--chamfer-md)) 0,
+    100% var(--chamfer-md),
+    100% 100%,
+    0 100%
+  );
+  --clip-chamfer-tab: polygon(
+    0 0,
+    calc(100% - 26px) 0,
+    100% 100%,
+    0 100%
+  );
+  --clip-hex: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+
+  /* --- Dithering & Texture Tokens --- */
+  --dither-cell-size: 2px;
+  --dither-matrix-order: 8;
+  --dither-quant-levels: 4;
+  --dot-grid-pitch: 20px;
+  --dot-grid-radius: 1.25px;
+
+  /* --- Motion Tokens --- */
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-mech: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 260ms;
+  --duration-slow: 520ms;
+  --duration-gear-large: 36s;
+  --duration-gear-small: 18s;
+
+  /* --- Layout Constraints --- */
+  --container-max: 1360px;
+  --gutter: clamp(16px, 3vw, 40px);
+  --nav-height: 68px;
+
+  /* --- Attached Asset Path Variables --- */
+  --asset-logo-white: url("../assets/brand/logo-white.png");
+  --asset-logo-black: url("../assets/brand/logo-black.png");
+  --asset-aurora-poster-dithered: url("../assets/dithered/aurora-poster-dithered.png");
+  --asset-aurora-wide-dithered: url("../assets/dithered/aurora-gradient-wide-dithered.png");
+  --asset-aurora-wide-raw: url("../assets/raw-gradients/aurora-gradient-wide-raw.png");
+  --asset-orbs-dithered: url("../assets/dithered/light-orbs-triad-dithered.png");
+  --asset-orb-single-dithered: url("../assets/dithered/light-orb-single-dithered.png");
+}
+
+/* --- Browser Surface Theming (Never Default) --- */
+::selection {
+  background-color: var(--color-accent-lime);
+  color: var(--color-canvas-obsidian);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-lime);
+  outline-offset: 3px;
+}
+
+html {
+  background-color: var(--color-canvas-obsidian);
+  color: var(--color-signal-white);
+  color-scheme: dark;
+  scrollbar-color: rgba(255, 255, 255, 0.25) var(--color-canvas-obsidian);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-canvas-obsidian);
+  border-left: 1px solid var(--color-border-faint);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent-lime);
+}
