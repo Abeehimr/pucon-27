@@ -2,6 +2,7 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modules } from './modules.mjs';
+import { illustration } from './illustrations.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
@@ -19,7 +20,7 @@ function page(title, content, path = '/') {
 <meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
 <link rel="icon" href="/assets/brand/logo-white.png">
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&display=swap">
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header"><div class="wrap header-inner">
@@ -27,7 +28,7 @@ function page(title, content, path = '/') {
 <nav aria-label="Primary navigation">${navigation.map(([href, label]) => `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 </div></header>
 <main id="main">${content}</main>
-<footer class="footer"><div class="wrap footer-inner"><a class="brand" href="/">PUCON ’27</a><p>FCIT · University of the Punjab<br>Lahore, Pakistan</p><a href="https://instagram.com/pucon.fcit">Instagram ↗</a></div></footer>
+<footer class="footer"><div class="wrap footer-inner"><div><a class="brand" href="/">PUCON ’27</a><p>FCIT · University of the Punjab<br>Lahore, Pakistan</p></div><div class="footer-links"><h2>Explore</h2>${navigation.map(([href,label]) => `<a href="${href}">${label}</a>`).join('')}</div><div class="footer-links"><h2>Community</h2><a href="https://instagram.com/pucon.fcit">Instagram ↗</a></div></div></footer>
 </body></html>`;
 }
 async function emit(path, html) {
@@ -38,7 +39,9 @@ async function emit(path, html) {
 const art = (name, alt = '') => `<img src="/assets/svg/${name}.svg" alt="${alt}" loading="lazy">`;
 const back = '<a class="back" href="/#modules">← All modules</a>';
 const groups = [...new Set(modules.map(module => module.category))];
-const lineup = groups.map(category => `<section class="group"><h3>${category}</h3><ul class="module-list">${modules.filter(module => module.category === category).map(module => `<li><a href="/modules/${module.slug}/"><span>${module.name}</span><span class="arrow" aria-hidden="true">↗</span></a></li>`).join('')}</ul></section>`).join('');
+const icon = module => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96">`;
+const lineup = `<ul class="module-list">${modules.map(module => `<li><a href="/modules/${module.slug}/"><div class="module-visual">${icon(module)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
+const orbit = [0, 2, 3, 7, 9, 11, 12, 14].map(index => `<div class="orbit-item" aria-hidden="true">${icon(modules[index])}</div>`).join('');
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
@@ -47,24 +50,26 @@ await Promise.all([
   cp(join(kit, 'assets/dithered/aurora-poster-dithered.png'), join(dist, 'assets/dithered/aurora-poster-dithered.png')),
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
-  cp(join(kit, 'js/dither-engine.js'), join(dist, 'dither-engine.js')),
   cp(join(root, 'src/style.css'), join(dist, 'style.css')),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
   cp(join(root, 'src/_headers'), join(dist, '_headers'))
 ]);
+await mkdir(join(dist, 'assets/modules'), { recursive: true });
+await Promise.all(modules.map((module, index) => writeFile(join(dist, 'assets/modules', module.slug + '.svg'), illustration(index))));
 
 await emit('', page('Code the Chaos', `
-<section class="hero wrap">
-  <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE<br>CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
-  <a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><p class="pending">Event date to be announced.</p></div>
-  <div class="hero-art"><canvas aria-hidden="true"></canvas>${art('cyborg-head-right')}<span class="art-label">PUCON / 2027</span></div>
+<section class="hero" id="overview">
+  <div class="orbit-stage" aria-hidden="true"><div class="orbit-track">${orbit}</div></div>
+  <div class="hero-copy"><p class="eyebrow">FCIT / University of the Punjab</p><h1>PUCON<span>’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
+  <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration</a></div><p class="pending">Event date to be announced.</p></div>
 </section>
+<aside class="section-index" aria-label="Homepage sections"><a href="#overview" aria-current="location">Overview</a><a href="#modules">Modules</a><a href="#explore">Explore</a></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${lineup}</section>
-<section class="wrap next"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}">${art(['bionic-hands-dual','bionic-hand-reaching','bionic-hand-vertical'][index])}<span>${label} ↗</span></a>`).join('')}</div></section>
+<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}">${art(['bionic-hands-dual','bionic-hand-reaching','bionic-hand-vertical'][index])}<span>${label} ↗</span></a>`).join('')}</div></section>
 <script type="module" src="/hero.js"></script>`));
 
 for (const module of modules) {
-  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art">${art({Computing:'cyborg-head-left',Robotics:'bionic-hand-vertical',Creative:'bionic-hands-dual',Gaming:'bionic-hand-reaching'}[module.category])}</div></div></section>`));
+  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art">${icon(module)}</div></div></section>`));
 }
 
 await emit('highlights', page('Highlights', `<section class="wrap detail"><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
