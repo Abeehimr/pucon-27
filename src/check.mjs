@@ -82,7 +82,8 @@ hero.clientHeight = 700;
 const logo = element();
 logo.getBoundingClientRect = () => ({ left: 500, top: 100, width: 180, height: 208 });
 hero.getBoundingClientRect = () => ({ left: 0, top: 0, width: hero.clientWidth, height: hero.clientHeight });
-hero.querySelector = selector => selector === '.hero-logo' ? logo : element();
+const orbitTrack = element();
+hero.querySelector = selector => selector === '.hero-logo' ? logo : orbitTrack;
 const orbitItems = Array.from({ length: 12 }, (_, index) => {
   const item = element();
   item.offsetWidth = 96;
@@ -113,7 +114,7 @@ const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
 const observers = [];
 let nextFrame;
 const context = {
-  document, window, IntersectionObserver: class {
+  document, window, performance, IntersectionObserver: class {
     constructor(callback) { observers.push(callback); }
     observe() {}
   },
@@ -148,11 +149,19 @@ nextFrame(1600);
 assert.notEqual(orbitItem.style.transform, slowPosition);
 // Sample complete orbital cycles across desktop and mobile sizes.
 let now = 1600;
+const slowStart = context.orbitClock();
+window.handlers.wheel({ deltaY: 8, deltaMode: 0 });
+nextFrame(now += 50);
+const slowAdvance = context.orbitClock() - slowStart;
 const beforeScroll = context.orbitClock();
+const beforeTrail = orbitTrack.style['--trail-angle'];
+window.handlers.wheel({ deltaY: 200, deltaMode: 0 });
 window.scrollY = 700;
 window.handlers.scroll();
 nextFrame(now += 50);
-assert.ok(context.orbitClock() - beforeScroll > .1, 'Scrolling must accelerate the shared orbit clock');
+assert.ok(context.orbitClock() - beforeScroll > .2, 'Fast scrolling must visibly accelerate the shared orbit clock');
+assert.ok(context.orbitClock() - beforeScroll > slowAdvance * 2, 'Faster input must move the orbit more quickly');
+assert.notEqual(orbitTrack.style['--trail-angle'], beforeTrail, 'The trail must move with the orbit');
 assert.equal(caption.textContent, 'Modules');
 assert.equal(percent.textContent, '33%');
 assert.equal(sections[1].link.attributes['aria-current'], 'location');

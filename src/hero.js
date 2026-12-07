@@ -3,6 +3,7 @@ import { createPixels } from './pixels.js';
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const control = document.querySelector('.motion-control');
 const hero = document.querySelector('.hero');
+const orbitTrack = hero?.querySelector('.orbit-track');
 const orbit = [...document.querySelectorAll('.orbit-item')];
 // Keep six slots on each track; bounded individual drift prevents bunching.
 const orbitMotion = orbit.map(() => ({ lag: 0 }));
@@ -24,6 +25,8 @@ let frame = 0;
 let heroVisible = false;
 let lastPanelFrame = 0;
 let previousScroll = window.scrollY || 0;
+let previousScrollTime = performance.now();
+let scrollEnergy = 0;
 let scrollBoost = 0;
 let pointerX = 0, pointerY = 0, x = 0, y = 0;
 
@@ -42,7 +45,7 @@ const observer = new IntersectionObserver(entries => {
 });
 canvases.forEach(canvas => observer.observe(canvas));
 if (hero) {
-  hero.querySelector(".orbit-track").classList.add("kinetic");
+  orbitTrack.classList.add('kinetic');
   if (!motion.matches) hero.classList.add('intro-ready');
   hero.addEventListener('animationend', event => {
     if (event.animationName === 'intro-orbit') hero.classList.remove('intro-ready');
@@ -102,10 +105,18 @@ function updateSection() {
     else link.removeAttribute('aria-current');
   });
 }
+window.addEventListener('wheel', event => {
+  if (paused || motion.matches || !heroVisible) return;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+  scrollEnergy = Math.max(scrollEnergy, Math.min(9, Math.abs(event.deltaY) * unit / 16));
+}, { passive: true });
 window.addEventListener('scroll', () => {
   const scroll = window.scrollY;
-  if (!paused && !motion.matches) scrollBoost = Math.min(2.6, scrollBoost + Math.abs(scroll - previousScroll) / 80);
+  const now = performance.now();
+  const velocity = Math.abs(scroll - previousScroll) / Math.max(16, now - previousScrollTime) * 1000;
+  if (!paused && !motion.matches) scrollEnergy = Math.max(scrollEnergy, Math.min(9, velocity / 170));
   previousScroll = scroll;
+  previousScrollTime = now;
   updateSection();
 }, { passive: true });
 window.addEventListener('resize', () => { updateSection(); positionOrbit(0); });
@@ -117,6 +128,7 @@ function positionOrbit(dt) {
   const height = hero.clientHeight;
   orbitTime += dt;
   const time = orbitTime;
+  orbitTrack.style.setProperty('--trail-angle', (time * 18 % 360) + 'deg');
   const sizes = orbit.map(item => item.offsetWidth);
   const iconSize = Math.max(0, ...sizes);
   const trackGap = Math.max(145, iconSize * 1.65);
@@ -158,7 +170,8 @@ function tick(now) {
   if (paused || motion.matches || document.hidden) return;
   const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
-  scrollBoost *= Math.exp(-dt * 2.8);
+  scrollEnergy *= Math.exp(-dt * 1.6);
+  scrollBoost += (scrollEnergy - scrollBoost) * (1 - Math.exp(-dt * 14));
   elapsed += dt * (1 + scrollBoost * .2);
   x += (pointerX - x) * .065;
   y += (pointerY - y) * .065;
@@ -187,7 +200,7 @@ function updateMotion() {
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;
-    scrollBoost = 0;
+    scrollBoost = scrollEnergy = 0;
   } else schedule();
 }
 control.addEventListener('click', () => { paused = !paused; updateMotion(); });
