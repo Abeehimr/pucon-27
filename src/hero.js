@@ -6,7 +6,7 @@ const hero = document.querySelector('.hero');
 const orbitTrack = hero?.querySelector('.orbit-track');
 const orbit = [...document.querySelectorAll('.orbit-item')];
 // Keep six slots on each track; bounded individual drift prevents bunching.
-const orbitMotion = orbit.map(() => ({ lag: 0 }));
+const orbitMotion = orbit.map(() => ({ lag: 0, reveal: 0 }));
 let orbitTime = 0;
 const rail = document.querySelector('.rail-fill');
 const marker = document.querySelector('.rail-marker');
@@ -20,6 +20,7 @@ const renderPixels = createPixels();
 if (!renderPixels) document.body.classList.add('pixel-fallback');
 let paused = false;
 let introStart = null;
+let introProgress = 1;
 let elapsed = 0;
 let lastTime = 0;
 let frame = 0;
@@ -49,17 +50,12 @@ if (hero) {
   orbitTrack.classList.add('kinetic');
   if (!motion.matches) {
     introStart = performance.now();
+    introProgress = 0;
     hero.classList.add('intro-ready');
   }
-  hero.addEventListener('animationend', event => {
-    if (event.animationName === 'intro-orbit') {
-      introStart = null;
-      hero.classList.remove('intro-ready');
-    }
-  });
   hero.addEventListener('focusin', () => {
-    introStart = null;
-    hero.classList.remove('intro-ready');
+    finishIntro();
+    positionOrbit(0);
   }, { once: true });
   const logo = hero.querySelector('.hero-logo');
   hero.classList.add('logo-ready');
@@ -132,6 +128,12 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', () => { updateSection(); positionOrbit(0); });
 updateSection();
 
+function finishIntro() {
+  introStart = null;
+  introProgress = 1;
+  hero?.classList.remove('intro-ready');
+}
+
 function positionOrbit(dt) {
   if (!hero) return;
   const width = hero.clientWidth;
@@ -139,6 +141,7 @@ function positionOrbit(dt) {
   orbitTime += dt;
   const time = orbitTime;
   orbitTrack.style.setProperty('--trail-angle', (time * 18 % 360) + 'deg');
+  orbitTrack.style.setProperty('--trail-power', String(Math.max(0, Math.min(1, (introProgress - .35) / .6))));
   const sizes = orbit.map(item => item.offsetWidth);
   const iconSize = Math.max(0, ...sizes);
   const trackGap = Math.max(145, iconSize * 1.65);
@@ -169,9 +172,13 @@ function positionOrbit(dt) {
       px = Math.max(-width / 2 + margin, Math.min(width / 2 - margin, px));
       py = Math.max(-height / 2 + margin, Math.min(height / 2 - margin, py));
     }
-    item.tabIndex = focused || (Math.abs(px) < width / 2 - margin && Math.abs(py) < height / 2 - margin) ? 0 : -1;
+    // Match the shader's radial ignition front at the moving emblem's center.
+    const ignition = Math.min(.94, Math.hypot(px * 2 / width, py * 2 / height) * Math.SQRT1_2 * .94 + .03);
+    state.reveal = Math.max(state.reveal, Math.max(0, Math.min(1, (introProgress - ignition) / .06)));
+    item.style.visibility = state.reveal > 0 ? 'visible' : 'hidden';
+    item.tabIndex = state.reveal > .2 && (focused || (Math.abs(px) < width / 2 - margin && Math.abs(py) < height / 2 - margin)) ? 0 : -1;
     item.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + scale + ') rotate(' + (Math.sin(time * .34 + index) * 5) + 'deg)';
-    item.style.opacity = .67 + depth * .33;
+    item.style.opacity = (hovered ? 1 : .67 + depth * .33) * state.reveal;
   });
 }
 
@@ -180,6 +187,10 @@ function tick(now) {
   if (paused || motion.matches || document.hidden) return;
   const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
+  if (introStart !== null) {
+    introProgress = Math.max(0, Math.min(1, (now - introStart - 1800) / 2200));
+    if (introProgress >= 1) finishIntro();
+  }
   scrollEnergy *= Math.exp(-dt * 1.6);
   scrollBoost += (scrollEnergy - scrollBoost) * (1 - Math.exp(-dt * 14));
   elapsed += dt * (1 + scrollBoost * .2);
@@ -190,7 +201,7 @@ function tick(now) {
     for (const canvas of visible) {
       const isHero = canvas.closest('.hero');
       if (isHero || now - lastPanelFrame >= 33) {
-        const progress = isHero && introStart !== null ? Math.max(0, Math.min(1, (now - introStart - 1800) / 2200)) : 1;
+        const progress = isHero ? introProgress : 1;
         renderPixels(canvas, elapsed + canvases.indexOf(canvas) * .23, x, y, progress);
       }
     }
@@ -208,8 +219,8 @@ function updateMotion() {
   control.textContent = paused ? 'Play motion' : 'Pause motion';
   control.setAttribute('aria-pressed', String(paused));
   if (paused || motion.matches) {
-    introStart = null;
-    hero?.classList.remove('intro-ready');
+    finishIntro();
+    positionOrbit(0);
     cancelAnimationFrame(frame);
     frame = 0;
     lastTime = 0;

@@ -114,7 +114,7 @@ const script = await readFile(new URL('./hero.js', import.meta.url), 'utf8');
 const observers = [];
 let nextFrame;
 const context = {
-  document, window, performance, IntersectionObserver: class {
+  document, window, performance: { now: () => 0 }, IntersectionObserver: class {
     constructor(callback) { observers.push(callback); }
     observe() {}
   },
@@ -165,6 +165,11 @@ assert.notEqual(orbitTrack.style['--trail-angle'], beforeTrail, 'The trail must 
 assert.equal(caption.textContent, 'Modules');
 assert.equal(percent.textContent, '33%');
 assert.equal(sections[1].link.attributes['aria-current'], 'location');
+while (now < 3300) nextFrame(now += 50);
+assert.ok(orbitItems.some(item => Number(item.style.opacity) > 0), 'Inner emblems must ignite as the wave reaches them');
+assert.ok(orbitItems.some(item => Number(item.style.opacity) === 0), 'Outer emblems must wait for the wave');
+while (now < 4500) nextFrame(now += 50);
+assert.ok(orbitItems.every(item => Number(item.style.opacity) > 0), 'All emblems must ignite by the end of the wave');
 
 let exitsHero = false;
 for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]) {
