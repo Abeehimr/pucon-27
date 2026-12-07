@@ -33,7 +33,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .button.secondary { background: transparent; color: white; border-color: var(--line); }
 .button.secondary:hover { border-color: var(--color-accent-lime); color: var(--color-accent-lime); }
 .pending { margin-top: 20px; color: var(--color-ink-secondary); }
-.hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; opacity: .63; mask-image: radial-gradient(ellipse at center, transparent 12%, black 76%); }
+.hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; mask-image: radial-gradient(ellipse at center, transparent 18%, black 64%); }
 .pixel-field { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; pointer-events: none; }
 .pixel-field.ready { opacity: 1; }
 .hero-copy { text-shadow: 0 2px 24px #090e12; }
@@ -96,11 +96,8 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .module-list a { display: flex; flex-direction: column; height: 100%; transition: background .2s; }
 .module-list a:hover { background: var(--color-surface-elevated); }
 .module-visual { position: relative; display: grid; place-items: center; min-height: 165px; aspect-ratio: 16/9; background: #101a21; overflow: hidden; border-bottom: 1px solid var(--line); }
-.module-visual::before { content: ''; position: absolute; inset: 0; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; opacity: .16; }
+.module-visual::before { content: ''; position: absolute; inset: 0; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .module-visual img { position: relative; width: 150px; height: 150px; max-width: 75%; max-height: 85%; object-fit: contain; transition: transform .35s ease, filter .35s ease; filter: drop-shadow(0 8px 16px #0008); }
-.module-visual .pixel-field { opacity: .28; }
-.module-visual .pixel-field:not(.ready) { opacity: 0; }
-.module-list a:hover .pixel-field.ready { opacity: .6; }
 .module-list li[data-category="Computing"] { --category-accent: #22e6f2; }
 .module-list li[data-category="Robotics"] { --category-accent: #d0ea6b; }
 .module-list li[data-category="Creative"] { --category-accent: #d78aff; }
@@ -120,7 +117,6 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .next-grid img, figure img { width: 100%; height: 220px; object-fit: contain; padding: 30px; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .feature-art { position: relative; height: 220px; display: grid; place-items: center; overflow: hidden; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; }
 .feature-art img { position: relative; width: 150px; height: 150px; object-fit: contain; padding: 0; background: transparent; transition: transform .3s; }
-.feature-art .pixel-field.ready { opacity: .62; }
 .next-grid a:hover .feature-art img { transform: scale(1.08) rotate(-3deg); }
 .next-grid span, figcaption { display: block; padding: 18px; }
 .footer { border-top: 1px solid var(--line); }
@@ -134,7 +130,6 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .back { display: inline-block; margin-bottom: 38px; color: var(--color-ink-secondary); }
 .detail-grid { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 48px; }
 .detail-art { position: relative; overflow: hidden; min-height: 350px; display: grid; place-items: center; padding: 36px; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; border: 1px solid var(--line); }
-.detail-art .pixel-field.ready { opacity: .65; }
 .detail-art img { position: relative; filter: drop-shadow(0 12px 20px #0008); width: min(65%, 240px); height: auto; }
 .notice { padding: 25px; border-left: 3px solid var(--color-accent-lime); background: var(--color-surface-terminal); margin-block: 28px; max-width: 720px; color: var(--color-ink-secondary); }
 .notice h2 { color: white; margin-bottom: 12px; font-size: 23px; }
