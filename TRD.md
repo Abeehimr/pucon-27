@@ -7,7 +7,7 @@ Generate static HTML using a dependency-free Node build script. Astro was initia
 - Routes: /, /modules/<stable-slug>/, /highlights/, /timeline/, /registration/.
 - Shared page template and a single module collection containing name, slug, introduction and category.
 - Shared CSS and brand assets vendored from ../pucon-kit into brand/ for standalone deployment.
-- Reuse BayerAuroraCanvas for optional hero animation, with a static image fallback and reduced-motion support.
+- Generate 17 distinct SVG competition pictograms from local source. The homepage uses CSS transform-based orbit animation with counter-rotating artwork, a pause control and static reduced-motion layout. A small script updates the active section indicator. All routes remain static.
 - Build command: npm run build. Output: dist/.
 - Preview command: npm run preview.
 

@@ -11,6 +11,15 @@
 - [ ] Verify desktop/mobile rendering, direct HTTP navigation, keyboard focus and reduced motion in a browser. Sandbox blocks local server sockets and Chromium.
 - [ ] Verify Cloudflare deployment and response headers on the hosted site.
 
+## Visual redesign
+
+- [x] Centered orbital hero with scalable vector artwork.
+- [x] Illustrated module lineup and hybrid typography.
+- [x] Refreshed detail pages, highlights and footer.
+- [x] Add pause control and reduced-motion styles.
+- [x] Verify static build, unique illustrations and routes.
+- [ ] Review desktop/mobile screenshots against recording and measure animation FPS on real hardware.
+
 ## Future content
 
 - [ ] Confirm event date and schedule.

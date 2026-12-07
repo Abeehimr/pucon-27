@@ -34,7 +34,7 @@ Introduce the FCIT, University of the Punjab computing convention and help prosp
 
 ## Content and design
 
-Use the PUCON brand kit as the identity source. ArtCraft inspires the hero, lineup, composition and interactions. The 2025 site is historical context. Keep event date, rules, eligibility, fees and prizes pending until organizers confirm them.
+Use the PUCON brand kit as the identity source. The supplied ArtCraft recording inspires a centered immersive hero with orbiting competition symbols, illustrated four-column lineup, compact persistent navigation and section indicator. Use pixel display typography for the wordmark, Inter for headings and body text, and JetBrains Mono for metadata. Module pages reuse competition artwork. Highlights uses an editorial gallery. The 2025 site is historical context. Keep event date, rules, eligibility, fees and prizes pending until organizers confirm them.
 
 ## Acceptance
 
