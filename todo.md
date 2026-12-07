@@ -29,6 +29,8 @@
 - [x] Add editorial card sizes, category filters and scroll-responsive right rail.
 - [x] Add section entrances, hover interactions and global motion pause.
 - [x] Validate shader syntax, build output, asset links, filtering and motion control handlers.
+- [x] Add hero opening sequence, scroll acceleration, responsive emblem tilt and revised scroll ruler.
+- [x] Verify scroll progress, acceleration and orbital spacing with simulated frames.
 - [ ] Review full-page browser screenshots and measure animation FPS; local HTTP server blocked by sandbox permissions.
 
 ## Future content
