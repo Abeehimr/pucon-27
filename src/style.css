@@ -33,7 +33,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .button.secondary { background: transparent; color: white; border-color: var(--line); }
 .button.secondary:hover { border-color: var(--color-accent-lime); color: var(--color-accent-lime); }
 .pending { margin-top: 20px; color: var(--color-ink-secondary); }
-.hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; opacity: .32; mask-image: radial-gradient(ellipse at center, transparent 12%, black 76%); }
+.hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url('/assets/dithered/aurora-poster-dithered.png') center/cover; opacity: .63; mask-image: radial-gradient(ellipse at center, transparent 12%, black 76%); }
 .pixel-field { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; image-rendering: pixelated; pointer-events: none; }
 .pixel-field.ready { opacity: 1; }
 .hero-copy { text-shadow: 0 2px 24px #090e12; }
@@ -42,7 +42,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .orbit-track::before,.orbit-track::after { content: ''; position: absolute; inset: 9% 5%; border: 1px dashed #22e6f253; border-radius: 50%; animation: track-pulse 6s ease-in-out infinite alternate; }
 .orbit-track::after { inset: 15% 11%; border: 0; background: conic-gradient(from 20deg, transparent 0 16%, #22e6f2 19%, transparent 25% 54%, #b63ce8 59%, transparent 67% 100%); mask-image: radial-gradient(ellipse, transparent 69%, black 70%, transparent 72%); animation: trail 13s linear infinite; }
 @keyframes trail { to { transform: rotate(360deg); } }
-.pixel-fallback .hero-pixels,.pixel-fallback .feature-art,.pixel-fallback .detail-art { background-size: 120% 120%; animation: pixel-drift 8s steps(80) infinite alternate; }
+.pixel-fallback .hero-pixels.pixel-visible,.pixel-fallback .feature-art.pixel-visible,.pixel-fallback .detail-art.pixel-visible { background-size: 120% 120%; animation: pixel-drift 8s steps(80) infinite alternate; }
 @keyframes pixel-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 @keyframes track-pulse { from { opacity: .25; transform: scale(.96) rotate(-3deg); } to { opacity: 1; transform: scale(1.03) rotate(3deg); } }
 .orbit-item { position: absolute; width: clamp(65px, 8vw, 122px); aspect-ratio: 1; translate: -50% -50%; filter: drop-shadow(0 0 18px #22e6f23d); }
@@ -62,6 +62,7 @@ nav a:last-child { background: var(--color-accent-lime); color: var(--color-canv
 .orbit-track.kinetic .orbit-item { left: 50%; top: 50%; will-change: transform; }
 .motion-control { background: transparent; color: var(--color-ink-secondary); border: 1px solid var(--line); padding: 7px 10px; font: 11px var(--font-mono); cursor: pointer; white-space: nowrap; }
 .motion-control:focus-visible { outline: 2px solid var(--color-accent-lime); outline-offset: 3px; }
+.hero.offscreen .orbit-track::before,.hero.offscreen .orbit-track::after { animation-play-state: paused; }
 .motion-paused *,.motion-paused *::before,.motion-paused *::after { animation-play-state: paused !important; transition: none !important; }
 .section-index { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 3; display: grid; gap: 12px; text-align: right; font: 11px var(--font-mono); padding-right: 15px; }
 .section-index a { position: relative; color: var(--color-ink-secondary); padding: 7px 0; background: #090e12ed; transform-origin: right center; transition: transform .3s, color .3s; }
@@ -175,5 +176,6 @@ figure { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .section-index a[aria-current] { transform: none; }
   *,*::before,*::after { animation: none !important; transition: none !important; }
 }

@@ -1,7 +1,7 @@
 // One shared renderer feeds visible panels; nearest-neighbor scaling preserves the pixel lattice.
 export function createPixels() {
   const source = document.createElement('canvas');
-  const gl = source.getContext('webgl', { alpha: false, antialias: false });
+  const gl = source.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const program = gl.createProgram();
   const shaders = [
@@ -19,7 +19,8 @@ void main(){
   float x=uv.x+pointer.x*.055;
   float y=uv.y+pointer.y*.055;
   float wave=sin(x*8.+y*5.+time*.9)+.55*sin(y*11.-x*4.-time*.65);
-  float ribbon=exp(-pow((y-.5-.24*sin(x*6.+time*.7))*4.3,2.));
+  float distance=(y-.5-.24*sin(x*6.+time*.7))*4.3;
+  float ribbon=exp(-distance*distance);
   vec3 cyan=vec3(.06,.86,.94), cobalt=vec3(.025,.03,.36), magenta=vec3(.63,.12,.82), gold=vec3(.94,.78,.23);
   vec3 hue=mix(cobalt,cyan,smoothstep(-.6,1.4,wave));
   hue=mix(hue,magenta,smoothstep(.1,1.3,sin(x*7.-time*.5+y*3.)));
@@ -51,6 +52,10 @@ void main(){
   const pointer = gl.getUniformLocation(program, 'pointer');
   const contexts = new WeakMap();
   return (canvas, elapsed, x, y) => {
+    if (gl.isContextLost()) {
+      canvas.classList.remove('ready');
+      return;
+    }
     const width = Math.max(1, Math.ceil(canvas.clientWidth / 4));
     const height = Math.max(1, Math.ceil(canvas.clientHeight / 4));
     if (canvas.width !== width || canvas.height !== height) {

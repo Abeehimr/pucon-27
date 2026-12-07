@@ -22,9 +22,14 @@ let pointerX = 0, pointerY = 0, x = 0, y = 0;
 
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.target === hero) heroVisible = entry.isIntersecting;
-    else if (entry.isIntersecting) visible.add(entry.target);
-    else visible.delete(entry.target);
+    if (entry.target === hero) {
+      heroVisible = entry.isIntersecting;
+      hero.classList.toggle('offscreen', !heroVisible);
+    } else {
+      entry.target.parentElement.classList.toggle('pixel-visible', entry.isIntersecting);
+      if (entry.isIntersecting) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
   }
   schedule();
 });
@@ -76,6 +81,7 @@ function positionOrbit(time) {
 
 function tick(now) {
   frame = 0;
+  if (paused || motion.matches || document.hidden) return;
   const dt = lastTime ? Math.min(.05, (now - lastTime) / 1000) : 0;
   lastTime = now;
   elapsed += dt;
@@ -93,7 +99,8 @@ function tick(now) {
   schedule();
 }
 function schedule() {
-  if (!frame && !paused && !motion.matches && !document.hidden && (heroVisible || visible.size)) frame = requestAnimationFrame(tick);
+  if (!frame && !paused && !motion.matches && !document.hidden && (heroVisible || (renderPixels && visible.size))) frame = requestAnimationFrame(tick);
+  else if (!heroVisible && !visible.size) lastTime = 0;
 }
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused || motion.matches);
