@@ -117,7 +117,7 @@ if (hero) {
     const rect = hero.getBoundingClientRect();
     pointerX = (event.clientX - rect.left) / rect.width * 2 - 1;
     pointerY = (event.clientY - rect.top) / rect.height * 2 - 1;
-    if (!paused && !motion.matches) {
+    if (!paused && !motion.matches && hero.clientWidth > 760) {
       logo.style.setProperty('--logo-x', (pointerX * 7) + 'px');
       logo.style.setProperty('--logo-y', (pointerY * 7) + 'px');
     }
