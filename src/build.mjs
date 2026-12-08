@@ -45,7 +45,6 @@ const back = '<a class="back" href="/#modules">← All modules</a>';
 const icon = (module, lazy = false) => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;
 const categories = ['All', ...new Set(modules.map(module => module.category))];
 const filters = `<div class="filters" hidden aria-label="Filter competitions">${categories.map(category => `<button type="button" data-filter="${category}" aria-pressed="${category === 'All'}">${category}</button>`).join('')}<span class="filter-count" aria-live="polite">17 modules</span></div>`;
-const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
 function card({ href, slug, name, intro, category, linkLabel }) {
@@ -95,10 +94,10 @@ for (const [index, module] of modules.entries()) {
 }
 
 const highlightCaptions = ['Code together', 'Build the future', 'From idea to prototype', 'Game on', 'Design in motion', 'Think fast', 'Discover the patterns', 'Into the arena', 'Tell the story', 'Celebrate together'];
-await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="highlights-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="page-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
 
 function supportingDetail({ slug, title, status, description, actions }) {
-  return page(title, `<section class="wrap detail supporting-detail"><a class="back" href="/">← Back to home</a><div class="detail-grid"><div><p class="eyebrow">PUCON ’27</p><h1>${title}</h1><div class="supporting-status"><span aria-hidden="true"></span>${status}</div><p class="intro">${description}</p><div class="supporting-actions">${actions}</div></div><div class="supporting-art"><img class="module-banner-art" src="/assets/banner-illustrations/${slug}.svg" alt=""><div class="module-profile">${panel(slug)}</div></div></div></section>`, '/' + slug + '/');
+  return page(title, `<section class="wrap detail supporting-detail"><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></section>`, '/' + slug + '/');
 }
 const exploreButton = '<a class="button" href="/#modules">Explore modules <span aria-hidden="true">↘</span></a>';
 await emit('timeline', supportingDetail({
