@@ -35,15 +35,21 @@ const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
 assert.equal(lineup.split('class="module-profile"').length - 1, 17);
 assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
 const artwork = new Set();
+const banners = new Set();
 for (const module of modules) {
   const svg = await readFile(join(dist, 'assets/modules', module.slug + '.svg'), 'utf8');
   assert.ok(svg.includes('viewBox=') && svg.includes('<path'));
   artwork.add(svg);
+  const banner = await readFile(join(dist, 'assets/banner-illustrations', module.slug + '.svg'), 'utf8');
+  assert.ok(banner.includes('viewBox=') && banner.includes('<path'));
+  assert.ok(lineup.includes('src="/assets/banner-illustrations/' + module.slug + '.svg"'));
+  banners.add(banner);
   const route = '/modules/' + module.slug + '/';
   assert.equal(lineup.split('href="' + route + '"').length - 1, 1);
   assert.ok((await readFile(join(dist, route, 'index.html'), 'utf8')).includes('<h1>' + module.name + '</h1>'));
 }
 assert.equal(artwork.size, 17);
+assert.equal(banners.size, 17);
 for (const slug of ['highlights', 'timeline', 'registration']) {
   const svg = await readFile(join(dist, 'assets/modules', slug + '.svg'), 'utf8');
   assert.ok(svg.includes('viewBox=') && !artwork.has(svg));
