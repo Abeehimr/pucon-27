@@ -195,7 +195,7 @@ figure { margin: 0; }
   html { scroll-padding-top: 85px; }
   .hero { min-height: 620px; padding-block: 64px; }
   .hero-copy { padding-block: 24px; }
-  .hero-logo { width: clamp(100px, 24vw, 144px); margin-bottom: 14px; }
+  .hero-logo { width: clamp(100px, 24vw, 144px); margin-bottom: 14px; left: 6px; }
   .hero h1 { font-size: clamp(30px, 8vw, 60px); }
   
   .orbit-stage { display: none; }
