@@ -1,4 +1,5 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modules } from './modules.mjs';
@@ -6,6 +7,8 @@ import { modules } from './modules.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'dist');
 const kit = join(root, 'brand');
+const stylesheet = await readFile(join(root, 'src/style.css'));
+const styleName = 'style-' + createHash('sha256').update(stylesheet).digest('hex').slice(0, 10) + '.css';
 const navigation = [
   ['/#modules', 'Modules'], ['/highlights/', 'Highlights'],
   ['/timeline/', 'Event timeline'], ['/registration/', 'Registration']
@@ -18,7 +21,7 @@ function page(title, content, path = '/') {
 <title>${title} | PUCON ’27</title>
 <meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
 <link rel="icon" href="/assets/brand/logo-white.png">
-<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/${styleName}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&display=swap">
 </head><body>
@@ -62,7 +65,7 @@ await Promise.all([
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
-  cp(join(root, 'src/style.css'), join(dist, 'style.css')),
+  writeFile(join(dist, styleName), stylesheet),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
   cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js')),
   cp(join(root, 'src/_headers'), join(dist, '_headers'))
