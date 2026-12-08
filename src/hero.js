@@ -57,7 +57,6 @@ let lastPixelFrame = -Infinity;
 let panelsObserved = false;
 let orbitWidth = 0, orbitHeight = 0, orbitSize = 0;
 let logoClearX = 0, logoClearY = 0;
-let lastTrailPower = -1;
 let previousScroll = window.scrollY || 0;
 let previousScrollTime = performance.now();
 let scrollEnergy = 0;
@@ -193,11 +192,6 @@ function positionOrbit(dt) {
   const height = orbitHeight;
   orbitTime += dt;
   const time = orbitTime;
-  const trailPower = Math.max(0, Math.min(1, (introProgress - .35) / .6));
-  if (trailPower !== lastTrailPower) {
-    orbitTrack.style.setProperty('--trail-power', String(trailPower));
-    lastTrailPower = trailPower;
-  }
   const iconSize = orbitSize;
   const trackGap = Math.max(145, iconSize * 1.65);
   const innerX = Math.max(width * .35, iconSize * 2.4, logoClearX * 1.4);
