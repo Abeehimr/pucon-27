@@ -43,7 +43,7 @@ const railCaption = document.querySelector('.rail-caption');
 const railPercent = document.querySelector('.rail-percent');
 const links = [...document.querySelectorAll('.section-index a')];
 const sections = links.map(link => document.querySelector(link.hash));
-const panels = [...document.querySelectorAll('.module-visual,.feature-art,.detail-art')];
+const panels = [...document.querySelectorAll('.feature-art,.detail-art')];
 let pixelAttempted = !motion.matches;
 let renderPixels = pixelAttempted ? createPixels(heroCanvas) : null;
 let paused = false;

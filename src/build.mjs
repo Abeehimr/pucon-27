@@ -49,8 +49,8 @@ const filters = `<div class="filters" hidden aria-label="Filter competitions">${
 const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
-const lineup = `<ul class="module-list">${modules.map((module, index) => {
-  return `<li data-category="${module.category}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}"><img class="module-banner-art" src="/assets/banner-illustrations/${module.slug}.svg" alt="" loading="lazy" decoding="async"><span class="category">${module.category}</span></div><div class="module-copy"><div class="module-profile">${icon(module, true)}</div><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`;
+const lineup = `<ul class="module-list">${modules.map(module => {
+  return `<li data-category="${module.category}"><a href="/modules/${module.slug}/"><div class="module-visual"><img class="module-banner-art" src="/assets/banner-illustrations/${module.slug}.svg" alt="" loading="lazy" decoding="async"><span class="category">${module.category}</span></div><div class="module-copy"><div class="module-profile">${icon(module, true)}</div><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`;
 }).join('')}</ul>`;
 
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
@@ -67,7 +67,6 @@ await Promise.all([
   cp(join(kit, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'), join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp')),
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
-  cp(join(kit, 'assets/banners'), join(dist, 'assets/banners'), { recursive: true }),
   cp(join(kit, 'assets/banner-illustrations'), join(dist, 'assets/banner-illustrations'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
   writeFile(join(dist, styleName), stylesheet),

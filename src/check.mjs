@@ -15,11 +15,7 @@ const [, styleName] = home.match(/href="\/(style-[a-f0-9]{10}\.css)"/);
 assert.ok((await readFile(join(dist, styleName), 'utf8')).includes('border: 4px solid var(--color-accent-lime);'));
 assert.equal(home.split('class="pixel-field"').length - 1, 1, 'Only the hero may allocate a canvas');
 for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
-  assert.ok(home.includes('data-gradient="' + variant + '"'));
   assert.ok((await stat(join(dist, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'))).size > 0);
-  const banner = await readFile(join(dist, 'assets/banners', variant + '.png'));
-  assert.equal(banner.readUInt32BE(16), 800);
-  assert.equal(banner.readUInt32BE(20), 450);
 }
 assert.ok((await stat(join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'))).size > 0);
 assert.ok((await stat(join(dist, 'assets/dithered/aurora-poster-dithered.webp'))).size > 0);
@@ -34,6 +30,7 @@ for (const [, route, label] of orbitLinks) {
 const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
 assert.equal(lineup.split('class="module-profile"').length - 1, 17);
 assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
+assert.ok(!lineup.includes('data-gradient='));
 const artwork = new Set();
 const banners = new Set();
 for (const module of modules) {

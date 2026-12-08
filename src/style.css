@@ -66,7 +66,7 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .orbit-track { position: absolute; inset: 0; }
 /* Desktop cards move a pre-dithered texture on the compositor, with no shader work. */
 @media (min-width: 761px) {
-  .module-visual.pixel-visible::before,.feature-art.pixel-visible::before,.detail-art.pixel-visible::before { content: ""; position: absolute; inset: -4%; background: var(--aurora-shade), var(--gradient-image) center/100% 100%; animation: panel-drift 12s ease-in-out infinite alternate; }
+  .feature-art.pixel-visible::before,.detail-art.pixel-visible::before { content: ""; position: absolute; inset: -4%; background: var(--aurora-shade), var(--gradient-image) center/100% 100%; animation: panel-drift 12s ease-in-out infinite alternate; }
 }
 @keyframes panel-drift { from { transform: translate3d(-2%,-2%,0); } to { transform: translate3d(2%,2%,0); } }
 .orbit-item { pointer-events: auto; cursor: pointer; position: absolute; width: clamp(65px, 8vw, 122px); aspect-ratio: 1; translate: -50% -50%;  }
@@ -124,11 +124,12 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .filters button:focus-visible { outline: 2px solid var(--color-accent-lime); outline-offset: 3px; }
 .filter-count { margin-left: auto; font: 12px var(--font-mono); color: var(--color-ink-secondary); }
 .module-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
-.module-list li { min-width: 0; background: var(--color-canvas-obsidian); border: 1px solid #c4cfd847; }
+.module-list li { min-width: 0; background: var(--color-canvas-obsidian); }
 .module-list a { position: relative; display: flex; flex-direction: column; height: 100%; }
 .module-list a::before,.next-grid a::before { content: ""; position: absolute; z-index: 2; top: -1px; left: -1px; right: -1px; height: 2px; background: var(--category-accent, var(--color-accent-lime)); transform: scaleX(0); transform-origin: left; transition: transform .65s cubic-bezier(.22,1,.36,1); pointer-events: none; }
+.module-list a::before { top: 0; left: 0; right: 0; }
 .module-list a:hover::before,.module-list a:focus-visible::before,.next-grid a:hover::before,.next-grid a:focus-visible::before { transform: scaleX(1); }
-.module-visual { --aurora-shade: linear-gradient(#000000a6, #000000a6); position: relative; aspect-ratio: 16/9; min-height: 144px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.module-visual { position: relative; aspect-ratio: 16/9; min-height: 144px; overflow: hidden; background: var(--color-surface-terminal); }
 .module-banner-art { position: absolute; top: 50%; right: 5%; width: 66%; height: 85%; object-fit: contain; opacity: .55; transform: translateY(-50%); transition: transform .4s ease; }
 .module-profile { position: relative; z-index: 1; width: 78px; height: 78px; margin-top: -62px; margin-bottom: 4px; padding: 4px; display: grid; place-items: center; }
 .module-profile img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #0009); transition: transform .35s ease; }
@@ -177,11 +178,6 @@ figure { margin: 0; }
 [data-gradient="vertical"] { --gradient-image: url('/assets/dithered/aurora-gradient-vertical-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
 [data-gradient="panoramic"] { --gradient-image: url('/assets/dithered/aurora-gradient-panoramic-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
 [data-gradient="square"] { --gradient-image: url('/assets/dithered/aurora-gradient-square-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
-/* Uniform 800 × 450 Bayer banners avoid coarse pixels from stretched source art. */
-.module-visual[data-gradient="wide"] { --gradient-image: url('/assets/banners/wide.png'); }
-.module-visual[data-gradient="vertical"] { --gradient-image: url('/assets/banners/vertical.png'); }
-.module-visual[data-gradient="panoramic"] { --gradient-image: url('/assets/banners/panoramic.png'); }
-.module-visual[data-gradient="square"] { --gradient-image: url('/assets/banners/square.png'); }
 @media (min-width: 1201px) { main:has(.section-index) > .wrap { width: min(1320px, calc(100% - 220px)); margin-left: max(48px, calc((100% - 1480px) / 2)); } }
 @media (max-width: 1200px) { .section-index { display: none; } }
 @media (max-width: 1280px) { .module-list { grid-template-columns: repeat(3,minmax(0,1fr)); } }
