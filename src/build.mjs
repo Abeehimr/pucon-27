@@ -73,6 +73,7 @@ await Promise.all([
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
   cp(join(kit, 'assets/banner-illustrations'), join(dist, 'assets/banner-illustrations'), { recursive: true }),
+  cp(join(kit, 'assets/highlights'), join(dist, 'assets/highlights'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
   writeFile(join(dist, styleName), stylesheet),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
@@ -93,8 +94,30 @@ for (const [index, module] of modules.entries()) {
   await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`));
 }
 
-const highlightCaptions = ['Code together', 'Build the future', 'From idea to prototype', 'Game on', 'Design in motion', 'Think fast', 'Discover the patterns', 'Into the arena', 'Tell the story', 'Celebrate together'];
-await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="page-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+const highlightPhotos = [
+  ['01', 'Opening session', 'Guests seated at a table beside a presentation screen', 'panel-7'],
+  ['03', 'Computer lab', 'Students working at desktop computers in a university lab', 'panel-5'],
+  ['04', 'Team collaboration', 'Three students discussing work at a computer', 'panel-6'],
+  ['06', 'Campus conversations', 'Participants and guests having a conversation in a computer lab', 'panel-6'],
+  ['07', 'Photo booth', 'Participants posing inside a PUCON photo frame', 'panel-tall'],
+  ['08', 'Group photograph', 'Large group of participants gathered in a university hall', 'panel-8'],
+  ['09', 'Project showcase', 'A participant demonstrating an interface on a laptop', 'panel-8'],
+  ['10', 'Photo booth', 'Two participants posing inside a PUCON photo frame', ''],
+  ['11', 'Participants', 'Two participants standing together in a university hall', ''],
+  ['12', 'Team discussion', 'Students discussing notes and a laptop', ''],
+  ['13', 'Campus interaction', 'Guests and participants talking in a university hallway', 'panel-square'],
+  ['14', 'Campus memories', 'A group posing outdoors at the university', 'panel-tall'],
+  ['16', 'Esports', 'Players and spectators in a blue-lit gaming room', ''],
+  ['17', 'Working together', 'Students gathered around computer monitors', ''],
+  ['18', 'Photo booth', 'Participants posing with a PUCON photo frame outdoors', ''],
+  ['19', 'Guest speaker', 'A speaker at a lectern during an event', 'panel-square'],
+  ['20', 'Awards', 'PUCON winner awards displayed on a table', 'panel-8']
+];
+const photoDimensions = { '07': [853, 1280], '14': [853, 1280], '13': [1280, 1176], '19': [1115, 1280] };
+await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="page-heading"><h1>Highlights</h1><p class="intro">Moments from previous editions of PUCON.</p></div><div class="comic-grid">${highlightPhotos.map(([number, label, alt, layout], index) => {
+  const [width, height] = photoDimensions[number] || [1280, 853];
+  return `<figure class="${layout}"><img src="/assets/highlights/${number}.webp" alt="${alt}" width="${width}" height="${height}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><figcaption>${label}</figcaption></figure>`;
+}).join('')}</div></section>`, '/highlights/'));
 
 function supportingDetail({ slug, title, status, description, actions }) {
   return page(title, `<section class="wrap detail supporting-detail"><div><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></div><img class="supporting-illustration" src="/assets/banner-illustrations/${slug}.svg" alt=""></section>`, '/' + slug + '/');

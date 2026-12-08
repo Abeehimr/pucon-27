@@ -32,8 +32,11 @@ assert.equal(lineup.split('class="module-profile"').length - 1, 17);
 assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
 assert.ok(!lineup.includes('data-gradient='));
 const highlights = await readFile(join(dist, 'highlights/index.html'), 'utf8');
-assert.equal(highlights.split('<figure>').length - 1, 10);
-assert.equal(highlights.split('src="/assets/svg/cyborg-head-right.svg"').length - 1, 10);
+const highlightImages = [...highlights.matchAll(/src="\/assets\/highlights\/([^"]+\.webp)"/g)].map(match => match[1]);
+assert.equal(highlightImages.length, 17);
+assert.equal(new Set(highlightImages).size, 17);
+assert.equal(highlights.split('<figure class=').length - 1, 17);
+assert.equal((await readdir(join(dist, 'assets/highlights'))).length, 17);
 for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration', 'Registration is not open yet.']]) {
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
   assert.ok(html.includes('class="page-heading"') && html.includes(status));
