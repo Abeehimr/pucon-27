@@ -32,6 +32,7 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .button { display: inline-flex; gap: 20px; align-items: center; justify-content: space-between; background: var(--color-accent-lime); color: var(--color-canvas-obsidian); padding: 14px 21px; font: 600 13px var(--font-mono); border: 1px solid var(--color-accent-lime); transition: background .2s, color .2s; }
 .button:hover { background: var(--color-accent-lime-hover); }
 .button.secondary { background: transparent; color: white; border-color: var(--line); }
+.hero-actions .button.secondary { border: 2px solid #ffffffc7; padding: 13px 20px; }
 .button.secondary:hover { border-color: var(--color-accent-lime); color: var(--color-accent-lime); }
 .pending { margin-top: 20px; color: var(--color-ink-secondary); }
 .hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--aurora-shade), url('/assets/dithered/aurora-poster-dithered.webp') center/cover; mask-image: radial-gradient(ellipse at center, transparent 18%, black 64%); }
@@ -39,9 +40,9 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .pixel-field.ready { opacity: 1; }
 .hero-copy { text-shadow: 0 2px 24px #090e12; }
 .hero-logo { position: relative; width: clamp(116px, 10.5vw, 184px); margin: 0 auto 20px; }
-.hero-logo img { width: 100%; height: auto; filter: drop-shadow(0 10px 14px #000c) drop-shadow(0 0 20px #22e6f228); transform: perspective(500px) translate(var(--logo-x, 0), var(--logo-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform .45s cubic-bezier(.22,1,.36,1), filter .4s; }
+.hero-logo img { width: 100%; height: auto; filter: brightness(1.3) drop-shadow(0 0 4px #ffffff60) drop-shadow(0 10px 14px #000c); transform: perspective(500px) translate(var(--logo-x, 0), var(--logo-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform .45s cubic-bezier(.22,1,.36,1), filter .4s; }
 .hero.logo-ready .hero-logo img { animation: logo-float 5s ease-in-out infinite alternate; }
-.hero-logo:hover img { filter: drop-shadow(0 14px 18px #000c) drop-shadow(0 0 24px #d0ea6b70); transform: perspective(500px) translate(var(--hover-x, 0), var(--hover-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.05); }
+.hero-logo:hover img { filter: brightness(1.3) drop-shadow(0 0 6px #ffffff80) drop-shadow(0 14px 18px #000c); transform: perspective(500px) translate(var(--hover-x, 0), var(--hover-y, 0)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) scale(1.05); }
 .hero.intro-ready .hero-logo { animation: intro-logo 1.55s cubic-bezier(.22,1,.36,1) both; }
 .wordmark-text,.wordmark-edition { display: inline-block; }
 .hero.intro-ready .wordmark-text { animation: intro-wordmark 1.15s steps(1,end) .45s both; }
@@ -211,7 +212,7 @@ figure { margin: 0; }
   
   .orbit-item { width: min(11vw, 62px); }
   .orbit-item img { filter: drop-shadow(0 3px 4px #000c); }
-  .hero-logo img { filter: drop-shadow(0 5px 8px #000c); }
+  .hero-logo img { filter: brightness(1.3) drop-shadow(0 0 3px #ffffff60) drop-shadow(0 5px 8px #000c); }
   .module-visual img,.detail-art img { filter: drop-shadow(0 4px 6px #0008); }
   .orbit-item:nth-child(n+7) .orbit-label { top: auto; bottom: 100%; }
   .orbit-item:nth-child(6n+1) .orbit-label { left: 0; transform: none; }
