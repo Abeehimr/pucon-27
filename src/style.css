@@ -130,8 +130,8 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .module-list a:hover::before,.module-list a:focus-visible::before,.next-grid a:hover::before,.next-grid a:focus-visible::before { transform: scaleX(1); }
 .module-visual { position: relative; aspect-ratio: 16/9; min-height: 144px; overflow: hidden; border-bottom: 1px solid var(--line); }
 .module-banner-art { position: absolute; top: 50%; right: 5%; width: 66%; height: 85%; object-fit: contain; opacity: .58; transform: translateY(-50%); transition: transform .4s ease; }
-.module-profile { position: relative; z-index: 1; width: 78px; height: 78px; margin-top: -62px; margin-bottom: 4px; padding: 9px; display: grid; place-items: center; background: #10161c; border: 1px solid #c4cfd88a; box-shadow: 0 5px 10px #0009; }
-.module-profile img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s ease; }
+.module-profile { position: relative; z-index: 1; width: 78px; height: 78px; margin-top: -62px; margin-bottom: 4px; padding: 4px; display: grid; place-items: center; }
+.module-profile img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #0009); transition: transform .35s ease; }
 .module-list li[data-category="Computing"] { --category-accent: #22e6f2; }
 .module-list li[data-category="Robotics"] { --category-accent: #d0ea6b; }
 .module-list li[data-category="Creative"] { --category-accent: #d78aff; }
