@@ -194,10 +194,13 @@ function positionOrbit(dt) {
   const time = orbitTime;
   const iconSize = orbitSize;
   const trackGap = Math.max(145, iconSize * 1.65);
-  const innerX = Math.max(width * .35, iconSize * 2.4, logoClearX * 1.4);
+  const innerX = Math.max(width * .32, iconSize * 2.4, logoClearX * 1.4);
   // Route the inner ellipse outside the padded logo rectangle; the outer ellipse is wider.
   const safeY = (logoClearY + 8) / Math.sqrt(1 - (logoClearX / innerX) ** 2);
-  const innerY = Math.max(height * .45, iconSize * 2.4, safeY);
+  const lowerExtent = Math.max(height * .4, iconSize * 2.4);
+  const upperExtent = Math.max(lowerExtent, safeY);
+  const innerY = (upperExtent + lowerExtent) / 2;
+  const centerY = (lowerExtent - upperExtent) / 2;
   orbit.forEach((item, index) => {
     const state = orbitMotion[index];
     const hovered = item.matches(':hover, :focus-visible');
@@ -207,10 +210,10 @@ function positionOrbit(dt) {
     const rate = ring ? .105 : .135;
     const angle = index * Math.PI / 6 + direction * (time * rate - state.lag) + Math.sin(time * .31 + index * 1.8) * .065;
     const depth = (Math.sin(time * .42 + index * 1.7) + 1) / 2;
-    const radiusX = (ring ? Math.max(width * .56, innerX + trackGap) : innerX) * (1 + .016 * Math.sin(time * .47 + index * .8));
-    const radiusY = (ring ? Math.max(height * .68, innerY + trackGap) : innerY) * (1 + .016 * Math.sin(time * .39 + index * .8));
+    const radiusX = (ring ? Math.max(width * .48, innerX + trackGap) : innerX) * (1 + .016 * Math.sin(time * .47 + index * .8));
+    const radiusY = (ring ? Math.max(height * .58, innerY + trackGap) : innerY) * (1 + .016 * Math.sin(time * .39 + index * .8));
     let px = Math.cos(angle) * radiusX + x * 12 + Math.sin(time * .65 + index * 2.3) * 4;
-    let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
+    let py = centerY + Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
     const scale = .76 + depth * .3;
     const margin = iconSize * .6 + 8;
     const focused = item.matches(':focus-visible');
