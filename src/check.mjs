@@ -51,8 +51,14 @@ for (const slug of ['highlights', 'timeline', 'registration']) {
   const svg = await readFile(join(dist, 'assets/modules', slug + '.svg'), 'utf8');
   assert.ok(svg.includes('viewBox=') && !artwork.has(svg));
   artwork.add(svg);
+  const banner = await readFile(join(dist, 'assets/banner-illustrations', slug + '.svg'), 'utf8');
+  assert.ok(banner.includes('viewBox=') && !banners.has(banner));
+  banners.add(banner);
+  assert.ok(home.includes('src="/assets/banner-illustrations/' + slug + '.svg"'));
 }
 assert.equal(artwork.size, 20);
+assert.equal(banners.size, 20);
+assert.equal(home.split('class="lineup-card"').length - 1, 20);
 const files = await readdir(dist, { recursive: true });
 assert.equal(files.filter(file => file.endsWith('index.html')).length, routes.length);
 for (const route of routes) {

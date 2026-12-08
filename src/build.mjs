@@ -49,9 +49,16 @@ const filters = `<div class="filters" hidden aria-label="Filter competitions">${
 const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
-const lineup = `<ul class="module-list">${modules.map(module => {
-  return `<li data-category="${module.category}"><a href="/modules/${module.slug}/"><div class="module-visual"><img class="module-banner-art" src="/assets/banner-illustrations/${module.slug}.svg" alt="" loading="lazy" decoding="async"><span class="category">${module.category}</span></div><div class="module-copy"><div class="module-profile">${icon(module, true)}</div><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`;
-}).join('')}</ul>`;
+function card({ href, slug, name, intro, category, linkLabel }) {
+  const categoryLabel = category ? `<span class="category">${category}</span>` : '';
+  return `<a class="lineup-card" href="${href}"><div class="module-visual"><img class="module-banner-art" src="/assets/banner-illustrations/${slug}.svg" alt="" loading="lazy" decoding="async">${categoryLabel}</div><div class="module-copy"><div class="module-profile">${icon({ slug }, true)}</div><h3>${name}</h3><p>${intro}</p><span class="module-link">${linkLabel}<span aria-hidden="true">↗</span></span></div></a>`;
+}
+const lineup = `<ul class="module-list">${modules.map(module => `<li data-category="${module.category}">${card({ ...module, href: '/modules/' + module.slug + '/', linkLabel: 'Explore module' })}</li>`).join('')}</ul>`;
+const supportingCards = [
+  { slug: 'highlights', name: 'Highlights', intro: 'Explore the PUCON visual identity and event highlights.', linkLabel: 'View highlights' },
+  { slug: 'timeline', name: 'Event timeline', intro: 'The event date and schedule will be announced here.', linkLabel: 'View timeline' },
+  { slug: 'registration', name: 'Registration', intro: 'Registration is not open yet.', linkLabel: 'View registration' }
+].map(item => card({ ...item, href: '/' + item.slug + '/' })).join('');
 
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
   const module = modules[index];
@@ -82,7 +89,7 @@ await emit('', page('Code the Chaos', `
 </section>
 <aside class="section-index" aria-label="Homepage sections"><div class="rail-track"><div class="rail-fill" aria-hidden="true"></div><div class="rail-marker" aria-hidden="true"><span class="rail-caption">Overview</span><span class="rail-percent">00%</span></div><div class="rail-links"><a href="#overview" aria-label="Overview" aria-current="location">Overview</a><a href="#modules" aria-label="Modules">Modules</a><a href="#explore" aria-label="Explore">Explore</a><a href="#footer" aria-label="Community">Community</a></div></div></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${filters}${lineup}</section>
-<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${navigation.slice(1).map(([href, label], index) => `<a href="${href}"><div class="feature-art" data-gradient="${gradients[index]}">${panel(['highlights','timeline','registration'][index])}</div><span>${label} ↗</span></a>`).join('')}</div></section>`));
+<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${supportingCards}</div></section>`));
 
 for (const [index, module] of modules.entries()) {
   await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`));
