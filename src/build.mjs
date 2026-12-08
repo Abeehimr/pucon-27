@@ -41,7 +41,6 @@ async function emit(path, html) {
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, html);
 }
-const art = (name, alt = '') => `<img src="/assets/svg/${name}.svg" alt="${alt}" loading="lazy">`;
 const back = '<a class="back" href="/#modules">← All modules</a>';
 const icon = (module, lazy = false) => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;
 const categories = ['All', ...new Set(modules.map(module => module.category))];
@@ -95,7 +94,9 @@ for (const [index, module] of modules.entries()) {
   await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`));
 }
 
-await emit('highlights', page('Highlights', `<section class="wrap detail"><div class="detail-grid"><div><h1>Highlights</h1><p class="intro">A look at the PUCON ’27 visual identity. Event photos will be added here.</p></div><div class="detail-art" data-gradient="wide">${panel('highlights')}</div></div><div class="gallery">${[['cyborg-head-right','Cybernetic profile'],['bionic-hands-dual','Human and robotic hands'],['bionic-hand-reaching','Reaching robotic hand']].map(([name, label]) => `<figure>${art(name, label)}<figcaption>${label} · Illustration</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+const highlightCaptions = ['Code together', 'Build the future', 'From idea to prototype', 'Game on', 'Design in motion', 'Think fast', 'Discover the patterns', 'Into the arena', 'Tell the story', 'Celebrate together'];
+await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="highlights-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
+
 await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art" data-gradient="vertical">${panel('timeline')}</div></div></section>`, '/timeline/'));
 await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art" data-gradient="square">${panel('registration')}</div></div></section>`, '/registration/'));
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));

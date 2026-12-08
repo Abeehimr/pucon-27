@@ -31,6 +31,9 @@ const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
 assert.equal(lineup.split('class="module-profile"').length - 1, 17);
 assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
 assert.ok(!lineup.includes('data-gradient='));
+const highlights = await readFile(join(dist, 'highlights/index.html'), 'utf8');
+assert.equal(highlights.split('<figure>').length - 1, 10);
+assert.equal(highlights.split('src="/assets/svg/cyborg-head-right.svg"').length - 1, 10);
 const artwork = new Set();
 const banners = new Set();
 for (const module of modules) {

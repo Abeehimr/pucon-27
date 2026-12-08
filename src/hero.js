@@ -315,4 +315,4 @@ const reveal = new IntersectionObserver(entries => {
     if (!paused && !motion.matches) entry.target.animate([{ opacity: .55, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 }, { threshold: .12 });
-if (window.innerWidth > 760) document.querySelectorAll('.section-head,.module-list li,.next-grid a,.detail-grid,.gallery figure').forEach(item => reveal.observe(item));
+if (window.innerWidth > 760) document.querySelectorAll('.section-head,.module-list li,.next-grid a,.detail-grid,.comic-grid figure').forEach(item => reveal.observe(item));
