@@ -12,7 +12,7 @@ const home = await readFile(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('class="pixel-field"'));
 assert.ok(home.includes('<div class="hero-logo"><img src="/assets/brand/logo-white.png"'));
 const [, styleName] = home.match(/href="\/(style-[a-f0-9]{10}\.css)"/);
-assert.ok((await readFile(join(dist, styleName), 'utf8')).includes('.hero-actions .button.secondary { border: 4px solid #fff;'));
+assert.ok((await readFile(join(dist, styleName), 'utf8')).includes('border: 4px solid var(--color-accent-lime);'));
 assert.equal(home.split('class="pixel-field"').length - 1, 1, 'Only the hero may allocate a canvas');
 for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
   assert.ok(home.includes('data-gradient="' + variant + '"'));
