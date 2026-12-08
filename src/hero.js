@@ -31,6 +31,8 @@ if (menuToggle && navigation) {
 const hero = document.querySelector('.hero');
 const orbitTrack = hero?.querySelector('.orbit-track');
 const heroCanvas = hero?.querySelector('.pixel-field');
+const heroLogo = hero?.querySelector('.hero-logo');
+const heroCopy = hero?.querySelector('.hero-copy');
 const orbit = [...document.querySelectorAll('.orbit-item')];
 // Keep six slots on each track; bounded individual drift prevents bunching.
 const orbitMotion = orbit.map(() => ({ lag: 0, reveal: 0 }));
@@ -54,6 +56,7 @@ let heroVisible = false;
 let lastPixelFrame = -Infinity;
 let panelsObserved = false;
 let orbitWidth = 0, orbitHeight = 0, orbitSize = 0;
+let logoClearX = 0, logoClearY = 0;
 let lastTrailPower = -1;
 let previousScroll = window.scrollY || 0;
 let previousScrollTime = performance.now();
@@ -93,7 +96,7 @@ if (hero) {
     finishIntro();
     positionOrbit(0);
   }, { once: true });
-  const logo = hero.querySelector('.hero-logo');
+  const logo = heroLogo;
   hero.classList.add('logo-ready');
   [...orbit, logo].forEach(item => {
     item.addEventListener('pointermove', event => {
@@ -177,9 +180,15 @@ function measureOrbit() {
   orbitWidth = hero.clientWidth;
   orbitHeight = hero.clientHeight;
   orbitSize = orbit[0]?.offsetWidth || 0;
+  if (orbitWidth <= 760) return;
+  const padding = orbitSize * .7 + 26;
+  const left = heroCopy.offsetLeft + heroLogo.offsetLeft - orbitWidth / 2;
+  const top = heroCopy.offsetTop + heroLogo.offsetTop - orbitHeight / 2;
+  logoClearX = Math.max(Math.abs(left), Math.abs(left + heroLogo.offsetWidth)) + padding;
+  logoClearY = Math.max(Math.abs(top), Math.abs(top + heroLogo.offsetHeight)) + padding;
 }
 function positionOrbit(dt) {
-  if (!orbitWidth || !orbitHeight) return;
+  if (orbitWidth <= 760 || !orbitHeight) return;
   const width = orbitWidth;
   const height = orbitHeight;
   orbitTime += dt;
@@ -191,8 +200,10 @@ function positionOrbit(dt) {
   }
   const iconSize = orbitSize;
   const trackGap = Math.max(145, iconSize * 1.65);
-  const innerX = Math.max(width * .35, iconSize * 2.4);
-  const innerY = Math.max(height * .45, iconSize * 2.4);
+  const innerX = Math.max(width * .35, iconSize * 2.4, logoClearX * 1.4);
+  // Route the inner ellipse outside the padded logo rectangle; the outer ellipse is wider.
+  const safeY = (logoClearY + 8) / Math.sqrt(1 - (logoClearX / innerX) ** 2);
+  const innerY = Math.max(height * .45, iconSize * 2.4, safeY);
   orbit.forEach((item, index) => {
     const state = orbitMotion[index];
     const hovered = item.matches(':hover, :focus-visible');
@@ -208,15 +219,12 @@ function positionOrbit(dt) {
     let py = Math.sin(angle) * radiusY + y * 12 + Math.cos(time * .53 + index * 1.9) * 4;
     const scale = .76 + depth * .3;
     const margin = iconSize * .6 + 8;
-    if (width <= 760) {
-      px = (index % 6 - 2.5) * (width / 6) + Math.sin(time * .45 + index) * 2;
-      py = (index < 6 ? -1 : 1) * (height / 2 - margin - 12) + Math.cos(time * .55 + index) * 5;
-    }
     const focused = item.matches(':focus-visible');
     // Off-panel emblems remain in motion; keyboard focus stays visible.
     if (focused) {
       px = Math.max(-width / 2 + margin, Math.min(width / 2 - margin, px));
       py = Math.max(-height / 2 + margin, Math.min(height / 2 - margin, py));
+      if (Math.abs(px) < logoClearX && Math.abs(py) < logoClearY) px = (px < 0 ? -1 : 1) * logoClearX;
     }
     // Match the shader's radial ignition front at the moving emblem's center.
     if (state.reveal < 1) {

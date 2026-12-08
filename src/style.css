@@ -204,18 +204,14 @@ figure { margin: 0; }
   .menu-open .menu-toggle::after { transform: translateY(-7px) rotate(-45deg); }
   .menu-toggle:focus-visible { outline: 2px solid var(--color-accent-lime); outline-offset: 3px; }
   html { scroll-padding-top: 85px; }
-  .hero { min-height: 620px; padding-block: 100px; }
+  .hero { min-height: 620px; padding-block: 64px; }
   .hero-copy { padding-block: 24px; }
   .hero-logo { width: clamp(100px, 24vw, 144px); margin-bottom: 14px; }
   .hero h1 { font-size: clamp(30px, 8vw, 60px); }
   
-  .orbit-item { width: min(11vw, 62px); }
-  .orbit-item img { filter: drop-shadow(0 3px 4px #000c); }
+  .orbit-stage { display: none; }
   .hero-logo img { filter: brightness(1.3) drop-shadow(0 0 3px #ffffff60) drop-shadow(0 5px 8px #000c); }
   .module-visual img,.detail-art img { filter: drop-shadow(0 4px 6px #0008); }
-  .orbit-item:nth-child(n+7) .orbit-label { top: auto; bottom: 100%; }
-  .orbit-item:nth-child(6n+1) .orbit-label { left: 0; transform: none; }
-  .orbit-item:nth-child(6n) .orbit-label { left: auto; right: 0; transform: none; }
   .hero-copy { background: radial-gradient(ellipse, #090e12df 35%, transparent 78%); }
   .module-list { grid-template-columns: minmax(0,1fr); gap: 14px; }
   .module-list .featured,.module-list .final-card { grid-column: auto; }

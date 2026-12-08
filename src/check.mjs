@@ -91,10 +91,17 @@ const hero = element();
 hero.clientWidth = 1200;
 hero.clientHeight = 700;
 const logo = element();
+const heroCopy = element();
+heroCopy.offsetLeft = 280;
+heroCopy.offsetTop = 48;
+logo.offsetLeft = 230;
+logo.offsetTop = 0;
+logo.offsetWidth = 180;
+logo.offsetHeight = 208;
 logo.getBoundingClientRect = () => ({ left: 500, top: 100, width: 180, height: 208 });
 hero.getBoundingClientRect = () => ({ left: 0, top: 0, width: hero.clientWidth, height: hero.clientHeight });
 const orbitTrack = element();
-hero.querySelector = selector => selector === '.hero-logo' ? logo : orbitTrack;
+hero.querySelector = selector => selector === '.hero-logo' ? logo : selector === '.hero-copy' ? heroCopy : orbitTrack;
 const orbitItems = Array.from({ length: 12 }, (_, index) => {
   const item = element();
   item.offsetWidth = 96;
@@ -194,10 +201,14 @@ while (now < 4500) nextFrame(now += 50);
 assert.ok(orbitItems.every(item => Number(item.style.opacity) > 0), 'All emblems must ignite by the end of the wave');
 
 let exitsHero = false;
-for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]) {
+for (const [width, height] of [[1920, 770], [1366, 650], [820, 500]]) {
   hero.clientWidth = width;
   hero.clientHeight = height;
   for (const item of orbitItems) item.offsetWidth = width <= 760 ? Math.min(width * .11, 62) : Math.min(122, Math.max(65, width * .08));
+  logo.offsetWidth = Math.min(184, Math.max(116, width * .105));
+  logo.offsetHeight = logo.offsetWidth * 1728 / 1496;
+  heroCopy.offsetLeft = (width - 640) / 2;
+  logo.offsetLeft = (640 - logo.offsetWidth) / 2;
   window.handlers.resize();
   for (let i = 0; i < 1400; i++) {
     held = i % 90 < 30;
@@ -208,6 +219,9 @@ for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]
       const hoverScale = item === orbitItem && held ? 1.12 : 1;
       const radius = item.offsetWidth * scale * hoverScale * (Math.abs(Math.cos(radians)) + Math.abs(Math.sin(radians))) / 2;
       if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) exitsHero = true;
+      const logoTop = heroCopy.offsetTop - height / 2;
+      const logoBottom = logoTop + logo.offsetHeight;
+      assert.ok(Math.abs(x) >= logo.offsetWidth / 2 + radius || y + radius <= logoTop || y - radius >= logoBottom, 'Emblem must clear the official logo');
       return { x, y, radius };
     });
     boxes.forEach((a, index) => {
@@ -218,6 +232,12 @@ for (const [width, height] of [[1920, 770], [1366, 650], [820, 500], [390, 620]]
   }
 }
 assert.ok(exitsHero, 'Orbit must extend beyond the hero boundary');
+hero.clientWidth = 390;
+hero.clientHeight = 620;
+window.handlers.resize();
+const mobileOrbitTime = context.orbitClock();
+nextFrame(now += 50);
+assert.equal(context.orbitClock(), mobileOrbitTime, 'Mobile must skip orbit calculations');
 observers[0]([{ target: hero, isIntersecting: false }]);
 const framesBeforeExit = requestedFrames;
 nextFrame(now += 50);
