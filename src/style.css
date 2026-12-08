@@ -32,7 +32,7 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .button { display: inline-flex; gap: 20px; align-items: center; justify-content: space-between; background: var(--color-accent-lime); color: var(--color-canvas-obsidian); padding: 14px 21px; font: 600 13px var(--font-mono); border: 1px solid var(--color-accent-lime); transition: background .2s, color .2s; }
 .button:hover { background: var(--color-accent-lime-hover); }
 .button.secondary { background: transparent; color: white; border-color: var(--line); }
-.hero-actions .button.secondary { border: 2px solid #ffffffc7; padding: 13px 20px; }
+.hero-actions .button.secondary { border: 4px solid #fff; padding: 11px 18px; }
 .button.secondary:hover { border-color: var(--color-accent-lime); color: var(--color-accent-lime); }
 .pending { margin-top: 20px; color: var(--color-ink-secondary); }
 .hero-pixels { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--aurora-shade), url('/assets/dithered/aurora-poster-dithered.webp') center/cover; mask-image: radial-gradient(ellipse at center, transparent 18%, black 64%); }
