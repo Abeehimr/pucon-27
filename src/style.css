@@ -152,16 +152,34 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .detail .page-heading h1 { font-family: var(--font-display); font-size: clamp(24px, 4vw, 54px); line-height: 1.35; letter-spacing: -.03em; }
 .highlights-page .page-heading h1 { text-shadow: 3px 3px 0 #6263e2; }
 .comic-grid { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); grid-auto-rows: clamp(210px, 23vw, 360px); gap: 8px; padding: 8px; background: #e2e8ea; border: 2px solid #e2e8ea; }
-.comic-grid figure { grid-column: span 4; position: relative; margin: 0; overflow: hidden; background: var(--color-surface-terminal); border: 4px solid #090e12; }
+.comic-grid figure { grid-column: span 4; position: relative; margin: 0; overflow: hidden; background: #090e12; border: 4px solid #090e12; clip-path: var(--panel-cut, inset(0)); }
 .comic-grid .panel-5 { grid-column: span 5; }
 .comic-grid .panel-6 { grid-column: span 6; }
 .comic-grid .panel-7 { grid-column: span 7; }
 .comic-grid .panel-8 { grid-column: span 8; }
 .comic-grid .panel-tall { grid-row: span 2; }
-.comic-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; transition: transform .4s ease; }
+/* Uneven inked panel edges, with inset photo cuts to preserve the dark frame. */
+.comic-grid figure:nth-child(1),.comic-grid figure:nth-child(6),.comic-grid figure:nth-child(11),.comic-grid figure:nth-child(16) {
+  --panel-cut: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+  --photo-cut: polygon(0 0, 99% 0, 93% 100%, 0 100%);
+}
+.comic-grid figure:nth-child(2),.comic-grid figure:nth-child(7),.comic-grid figure:nth-child(12),.comic-grid figure:nth-child(17) {
+  --panel-cut: polygon(6% 0, 100% 0, 100% 100%, 0 100%);
+  --photo-cut: polygon(7% 0, 100% 0, 100% 100%, 1% 100%);
+}
+.comic-grid figure:nth-child(3),.comic-grid figure:nth-child(9),.comic-grid figure:nth-child(13) {
+  --panel-cut: polygon(0 0, 100% 5%, 100% 100%, 0 97%);
+  --photo-cut: polygon(0 1%, 100% 6%, 100% 99%, 0 96%);
+}
+.comic-grid figure:nth-child(4),.comic-grid figure:nth-child(10),.comic-grid figure:nth-child(15) {
+  --panel-cut: polygon(0 5%, 100% 0, 100% 96%, 0 100%);
+  --photo-cut: polygon(0 6%, 100% 1%, 100% 95%, 0 99%);
+}
+.comic-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; clip-path: var(--photo-cut, inset(0)); transition: transform .4s ease; }
 .comic-grid figure::after { content: ""; position: absolute; top: 0; right: 0; width: 92px; height: 92px; background: radial-gradient(circle, #090e12 1.2px, transparent 1.5px) 0 0/6px 6px; mask-image: linear-gradient(225deg, black, transparent 78%); opacity: .7; pointer-events: none; }
-.comic-grid figcaption { position: absolute; z-index: 1; bottom: 15px; left: 15px; max-width: calc(100% - 34px); padding: 9px 15px; background: var(--color-accent-lime); color: var(--color-canvas-obsidian); border: 3px solid #090e12; box-shadow: 4px 4px 0 #090e12; font: italic 700 clamp(12px, 1.2vw, 16px)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .025em; transform: rotate(-1.5deg) skew(-3deg); }
-.comic-grid figure:nth-child(3n) figcaption { background: #f4d348; transform: rotate(1.2deg) skew(-3deg); }
+.comic-grid figcaption { --caption-color: var(--color-accent-lime); --caption-cut: polygon(3% 0, 100% 4%, 96% 91%, 91% 100%, 0 96%, 2% 48%); position: absolute; isolation: isolate; z-index: 1; bottom: 19px; left: 17px; max-width: calc(100% - 44px); padding: 13px 20px; background: #090e12; color: var(--color-canvas-obsidian); clip-path: var(--caption-cut); font: italic 700 clamp(12px, 1.2vw, 16px)/1.2 var(--font-sans); text-transform: uppercase; letter-spacing: .025em; transform: rotate(-1.5deg) skew(-3deg); }
+.comic-grid figcaption::before { content: ""; position: absolute; inset: 3px; z-index: -1; background: var(--caption-color); clip-path: var(--caption-cut); }
+.comic-grid figure:nth-child(3n) figcaption { --caption-color: #f4d348; --caption-cut: polygon(0 8%, 94% 0, 100% 15%, 97% 100%, 5% 94%); transform: rotate(1.2deg) skew(-3deg); }
 @media (hover: hover) { .comic-grid figure:hover img { transform: scale(1.035); } }
 .footer { border-top: 1px solid var(--line); }
 .footer-inner { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; padding-block: 46px; }
@@ -198,7 +216,7 @@ figure { margin: 0; }
 @media (max-width: 540px) {
   .comic-grid { grid-template-columns: minmax(0,1fr); grid-auto-rows: auto; padding: 5px; gap: 6px; }
   .comic-grid figure { border-width: 3px; }
-  .comic-grid figcaption { bottom: 10px; left: 10px; padding: 7px 10px; }
+  .comic-grid figcaption { bottom: 13px; left: 12px; padding: 10px 15px; }
   .comic-grid figure:nth-child(n) { grid-column: auto; grid-row: auto; aspect-ratio: 3/2; }
   .comic-grid .panel-tall:nth-child(n) { aspect-ratio: 2/3; }
   .comic-grid .panel-square:nth-child(n) { aspect-ratio: 1; }
