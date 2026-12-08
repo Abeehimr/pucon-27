@@ -125,25 +125,20 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .filter-count { margin-left: auto; font: 12px var(--font-mono); color: var(--color-ink-secondary); }
 .module-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
 .module-list li { min-width: 0; background: var(--color-canvas-obsidian); border: 1px solid #c4cfd847; }
-.module-list .featured { grid-column: span 2; }
-.module-list .final-card { grid-column: 1 / -1; }
-.module-list .final-card a { display: grid; grid-template-columns: 1fr 1fr; }
-.module-list .final-card .module-visual { aspect-ratio: 2 / 1; }
-.module-list.filtered .featured,.module-list.filtered .final-card { grid-column: auto; }
-.module-list.filtered .final-card a { display: flex; }
-.module-list.filtered .featured .module-visual,.module-list.filtered .final-card .module-visual { aspect-ratio: 16/9; }
-.module-list .featured .module-visual { aspect-ratio: 32/9; }
 .module-list a { position: relative; display: flex; flex-direction: column; height: 100%; }
 .module-list a::before,.next-grid a::before { content: ""; position: absolute; z-index: 2; top: -1px; left: -1px; right: -1px; height: 2px; background: var(--category-accent, var(--color-accent-lime)); transform: scaleX(0); transform-origin: left; transition: transform .65s cubic-bezier(.22,1,.36,1); pointer-events: none; }
 .module-list a:hover::before,.module-list a:focus-visible::before,.next-grid a:hover::before,.next-grid a:focus-visible::before { transform: scaleX(1); }
-.module-visual { position: relative; display: grid; place-items: center; min-height: 165px; aspect-ratio: 16/9; background: #101a21; overflow: hidden; border-bottom: 1px solid var(--line); }
-.module-visual img { position: relative; width: 150px; height: 150px; max-width: 75%; max-height: 85%; object-fit: contain; transition: transform .35s ease, filter .35s ease; filter: drop-shadow(0 8px 16px #0008); }
+.module-visual { position: relative; aspect-ratio: 16/9; min-height: 144px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.module-banner-art { position: absolute; top: 50%; right: 5%; width: 66%; height: 85%; object-fit: contain; opacity: .58; transform: translateY(-50%); transition: transform .4s ease; }
+.module-profile { position: relative; z-index: 1; width: 78px; height: 78px; margin-top: -62px; margin-bottom: 4px; padding: 9px; display: grid; place-items: center; background: #10161c; border: 1px solid #c4cfd88a; box-shadow: 0 5px 10px #0009; }
+.module-profile img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s ease; }
 .module-list li[data-category="Computing"] { --category-accent: #22e6f2; }
 .module-list li[data-category="Robotics"] { --category-accent: #d0ea6b; }
 .module-list li[data-category="Creative"] { --category-accent: #d78aff; }
 .module-list li[data-category="Gaming"] { --category-accent: #f4d348; }
 .module-list .category { color: var(--category-accent); }
-.module-list a:hover img,.module-list a:focus-visible img { transform: scale(1.06); }
+.module-list a:hover .module-profile img,.module-list a:focus-visible .module-profile img { transform: scale(1.06); }
+.module-list a:hover .module-banner-art,.module-list a:focus-visible .module-banner-art { transform: translateY(-50%) scale(1.025); }
 .category { position: absolute; top: 10px; left: 10px; padding: 4px 8px; background: #090e12; color: var(--color-ink-secondary); font-size: 10px; }
 .module-copy { padding: 22px; display: flex; flex-direction: column; flex: 1; gap: 11px; }
 .module-copy h3 { font-size: clamp(18px, 1.6vw, 23px); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
@@ -182,8 +177,14 @@ figure { margin: 0; }
 [data-gradient="vertical"] { --gradient-image: url('/assets/dithered/aurora-gradient-vertical-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
 [data-gradient="panoramic"] { --gradient-image: url('/assets/dithered/aurora-gradient-panoramic-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
 [data-gradient="square"] { --gradient-image: url('/assets/dithered/aurora-gradient-square-dithered.png'); background: var(--aurora-shade), var(--gradient-image) center/100% 100%; }
+/* Uniform 800 × 450 Bayer banners avoid coarse pixels from stretched source art. */
+.module-visual[data-gradient="wide"] { --gradient-image: url('/assets/banners/wide.png'); }
+.module-visual[data-gradient="vertical"] { --gradient-image: url('/assets/banners/vertical.png'); }
+.module-visual[data-gradient="panoramic"] { --gradient-image: url('/assets/banners/panoramic.png'); }
+.module-visual[data-gradient="square"] { --gradient-image: url('/assets/banners/square.png'); }
 @media (min-width: 1201px) { main:has(.section-index) > .wrap { width: min(1320px, calc(100% - 220px)); margin-left: max(48px, calc((100% - 1480px) / 2)); } }
 @media (max-width: 1200px) { .section-index { display: none; } }
+@media (max-width: 1280px) { .module-list { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media (max-width: 1050px) { .module-list { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) {
   .wrap { width: calc(100% - 32px); }
@@ -207,14 +208,12 @@ figure { margin: 0; }
   
   .orbit-stage { display: none; }
   .hero-logo img { filter: brightness(1.3) drop-shadow(0 0 3px #ffffff60) drop-shadow(0 5px 8px #000c); }
-  .module-visual img,.detail-art img { filter: drop-shadow(0 4px 6px #0008); }
+  .detail-art img { filter: drop-shadow(0 4px 6px #0008); }
   .hero-copy { background: radial-gradient(ellipse, #090e12df 35%, transparent 78%); }
   .module-list { grid-template-columns: minmax(0,1fr); gap: 14px; }
-  .module-list .featured,.module-list .final-card { grid-column: auto; }
-  .module-list .final-card a { display: flex; }
   .module-list a { height: auto; }
-  .module-list .module-visual,.module-list .featured .module-visual,.module-list .final-card .module-visual { aspect-ratio: 16/9; min-height: 160px; }
-  .module-list .module-visual img { width: clamp(120px, 38vw, 150px); height: clamp(120px, 38vw, 150px); }
+  .module-visual { min-height: 160px; }
+  .module-profile { width: 86px; height: 86px; margin-top: -66px; }
   .module-copy { padding: 20px; }
   .module-copy h3 { font-size: 22px; }
   .module-copy p { font-size: 15px; }

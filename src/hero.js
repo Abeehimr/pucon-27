@@ -301,7 +301,6 @@ if (filters) {
     const button = event.target.closest('[data-filter]');
     if (!button) return;
     const category = button.dataset.filter;
-    document.querySelector('.module-list').classList.toggle('filtered', category !== 'All');
     filters.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     cards.forEach(card => {
       card.hidden = category !== 'All' && card.dataset.category !== category;

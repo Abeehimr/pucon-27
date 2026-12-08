@@ -49,7 +49,17 @@ const filters = `<div class="filters" hidden aria-label="Filter competitions">${
 const panel = (slug, alt = '') => `<img src="/assets/modules/${slug}.svg" alt="${alt}" width="96" height="96">`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
-const lineup = `<ul class="module-list">${modules.map((module, index) => `<li data-category="${module.category}" class="${[0,5,7,13].includes(index) ? 'featured' : index === modules.length - 1 ? 'final-card' : ''}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}">${icon(module, true)}<span class="category">${module.category}</span></div><div class="module-copy"><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`).join('')}</ul>`;
+const bannerArt = {
+  Computing: ['cyborg-head-right', 'cyborg-head-left'],
+  Robotics: ['bionic-hand-vertical', 'bionic-hand-reaching'],
+  Creative: ['bionic-hands-dual', 'bionic-hand-reaching'],
+  Gaming: ['cyborg-head-left', 'bionic-hands-dual']
+};
+const lineup = `<ul class="module-list">${modules.map((module, index) => {
+  const motif = bannerArt[module.category][index % 2];
+  return `<li data-category="${module.category}"><a href="/modules/${module.slug}/"><div class="module-visual" data-gradient="${gradients[index % gradients.length]}"><img class="module-banner-art" src="/assets/svg/${motif}.svg" alt="" loading="lazy" decoding="async"><span class="category">${module.category}</span></div><div class="module-copy"><div class="module-profile">${icon(module, true)}</div><h3>${module.name}</h3><p>${module.intro}</p><span class="module-link">Explore module <span aria-hidden="true">↗</span></span></div></a></li>`;
+}).join('')}</ul>`;
+
 const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
   const module = modules[index];
   return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}" data-category="${module.category}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
@@ -64,6 +74,7 @@ await Promise.all([
   cp(join(kit, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'), join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp')),
   cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
+  cp(join(kit, 'assets/banners'), join(dist, 'assets/banners'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
   writeFile(join(dist, styleName), stylesheet),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),

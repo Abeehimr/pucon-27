@@ -17,6 +17,9 @@ assert.equal(home.split('class="pixel-field"').length - 1, 1, 'Only the hero may
 for (const variant of ['wide', 'vertical', 'panoramic', 'square']) {
   assert.ok(home.includes('data-gradient="' + variant + '"'));
   assert.ok((await stat(join(dist, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'))).size > 0);
+  const banner = await readFile(join(dist, 'assets/banners', variant + '.png'));
+  assert.equal(banner.readUInt32BE(16), 800);
+  assert.equal(banner.readUInt32BE(20), 450);
 }
 assert.ok((await stat(join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'))).size > 0);
 assert.ok((await stat(join(dist, 'assets/dithered/aurora-poster-dithered.webp'))).size > 0);
@@ -29,6 +32,8 @@ for (const [, route, label] of orbitLinks) {
   assert.ok(modules.some(module => route === '/modules/' + module.slug + '/' && label === module.name));
 }
 const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
+assert.equal(lineup.split('class="module-profile"').length - 1, 17);
+assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
 const artwork = new Set();
 for (const module of modules) {
   const svg = await readFile(join(dist, 'assets/modules', module.slug + '.svg'), 'utf8');
