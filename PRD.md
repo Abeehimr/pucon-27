@@ -9,8 +9,8 @@ Introduce the FCIT, University of the Punjab computing convention and help prosp
 - Home: PUCON ’27 / Code the Chaos, overview, 17-module lineup, links to Highlights, Event Timeline and Registration.
 - Module details: individual URLs, short activity introductions, forthcoming-details notice and return to lineup.
 - Highlights: ten-panel comic-style gallery using a temporary brand illustration until authentic event photos are supplied.
-- Event Timeline: event date and schedule announcement pending.
-- Registration: registration is not open yet; link to modules.
+- Event Timeline: event date and schedule announcement pending; dark illustrated page matching the homepage styling.
+- Registration: registration is not open yet; dark illustrated page with links to modules and timeline.
 
 ## Module lineup
 

@@ -97,7 +97,20 @@ for (const [index, module] of modules.entries()) {
 const highlightCaptions = ['Code together', 'Build the future', 'From idea to prototype', 'Game on', 'Design in motion', 'Think fast', 'Discover the patterns', 'Into the arena', 'Tell the story', 'Celebrate together'];
 await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="highlights-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
 
-await emit('timeline', page('Event timeline', `<section class="wrap detail"><div class="detail-grid"><div><h1>Event timeline</h1><div class="notice">The event date and schedule will be announced here.</div>${back}</div><div class="detail-art" data-gradient="vertical">${panel('timeline')}</div></div></section>`, '/timeline/'));
-await emit('registration', page('Registration', `<section class="wrap detail"><div class="detail-grid"><div><h1>Registration</h1><div class="notice"><h2>Registration is not open yet.</h2><p>Explore the modules while we prepare for PUCON ’27.</p></div><a class="button" href="/#modules">Explore modules ↗</a></div><div class="detail-art" data-gradient="square">${panel('registration')}</div></div></section>`, '/registration/'));
+function supportingDetail({ slug, title, status, description, actions }) {
+  return page(title, `<section class="wrap detail supporting-detail"><a class="back" href="/">← Back to home</a><div class="detail-grid"><div><p class="eyebrow">PUCON ’27</p><h1>${title}</h1><div class="supporting-status"><span aria-hidden="true"></span>${status}</div><p class="intro">${description}</p><div class="supporting-actions">${actions}</div></div><div class="supporting-art"><img class="module-banner-art" src="/assets/banner-illustrations/${slug}.svg" alt=""><div class="module-profile">${panel(slug)}</div></div></div></section>`, '/' + slug + '/');
+}
+const exploreButton = '<a class="button" href="/#modules">Explore modules <span aria-hidden="true">↘</span></a>';
+await emit('timeline', supportingDetail({
+  slug: 'timeline', title: 'Event timeline', status: 'Schedule pending',
+  description: 'The event date and schedule will be announced here.',
+  actions: exploreButton + '<a class="button secondary" href="/registration/">Registration <span aria-hidden="true">↘</span></a>'
+}));
+await emit('registration', supportingDetail({
+  slug: 'registration', title: 'Registration', status: 'Registration is not open yet.',
+  description: 'Explore the modules while we prepare for PUCON ’27.',
+  actions: exploreButton + '<a class="button secondary" href="/timeline/">Event timeline <span aria-hidden="true">↘</span></a>'
+}));
+
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
 console.log('Built 21 pages and 404 fallback.');
