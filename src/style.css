@@ -169,6 +169,8 @@ nav a:last-of-type { background: var(--color-accent-lime); color: var(--color-ca
 .detail-grid { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 48px; }
 .detail-art { position: relative; overflow: hidden; min-height: 350px; display: grid; place-items: center; padding: 36px; background: var(--aurora-shade), url('/assets/dithered/aurora-poster-dithered.webp') center/cover; border: 1px solid var(--line); }
 .detail-art img { position: relative; filter: drop-shadow(0 12px 20px #0008); width: min(65%, 240px); height: auto; }
+.supporting-detail { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: start; gap: 48px; }
+.supporting-illustration { width: min(100%, 400px); max-height: 320px; margin: 8px auto 0; object-fit: contain; }
 .supporting-status { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px; padding: 11px 14px; border: 1px solid var(--color-accent-lime); color: var(--color-accent-lime); font: 500 13px/1.5 var(--font-mono); }
 .supporting-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .notice { padding: 25px; border-left: 3px solid var(--color-accent-lime); background: var(--color-surface-terminal); margin-block: 28px; max-width: 720px; color: var(--color-ink-secondary); }
@@ -226,7 +228,8 @@ figure { margin: 0; }
   .module-copy p { font-size: 15px; }
   .filters { gap: 8px; }
   .filter-count { flex-basis: 100%; margin-left: 0; }
-  .detail-grid { grid-template-columns: 1fr; gap: 28px; }
+  .detail-grid,.supporting-detail { grid-template-columns: 1fr; gap: 28px; }
+  .supporting-illustration { width: min(75%, 260px); max-height: 220px; }
   .detail-art { position: relative; overflow: hidden; min-height: 240px; }
   .next-grid { grid-template-columns: 1fr; }
   .next-grid { gap: 14px; }

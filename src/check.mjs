@@ -37,7 +37,7 @@ assert.equal(highlights.split('src="/assets/svg/cyborg-head-right.svg"').length 
 for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration', 'Registration is not open yet.']]) {
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
   assert.ok(html.includes('class="page-heading"') && html.includes(status));
-  assert.ok(!html.includes('/assets/banner-illustrations/' + slug + '.svg'));
+  assert.ok(html.includes('/assets/banner-illustrations/' + slug + '.svg'));
   assert.ok(!html.includes('/assets/modules/' + slug + '.svg'));
   assert.ok(!html.includes('data-gradient='));
 }

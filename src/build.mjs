@@ -97,7 +97,7 @@ const highlightCaptions = ['Code together', 'Build the future', 'From idea to pr
 await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="page-heading"><h1>Highlights</h1><p class="intro">Event photographs will be added here when available.</p></div><div class="comic-grid">${highlightCaptions.map(label => `<figure><img src="/assets/svg/cyborg-head-right.svg" alt="Temporary PUCON cybernetic illustration" loading="lazy" decoding="async"><figcaption>${label}</figcaption></figure>`).join('')}</div></section>`, '/highlights/'));
 
 function supportingDetail({ slug, title, status, description, actions }) {
-  return page(title, `<section class="wrap detail supporting-detail"><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></section>`, '/' + slug + '/');
+  return page(title, `<section class="wrap detail supporting-detail"><div><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></div><img class="supporting-illustration" src="/assets/banner-illustrations/${slug}.svg" alt=""></section>`, '/' + slug + '/');
 }
 const exploreButton = '<a class="button" href="/#modules">Explore modules <span aria-hidden="true">↘</span></a>';
 await emit('timeline', supportingDetail({
