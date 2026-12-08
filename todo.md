@@ -35,6 +35,7 @@
 - [x] Remove per-card canvas and framebuffer copies; use composited desktop textures and static mobile artwork.
 - [x] Optimize image payload with verified lossless WebP, throttle hero shader and stop animation when offscreen.
 - [x] Normalize fine-dither module banners and adopt profile-style card layouts.
+- [x] Generate, export and inspect 17 unique Figma technical banner illustrations.
 - [ ] Review full-page browser screenshots and measure animation FPS; local HTTP server blocked by sandbox permissions.
 
 ## Future content
