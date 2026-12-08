@@ -43,6 +43,6 @@
 - [ ] Confirm event date and schedule.
 - [ ] Confirm module rules, fees, eligibility and prizes.
 - [x] Build ten-panel comic-style Highlights grid using a shared temporary illustration.
-- [ ] Replace highlights illustrations with event photos.
+- [x] Replace highlights placeholders with all 17 supplied event photos.
 - [ ] Open registration and integrate FastAPI.
 - [ ] Confirm production domain and deploy.
