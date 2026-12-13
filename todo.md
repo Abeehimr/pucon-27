@@ -97,7 +97,8 @@ Requires V2-A and V2-B for integration.
 - [x] Add the participant card migration and update schema.md.
 - [x] Validate card fields and normalize CNIC and B-form numbers.
 - [x] Store IDs securely and implement full read-only lookup for an open module with rate limiting.
-- [ ] Test new-card validation, matching formatted IDs and returning read-only card fields.
+- [x] Add automated checks for new-card validation, formatted ID matching, and read-only card responses.
+- [ ] Run the isolated PostgreSQL participant-card checks with `./scripts/check-participant-cards.sh`.
 - [x] Add module selection and the participant card step to the real registration page.
 - [ ] Verify the real registration page with synthetic cards in the isolated local stack.
 

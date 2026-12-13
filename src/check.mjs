@@ -43,8 +43,13 @@ assert.equal(highlights.split('<figure class=').length - 1, 17);
 assert.equal((await readdir(join(dist, 'assets/highlights'))).length, 17);
 for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration', 'Registration is not open yet.']]) {
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
-  assert.ok(html.includes('class="page-heading"') && html.includes(status));
-  assert.ok(html.includes('/assets/banner-illustrations/' + slug + '.svg'));
+  assert.ok(html.includes('class="page-heading"'));
+  if (slug === 'registration' && html.includes('data-registration-api=')) {
+    assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
+  } else {
+    assert.ok(html.includes(status));
+    assert.ok(html.includes('/assets/banner-illustrations/' + slug + '.svg'));
+  }
   assert.ok(!html.includes('/assets/modules/' + slug + '.svg'));
   assert.ok(!html.includes('data-gradient='));
 }
@@ -86,7 +91,11 @@ for (const route of routes) {
     assert.ok((await stat(target)).isFile(), link);
     if (fragment) assert.ok((await readFile(target, 'utf8')).includes('id="' + fragment + '"'), link);
   }
-  assert.ok(!html.includes('<form'));
+  if (route === '/registration/' && html.includes('data-registration-api=')) {
+    assert.ok(html.includes('id="participant-lookup"') && html.includes('id="participant-card"'));
+  } else {
+    assert.ok(!html.includes('<form'));
+  }
   if (route !== '/') assert.ok(!html.includes('<canvas'), 'Secondary pages must not allocate canvases');
   assert.ok(html.includes('aria-controls="primary-nav"') && html.includes('id="primary-nav"'));
 }

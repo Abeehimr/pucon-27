@@ -40,6 +40,22 @@ Run `python3 -m unittest discover -s backend -v` for the roster and availability
 
 On a running development stack, apply migrations with `docker compose exec api python -m migrate`, then run `curl --fail http://127.0.0.1:8000/api/modules`. On a fresh database the list contains 17 closed modules. Run migrations explicitly against the target database before deploying code that reads the new tables. The availability helper tests capacity using fixture counts. Live capacity measurement is part of V2-F.
 
+## Test participant cards on the registration page
+
+Use the isolated Compose database with synthetic data. From the website directory:
+
+```bash
+docker compose -f compose.yaml -f compose.cards-test.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.cards-test.yaml exec api python -m migrate
+docker compose -f compose.yaml -f compose.cards-test.yaml exec -T api python - < scripts/seed-participant-cards.py
+npm run build:local
+npm run preview:local
+```
+
+Open [Registration](http://127.0.0.1:4173/registration/?module=quiz-competition). Quiz is the only open module on a fresh fixture database. Look up `00000-0000000-1` for the saved card and `00000-0000000-2` for editable new-card fields. Changing the number or module clears the displayed values. This module does not submit or save registrations. Run `./scripts/check-participant-cards.sh` for the isolated API check, including the closed-module gate and rate limit. Stop the interactive stack with `docker compose -f compose.yaml -f compose.cards-test.yaml down`.
+
+For production, set `PUCON_FRONTEND_ORIGINS` to the exact HTTPS site origin and provision distinct secrets of at least 32 characters for `PUCON_CARD_DIGEST_KEY` and `PUCON_CARD_ENCRYPTION_KEY`. Keep backup copies of the keys separate from the database. Keep them out of the Pages build and logs. Lookup budgets use the server-observed peer address. If deploying behind a reverse proxy, configure trusted forwarding from that proxy before opening registrations so clients receive separate budgets. Build Pages with `PUCON_API_ORIGIN` set to the exact HTTPS API origin. A build without an API origin keeps the closed registration page. The local build serves the same registration route from `dist-local/`.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
