@@ -28,6 +28,15 @@
         <label>Degree <input data-card-field="degree" maxlength="120"></label>
       </div>
     </section>
+    <section id="registration-roster" aria-labelledby="roster-heading" hidden>
+      <h2 id="roster-heading">Team roster</h2>
+      <p id="roster-rules"></p>
+      <label for="registration-team-name">Team name
+        <input id="registration-team-name" maxlength="120" autocomplete="off">
+      </label>
+      <div id="registration-teammates"></div>
+      <button id="registration-add-teammate" class="button secondary" type="button">Add teammate</button>
+    </section>
     <section id="registration-quote" aria-labelledby="quote-heading" hidden>
       <h2 id="quote-heading">Registration fee</h2>
       <form id="quote-form" method="post">
@@ -44,6 +53,8 @@
     </section>
     <section id="registration-payment" aria-labelledby="payment-heading" hidden>
       <h2 id="payment-heading">Payment evidence</h2>
+      <p id="payment-instructions"></p>
+      <p id="payment-support"></p>
       <div class="registration-grid">
         <label for="transfer-reference">Transaction reference
           <input id="transfer-reference" maxlength="128" autocomplete="off" required>
@@ -63,8 +74,33 @@
         <img id="receipt-image" alt="Preview of the selected transfer receipt">
         <figcaption><button id="receipt-remove" class="button secondary" type="button">Remove receipt</button></figcaption>
       </figure>
+      <button id="registration-submit" class="button" type="button" disabled>Submit registration</button>
+      <p id="registration-submit-status" role="status"></p>
     </section>
   </div>
+  <section id="registration-confirmation" tabindex="-1" aria-labelledby="confirmation-heading" hidden>
+    <h2 id="confirmation-heading">Registration received</h2>
+    <p id="confirmation-reference"></p>
+    <p id="confirmation-summary"></p>
+    <p id="confirmation-payment"></p>
+    <p id="confirmation-support"></p>
+  </section>
+  <template id="teammate-template">
+    <section class="registration-teammate">
+      <h3>Teammate</h3>
+      <form method="post">
+        <label>CNIC or B-form number
+          <input data-teammate-id autocomplete="off" inputmode="numeric" maxlength="15"
+                 required pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])">
+        </label>
+        <button class="button secondary" type="submit">Find participant</button>
+        <button class="button secondary" data-remove-teammate type="button">Remove teammate</button>
+      </form>
+      <p data-teammate-status role="status"></p>
+      <dl data-teammate-saved hidden></dl>
+      <div data-teammate-fields></div>
+    </section>
+  </template>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>
 <script type="module" src="/registration.js"></script>

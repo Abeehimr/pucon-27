@@ -147,7 +147,7 @@ if (apiOrigin) {
   await emit('registration', page('Registration', markup
     .replace('__REGISTRATION_API__', apiOrigin)
     .replace('<select id="registration-module"></select>', `<select id="registration-module">${options}</select>`), '/registration/'));
-  await Promise.all(['registration.js', 'registration-pricing.js', 'registration-payment.js', 'registration.css'].map(asset =>
+  await Promise.all(['registration.js', 'registration-pricing.js', 'registration-payment.js', 'registration-roster.js', 'registration.css'].map(asset =>
     cp(join(root, 'src', asset), join(dist, asset))
   ));
 } else {

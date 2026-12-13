@@ -34,10 +34,12 @@ export function registrationPayment(origin) {
   const remove = document.querySelector('#receipt-remove');
   let objectUrl;
   let pending;
+  let receipt;
 
   function clearReceipt() {
     pending?.abort();
     pending = undefined;
+    receipt = undefined;
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = undefined;
     image.removeAttribute('src');
@@ -74,7 +76,8 @@ export function registrationPayment(origin) {
       if (!response.ok) {
         throw new Error(result.detail || 'Could not validate the receipt. Try again shortly.');
       }
-      objectUrl = URL.createObjectURL(prepared.type ? prepared : prepared.slice(0, prepared.size, contentType));
+      receipt = prepared.type ? prepared : prepared.slice(0, prepared.size, contentType);
+      objectUrl = URL.createObjectURL(receipt);
       image.src = objectUrl;
       preview.hidden = false;
       status.textContent = prepared !== file
@@ -100,6 +103,23 @@ export function registrationPayment(origin) {
 
   return {
     setVisible(visible) { section.hidden = !visible; },
+    read() {
+      const reference = document.querySelector('#transfer-reference');
+      const sender = document.querySelector('#transfer-sender');
+      const amount = document.querySelector('#transfer-amount');
+      if (![reference, sender, amount].every(input => input.reportValidity())
+          || !reference.value.trim() || !sender.value.trim()) {
+        throw new Error('Enter the transfer reference, sender name and amount paid.');
+      }
+      const decimal = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.value);
+      const paisa = decimal ? Number(decimal[1]) * 100 + Number((decimal[2] ?? '').padEnd(2, '0')) : 0;
+      if (paisa <= 0 || paisa > 2147483647) throw new Error('Enter a valid amount in PKR.');
+      if (!receipt) throw new Error('Add a receipt and wait for it to be checked.');
+      return {
+        receipt,
+        fields: {transfer_reference: reference.value.trim(), sender_name: sender.value.trim(), amount_paisa: paisa},
+      };
+    },
     clear() {
       clearReceipt();
       for (const input of section.querySelectorAll('input')) input.value = '';

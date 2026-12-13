@@ -28,3 +28,14 @@
 .registration-page #receipt-preview { margin: 16px 0 0; }
 .registration-page #receipt-image { display: block; max-width: 100%; max-height: 360px; object-fit: contain; }
 .registration-page #receipt-remove { margin-top: 12px; }
+
+.registration-page #registration-roster, .registration-page #registration-confirmation {
+  max-width: 760px; margin-top: 18px; padding: 20px;
+  border: 1px solid var(--line); background: var(--color-surface-terminal);
+}
+.registration-teammate { margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.registration-teammate h3, .registration-teammate form { margin-top: 0; }
+.registration-teammate button { margin: 0 8px 8px 0; }
+.registration-page #registration-submit { margin-top: 16px; }
+.registration-page #payment-instructions { white-space: pre-line; overflow-wrap: anywhere; }
+.registration-page button:disabled { opacity: .55; cursor: default; }
