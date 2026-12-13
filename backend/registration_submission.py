@@ -80,6 +80,7 @@ async def get_result(connection, key: UUID, digest: bytes, support: str) -> Regi
     if row is None:
         return None
     fields = dict(row)
+    fields["registration_id"] = UUID(str(fields["registration_id"]))
     if not hmac.compare_digest(fields.pop("request_digest"), digest):
         raise RegistrationError("retry_conflict", "This submission key was already used for a different entry.")
     return RegistrationResult(**fields, support_contact=support)

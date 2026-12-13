@@ -57,7 +57,8 @@ async def read_submission(request: Request):
     parser = MultiPartParser(request.headers, bounded_body(), max_files=1, max_fields=1,
                              max_part_size=MAX_DETAILS_BYTES)
     try:
-        async with await parser.parse() as form:
+        form = await parser.parse()
+        try:
             details = form.get("entry")
             upload = form.get("receipt")
             if not isinstance(details, str) or not isinstance(upload, UploadFile):
@@ -65,6 +66,8 @@ async def read_submission(request: Request):
             payload = RegistrationInput.model_validate_json(details)
             data = await upload.read(MAX_RECEIPT_BYTES)
             receipt = await run_in_threadpool(validate_receipt, data, upload.content_type or "")
+        finally:
+            await form.close()
     except (MultiPartException, MultipartParseError):
         raise HTTPException(400, "Invalid registration upload.", headers=NO_STORE) from None
     except ValidationError:
