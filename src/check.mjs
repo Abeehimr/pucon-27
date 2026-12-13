@@ -93,6 +93,7 @@ for (const route of routes) {
   }
   if (route === '/registration/' && html.includes('data-registration-api=')) {
     assert.ok(html.includes('id="participant-lookup"') && html.includes('id="participant-card"'));
+    assert.ok(html.includes('id="registration-payment"') && html.includes('id="transfer-receipt"'));
   } else {
     assert.ok(!html.includes('<form'));
   }

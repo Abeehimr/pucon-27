@@ -84,7 +84,7 @@ export function registrationPayment(origin) {
       if (pending === request) {
         picker.value = '';
         status.textContent = error instanceof Error && error.name === 'Error'
-          && error.message !== 'Failed to fetch' ? error.message : 'Could not read or check this receipt. Try another image.';
+          ? error.message : 'Could not read or check this receipt. Try another image.';
       }
     } finally {
       if (pending === request) pending = undefined;

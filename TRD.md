@@ -67,6 +67,12 @@ Use the same isolated stack and [fixture setup](#test-participant-cards-on-the-r
 
 Run `./scripts/check-participant-cards.sh` for both participant and quote API checks. Use `python3 -m unittest discover -s backend -v` for pricing arithmetic and roster rules. Production FCIT domains go in the backend's `PUCON_FCIT_EMAIL_DOMAINS` setting as a comma-separated list of exact domains. Module fees and codes are organizer settings and have no production fixture values. Quotes are previews. Submission will recalculate and record the final bill in V2-F.
 
+## Test transfer details and receipts
+
+Use the [same registration test stack and fixtures](#test-participant-cards-on-the-registration-page). Look up the synthetic captain `00000-0000000-1` and confirm that **Payment evidence** appears below the bill. Enter a transaction reference, sender and amount paid. Select a readable JPG, PNG or WebP and check that the preview shows the transfer details. Replace or remove the file and confirm the previous preview disappears. Try a PDF or a corrupt image to check the error. Select a larger supported image to check browser resizing below 1 MB.
+
+Run `./scripts/check-receipts.sh` to verify receipt validation and private storage in an isolated Docker stack. It checks that validation retains no files and that a stored test file cannot be downloaded publicly. V2-E does not persist transfer fields or receipts. V2-F will call the storage and cleanup helpers when it saves the final submission. Set the production HTTPS proxy request-body limit for the receipt validation route to 1 MB.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
