@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !main.py
+!module_rules.py
 !requirements.txt
 !migrate.py
 !migrations/
