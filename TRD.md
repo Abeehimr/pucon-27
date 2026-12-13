@@ -24,6 +24,16 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 - Restrict API origins to the configured frontend origins. Verify Google identity server-side, check a deployment-configured allowlist of verified email addresses, and authorize every admin request. Keep credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
 - Verify image builds, health checks, database connectivity, private receipt storage and restart persistence in Docker. Verify test resets leave development data intact. Rebuild and retest the image when runtime dependencies change. Use no metered overage services.
 
+## Run the V2-A stack
+
+From the website directory, run `docker compose up --build --wait` and check `curl --fail http://127.0.0.1:8000/health`. Run `docker compose down` to stop it while keeping local data. Set `PUCON_API_PORT` to use a different local port. The development credentials are for the local stack only.
+
+Run `./scripts/check-docker.sh` for the Docker integration checks. The script creates two throwaway Compose projects, uses synthetic markers, and removes their volumes at exit. It checks the health endpoint, invalid Host rejection, PostgreSQL and receipt persistence, and isolation after a test reset. Run `npm run build && npm test` for the static frontend checks.
+
+For a release, store `PUCON_API_IMAGE` (a release tag), `PUCON_DB_PASSWORD` and `PUCON_API_HOST` (hostname without scheme or path) in an untracked production environment file with restricted permissions. Validate the merged config with `docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml config --quiet`. Build that tagged image with the same Compose arguments and `build --pull api`. Deploy it during V2-M with `up -d --wait --no-build`. The host’s HTTPS proxy forwards requests to the loopback API port and preserves the public Host header. Configure the final frontend-to-API origin policy when adding browser calls.
+
+When updating dependencies, regenerate the Linux Python 3.13 dependency pins from `backend/requirements.in`, rebuild the image, and rerun the smoke check. Back up both production volumes before upgrades. PostgreSQL major upgrades and rotation of the password on an initialized database require explicit database operations.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.

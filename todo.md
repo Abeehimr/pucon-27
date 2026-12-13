@@ -71,10 +71,12 @@ The current integration branch is named `master` in this checkout. Confirm the t
 
 - [ ] Scaffold FastAPI, add its Dockerfile and verify the health endpoint in Docker.
 - [ ] Add development Compose with local PostgreSQL and verify API connectivity.
-- [ ] Add isolated test Compose configuration with its own database and receipt volumes.
-- [ ] Add production Compose configuration using the same API image, persistent volumes and runtime secrets.
+- [x] Add isolated test Compose configuration with its own database and receipt volumes.
+- [x] Add production Compose configuration using the same API image, persistent volumes and runtime secrets.
 - [ ] Verify private receipt volume access and cleanup, persistence across restarts and isolation when resetting test data.
-- [ ] Document build, start, test and image update commands.
+- [x] Document build, start, test and image update commands.
+
+The remaining checks require a working Docker daemon. Their implementation is on the module branch and runtime verification is pending.
 
 ### V2-B · Module rules and availability
 
