@@ -1,6 +1,6 @@
 # PUCON ’27 — Technical requirements
 
-## Architecture
+## V1 architecture
 
 Generate static HTML using a dependency-free Node build script. Astro was initially planned but the npm registry is inaccessible in this environment. The static generator maintains the same page and content architecture without installation.
 
@@ -11,13 +11,24 @@ Generate static HTML using a dependency-free Node build script. Astro was initia
 - Build command: npm run build. Output: dist/.
 - Preview command: npm run preview.
 
-## Cloudflare hosting
+## Static hosting
 
-Deploy dist/ as Workers Static Assets, using directory index HTML handling and a 404 page. Add restrictive security headers in the static output. Only public assets enter the build. Production deployment requires a Cloudflare account and domain decision.
+The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory with directory index handling, the 404 page and restrictive response headers. The repository also includes a V1 Workers Static Assets configuration. Publish only public assets.
 
-## Future backend
+## V2 architecture
 
-FastAPI can serve registration and other dynamic APIs independently. Keep public routes stable. Define endpoint contracts, authentication and origin policy when the backend is implemented. V1 uses no database, API calls, accounts or form submissions.
+- Keep the Node static build and existing public routes on Pages. Add the interactive form at `/registration/` and the admin interface at `/admin/`. Enforce admin authorization in the API even when the dashboard shell is publicly reachable.
+- Run FastAPI on a Cloudflare Python Worker. Connect via Hyperdrive and asyncpg to Supabase Free PostgreSQL. Store receipts in a private Supabase Storage bucket. Send email through the organization’s SMTP server using TLS on port 465.
+- Restrict API origins to the configured frontend origins. Verify Google identity server-side, check a deployment-configured allowlist of verified email addresses, and authorize every admin request. Keep credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
+- Verify the Worker, database, storage and SMTP path on free tiers before implementing the full workflow. Measure Worker CPU and verify storage and email capacity for the expected volume. Use no metered overage services.
+
+## V2 data and consistency
+
+- Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes, email deliveries and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.
+- Normalize ID numbers, encrypt stored CNICs and B-form numbers, and index a keyed digest for matching. Public lookup returns masked data only and is rate-limited. Admin corrections update the shared card. Keep identifying records and receipts until organizers explicitly delete them. Keep personal and payment data out of routine logs.
+- Validate module rules, roster identity, deadline, capacity, fee and discount on the server. Serialize submissions for the same module when checking capacity, and enforce uniqueness of active rosters regardless of order. Make submission retries idempotent. Revalidate roster edits and preserve the original bill.
+- Validate receipt type and size on the server. Serve receipts only through authorized admin access. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
+- Record payment confirmation and enqueue individual emails in the same database transaction. Deduplicate delivery records so repeated confirmation does not queue duplicate mail. Persist failure and retry state, with limited automatic retries and an audited manual retry. Audit sensitive exports and registration changes, including the reason for cancellations and reversals.
 
 ## Verification
 

@@ -44,5 +44,22 @@
 - [ ] Confirm module rules, fees, eligibility and prizes.
 - [x] Build ten-panel comic-style Highlights grid using a shared temporary illustration.
 - [x] Replace highlights placeholders with all 17 supplied event photos.
-- [ ] Open registration and integrate FastAPI.
 - [ ] Confirm production domain and deploy.
+
+## V2 registration
+
+- [x] Confirm v2 scope and document the product requirements, architecture and milestones.
+- [ ] Verify free-tier FastAPI deployment, Hyperdrive with asyncpg, private Supabase uploads and SMTP over TLS on port 465.
+- [ ] Add PostgreSQL migrations, closed-by-default module settings and masked participant lookup.
+- [ ] Build the mobile-friendly registration form, module links, roster validation and discount calculations.
+- [ ] Implement private receipt handling, atomic submission, payment review and email delivery with retries.
+- [ ] Add Google admin sign-in, payment confirmation, card and roster corrections, and module and discount settings.
+- [ ] Add dashboard analytics, filters, CSV exports and audit history.
+- [ ] Test registration rules, concurrent submissions, admin authorization, receipt privacy and email retries. Recheck existing routes and responsive behavior.
+- [ ] Document deployment and configure organizer emails, SMTP, bank instructions, support contact, FCIT domains and module rules, fees, deadlines and caps before opening registration.
+
+## V3 backlog
+
+- [ ] Integrate payment gateway.
+- [ ] Add participant registration status lookup.
+- [ ] Add role-based admin and module lead access.
