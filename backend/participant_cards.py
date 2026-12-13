@@ -28,6 +28,14 @@ def normalize_id(value: str) -> str:
     return value.replace("-", "")
 
 
+def normalize_email(value: str) -> str:
+    value = value.strip()
+    if not EMAIL_FORMAT.fullmatch(value):
+        raise ValueError("Enter an email address")
+    local, domain = value.rsplit("@", 1)
+    return f"{local}@{domain.lower()}"
+
+
 def secret(name: str) -> str:
     value = os.getenv(name, "")
     if len(value) < 32:
@@ -50,13 +58,7 @@ class CardFields(BaseModel):
     institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None = None
     degree: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
 
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        if not EMAIL_FORMAT.fullmatch(value):
-            raise ValueError("Enter an email address")
-        local, domain = value.rsplit("@", 1)
-        return f"{local}@{domain.lower()}"
+    _normalize_email = field_validator("email")(normalize_email)
 
     @field_validator("phone")
     @classmethod

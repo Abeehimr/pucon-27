@@ -8,3 +8,4 @@
 !migrations/*.sql
 !participant_cards.py
 !pricing.py
+!pricing_api.py
