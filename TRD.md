@@ -88,10 +88,12 @@ Use a PostgreSQL connection on loopback. For development, add the optional port 
 ```bash
 docker compose -f compose.yaml -f compose.admin-tunnel.yaml up --build -d --wait
 docker compose -f compose.yaml -f compose.admin-tunnel.yaml exec api python -m migrate
-docker compose -f compose.yaml -f compose.admin-tunnel.yaml exec db psql -U pucon -d pucon
+docker compose -f compose.yaml -f compose.admin-tunnel.yaml exec db \
+  psql -v ON_ERROR_STOP=1 -U pucon -d pucon \
+  -c 'ALTER ROLE pucon_admin LOGIN' -c '\password pucon_admin'
 ```
 
-In the migration owner's `psql` session, run `\password pucon_admin`, then `ALTER ROLE pucon_admin LOGIN;` and `\q`. Choose a strong database password. On Linux, start and unlock your system Secret Service keychain before launching. Run from the website directory:
+Enter the new database password twice when `psql` prompts. On Linux, start and unlock your system Secret Service keychain before launching. Run from the website directory:
 
 ```bash
 uv run --no-project --with-requirements admin/requirements.txt python admin/local_admin.py --db-port 55432

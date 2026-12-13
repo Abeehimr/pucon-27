@@ -133,6 +133,24 @@ def system_keyring():
     return Keyring()
 
 
+def connection_hint(error: Exception) -> str:
+    sqlstate = getattr(error, "sqlstate", None)
+    if sqlstate == "28P01":
+        return "PostgreSQL rejected the password. Check it or run with --replace-password."
+    if sqlstate == "28000":
+        message = str(error).lower()
+        if "not permitted to log in" in message:
+            return "The pucon_admin role cannot log in. Run ALTER ROLE pucon_admin LOGIN as the migration owner."
+        if "pg_hba.conf" in message:
+            return "PostgreSQL rejected the connection rule. Check that the local port or SSH tunnel reaches the intended database."
+        return "PostgreSQL rejected authorization. Check that the connection reaches the intended database and pucon_admin can log in."
+    if sqlstate == "3D000":
+        return "The database name was not found. Check --database and the port or tunnel."
+    if sqlstate in {"42P01", "42501"}:
+        return "Run the migrations on the target database and check the pucon_admin grants."
+    return "Check the database port or tunnel and the local keychain."
+
+
 async def serve(args):
     try:
         keyring = system_keyring()
@@ -181,8 +199,7 @@ async def serve(args):
                     await asyncio.to_thread(webbrowser.open, launch_url)
                 await server_task
     except (asyncpg.PostgresError, OSError, TimeoutError, RuntimeError) as exc:
-        print(f"Admin did not start ({type(exc).__name__}). Check the tunnel, role, migration and keychain. "
-              "Use --replace-password to update a stored password.", file=sys.stderr)
+        print(f"Admin did not start ({type(exc).__name__}). {connection_hint(exc)}", file=sys.stderr)
         return 1
     return 0
 

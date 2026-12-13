@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 import json
 import unittest
 
-from local_admin import create_app
+from local_admin import connection_hint, create_app
+from asyncpg import InvalidAuthorizationSpecificationError, InvalidPasswordError
 
 ORIGIN = "http://127.0.0.1:41735"
 HOST = b"127.0.0.1:41735"
@@ -57,6 +58,19 @@ async def request(app, method, path, payload=None, *, origin=None, host=HOST, co
     }, receive, send)
     result = b"".join(message.get("body", b"") for message in messages)
     return messages[0]["status"], dict(messages[0]["headers"]), json.loads(result) if result else None
+
+
+class ConnectionHintTests(unittest.TestCase):
+    def test_role_login_error_is_distinct_from_a_password_error(self):
+        error = InvalidAuthorizationSpecificationError('role "pucon_admin" is not permitted to log in')
+        self.assertIn("ALTER ROLE pucon_admin LOGIN", connection_hint(error))
+        self.assertIn("--replace-password", connection_hint(InvalidPasswordError("password rejected")))
+
+    def test_hba_error_does_not_echo_the_server_message(self):
+        error = InvalidAuthorizationSpecificationError("no pg_hba.conf entry for fixture host")
+        hint = connection_hint(error)
+        self.assertIn("connection rule", hint)
+        self.assertNotIn("fixture host", hint)
 
 
 class AdminSessionTests(unittest.IsolatedAsyncioTestCase):
