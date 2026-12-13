@@ -15,6 +15,7 @@ from module_rules import Availability, availability
 from participant_cards import router as participant_router
 from pricing_api import router as pricing_router
 from receipt_api import router as receipt_router
+from registration_api import router as registration_router
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +38,11 @@ if "*" in origins:
     raise ValueError("PUCON_FRONTEND_ORIGINS must contain explicit origins")
 if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
-                       allow_headers=["Content-Type"])
+                       allow_headers=["Content-Type", "Idempotency-Key"])
 app.include_router(participant_router)
 app.include_router(pricing_router)
 app.include_router(receipt_router)
+app.include_router(registration_router)
 
 
 @app.exception_handler(RequestValidationError)

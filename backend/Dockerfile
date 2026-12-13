@@ -11,7 +11,7 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     && mkdir -p /var/lib/pucon/receipts \
     && chown 10001:10001 /var/lib/pucon/receipts \
     && chmod 0700 /var/lib/pucon/receipts
-COPY main.py migrate.py module_rules.py participant_cards.py pricing.py pricing_api.py receipts.py receipt_api.py ./
+COPY main.py migrate.py module_rules.py participant_cards.py pricing.py pricing_api.py receipts.py receipt_api.py registration_submission.py registration_api.py ./
 COPY migrations/ migrations/
 USER 10001:10001
 EXPOSE 8000

@@ -11,3 +11,5 @@
 !pricing_api.py
 !receipts.py
 !receipt_api.py
+!registration_submission.py
+!registration_api.py
