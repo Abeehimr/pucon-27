@@ -25,6 +25,7 @@ For each approved change, record the migration file, decision ID and changes to 
 | `002_seed_module_settings.sql` | D-013 | Seeds all 17 modules as closed and sets the confirmed Quiz and Junior CP rules. |
 | `003_participant_cards.sql` | D-014 | Adds `participant_cards`, `participant_lookup_limits` and the PostgreSQL `pgcrypto` extension. |
 | `004_limit_semesters_to_eight.sql` | D-015 | Narrows participant and module semester constraints to 1–8. |
+| `005_pricing_discounts.sql` | D-003, D-016 | Adds per-module fee and FCIT discount settings plus global discount codes. |
 
 ## V2-B tables
 
@@ -44,3 +45,9 @@ Both tables have primary-key indexes. Neither stores participant data or require
 `participant_cards` has a generated bigint `id` primary key for internal joins. It stores a required unique 32-byte HMAC digest in `id_digest` and the encrypted normalized ID in required `encrypted_id`. The raw ID is never stored in a plaintext column. Required text fields are `full_name`, `email`, and `phone`, with the phone stored in +923 format. Nullable fields are integer `semester` (1–8), `institution`, and `degree`. Students require both academic text fields. Required `created_at` uses `timestamptz` and defaults to the database transaction timestamp.
 
 `participant_lookup_limits` stores a keyed digest of the request's client address as its primary key, integer `attempts` (1–12), and indexed `expires_at` as `timestamptz`. All fields are required. The lookup expires old rows and does not store raw addresses. Neither table adds foreign keys in V2-C.
+
+## V2-D pricing
+
+`module_settings` adds nullable `fee_paisa` (a positive integer when set) and optional `fcit_discount_kind` and `fcit_discount_value`, which are set together. A missing fee means quotes are unavailable for that module.
+
+`discount_codes` uses an uppercase `code` of 1–32 ASCII letters, digits, hyphens or underscores as its primary key. Codes start with a letter or digit. Required `kind` is `fixed` or `percentage`, and required integer `value` is a positive paisa amount or 1–9,999 basis points. The required boolean `enabled` defaults to false. The same discount units and limits apply to FCIT settings. No real prices or codes are seeded.
