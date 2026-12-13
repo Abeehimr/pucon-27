@@ -7,3 +7,4 @@
 !migrations/
 !migrations/*.sql
 !participant_cards.py
+!pricing.py
