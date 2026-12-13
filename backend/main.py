@@ -14,6 +14,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from module_rules import Availability, availability
 from participant_cards import router as participant_router
 from pricing_api import router as pricing_router
+from receipt_api import router as receipt_router
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ if origins:
                        allow_headers=["Content-Type"])
 app.include_router(participant_router)
 app.include_router(pricing_router)
+app.include_router(receipt_router)
 
 
 @app.exception_handler(RequestValidationError)

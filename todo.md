@@ -118,7 +118,7 @@ Requires V2-A, V2-B and V2-C for integration.
 Requires V2-A for integration.
 
 - [x] Add the private-volume storage helper for final submission.
-- [ ] Validate image format and size on upload.
+- [x] Validate receipt image format and size without storing uploads.
 - [x] Add the cleanup helper for V2-F to call when submission fails.
 - [ ] Test valid uploads, invalid uploads, private access and cleanup.
 
