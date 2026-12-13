@@ -32,7 +32,7 @@ Run `./scripts/check-docker.sh` for the Docker integration checks. The script cr
 
 For a release, store `PUCON_API_IMAGE` (a release tag), `PUCON_DB_PASSWORD` and `PUCON_API_HOST` (hostname without scheme or path) in an untracked production environment file with restricted permissions. Validate the merged config with `docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml config --quiet`. Build that tagged image with the same Compose arguments and `build --pull api`. Deploy it during V2-M with `up -d --wait --no-build`. The host’s HTTPS proxy forwards requests to the loopback API port and preserves the public Host header. Configure the final frontend-to-API origin policy when adding browser calls.
 
-When updating dependencies, regenerate the Linux Python 3.13 dependency pins from `backend/requirements.in`, rebuild the image, and rerun the smoke check. Back up both production volumes before upgrades. PostgreSQL major upgrades and rotation of the password on an initialized database require explicit database operations.
+The backend uses uv for dependency resolution and installation. From the website directory, update the Linux Python 3.13 pins with `uv pip compile --python-version 3.13 --python-platform linux backend/requirements.in -o backend/requirements.txt`. To upgrade selected packages, pass `--upgrade-package <name>`. Then rebuild the image and rerun the smoke check. Docker installs the pins with `uv pip sync` into `/opt/venv`. Uvicorn runs from that environment. Back up both production volumes before upgrades. PostgreSQL major upgrades and rotation of the password on an initialized database require explicit database operations.
 
 ## V2 implementation records
 

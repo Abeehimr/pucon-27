@@ -22,6 +22,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-009 | **Approved.** Keep the frontend on Cloudflare Pages. Use Docker Compose for FastAPI and PostgreSQL across environments, with local databases for development and testing and private receipt storage. Maintain the Docker image and Compose files in the repository. |
 | D-010 | **Approved.** Keep the registration backend and payment confirmation in V2. Move email delivery, retries, the local test inbox and SMTP verification to V3-D. |
 | D-011 | **Approved.** Use Python 3.13 and PostgreSQL 17 across Docker environments. If Docker access is blocked, pause module review until the runtime checks can run in the agent session. |
+| D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
 
 ## Workstream split
 

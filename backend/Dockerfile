@@ -1,10 +1,13 @@
+FROM ghcr.io/astral-sh/uv:0.13.12 AS uv
 FROM python:3.13-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:${PATH}"
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
-    && pip check \
+RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
+    uv venv --no-python-downloads --python /usr/local/bin/python /opt/venv \
+    && uv pip sync --no-cache --strict --only-binary :all: --python /opt/venv/bin/python requirements.txt \
     && mkdir -p /var/lib/pucon/receipts \
     && chown 10001:10001 /var/lib/pucon/receipts \
     && chmod 0700 /var/lib/pucon/receipts
