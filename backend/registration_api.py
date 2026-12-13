@@ -10,6 +10,7 @@ import asyncpg
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from python_multipart.exceptions import MultipartParseError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
@@ -64,7 +65,7 @@ async def read_submission(request: Request):
             payload = RegistrationInput.model_validate_json(details)
             data = await upload.read(MAX_RECEIPT_BYTES)
             receipt = await run_in_threadpool(validate_receipt, data, upload.content_type or "")
-    except MultiPartException:
+    except (MultiPartException, MultipartParseError):
         raise HTTPException(400, "Invalid registration upload.", headers=NO_STORE) from None
     except ValidationError:
         raise HTTPException(422, "Check the participant and payment details.", headers=NO_STORE) from None

@@ -1,0 +1,126 @@
+"""Exercise registrations against a disposable registration Compose stack."""
+
+import asyncio
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from uuid import uuid4
+
+import asyncpg
+from PIL import Image
+
+from participant_cards import keyed_digest
+
+assert os.environ.get("PGDATABASE") == "pucon_cards_test"
+directory = Path(os.environ["PUCON_RECEIPT_DIR"])
+output = BytesIO()
+Image.new("RGB", (80, 50), "white").save(output, "PNG")
+receipt = output.getvalue()
+
+
+def participant(number):
+    return {
+        "id_number": f"{number:013}",
+        "details": None if number == 1 else {
+            "full_name": f"Fixture Participant {number}",
+            "email": f"person{number}@other.invalid",
+            "phone": "03000000000",
+            "semester": None,
+        },
+    }
+
+
+def entry(roster, reference, paid=100000, total=100000):
+    return {
+        "module_slug": "quiz-competition",
+        "team_name": "Fixture team",
+        "members": [participant(number) for number in roster],
+        "quoted_bill": {"fee_paisa": 100000, "saving_paisa": 100000 - total, "payable_paisa": total},
+        "transfer_reference": reference,
+        "sender_name": "Fixture Sender",
+        "amount_paisa": paid,
+    }
+
+
+def post(payload, key=None, image=receipt):
+    boundary = uuid4().hex
+    body = b"".join((
+        f'--{boundary}\r\nContent-Disposition: form-data; name="entry"\r\n\r\n'.encode(),
+        json.dumps(payload).encode(),
+        f'\r\n--{boundary}\r\nContent-Disposition: form-data; name="receipt"; filename="fixture.png"\r\n'
+        'Content-Type: image/png\r\n\r\n'.encode(), image,
+        f'\r\n--{boundary}--\r\n'.encode(),
+    ))
+    request = Request("http://127.0.0.1:8000/api/registrations", data=body, headers={
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+        "Idempotency-Key": str(key or uuid4()),
+    })
+    try:
+        response = urlopen(request, timeout=15)
+    except HTTPError as error:
+        response = error
+    with response:
+        return response.status, json.load(response)
+
+
+async def verify():
+    connection = await asyncpg.connect(timeout=5)
+    assert await connection.fetchval("SELECT current_database()") == "pucon_cards_test"
+    try:
+        before = set(directory.iterdir())
+        code, changed = await asyncio.to_thread(post, entry([1, 2, 3], "TRANS-1"))
+        assert code == 409 and changed["quote"]["payable_paisa"] == 90000, (code, changed)
+        assert set(directory.iterdir()) == before
+
+        first = entry([1, 2, 3], "TRANS-1", paid=90000, total=90000)
+        key = uuid4()
+        code, result = await asyncio.to_thread(post, first, key)
+        assert code == 201 and result["status"] == "pending" and not result["amount_mismatch"], (code, result)
+        assert result["participant_count"] == 3 and len(set(directory.iterdir()) - before) == 1
+        assert await asyncio.to_thread(post, first, key) == (200, result)
+        assert (await asyncio.to_thread(post, first | {"sender_name": "Different sender"}, key))[1]["code"] == "retry_conflict"
+
+        assert (await asyncio.to_thread(post, entry([2, 1, 3], "TRANS-2")))[1]["code"] == "duplicate_roster"
+        assert (await asyncio.to_thread(post, entry([1, 4, 5], "TRANS-3", total=90000)))[1]["code"] == "captain_registered"
+        status, overlap = await asyncio.to_thread(post, entry([4, 2, 6], "trans- 1", paid=80000))
+        assert status == 201 and overlap["amount_mismatch"] and overlap["duplicate_reference"], (status, overlap)
+        assert await connection.fetchval("SELECT count(*) FROM registration_payments WHERE duplicate_reference") == 2
+
+        files = set(directory.iterdir())
+        await connection.execute("""
+            CREATE FUNCTION reject_fixture_payment() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.transfer_reference = 'FAIL-STORE' THEN RAISE EXCEPTION 'fixture rollback'; END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER reject_fixture BEFORE INSERT ON registration_payments
+            FOR EACH ROW EXECUTE FUNCTION reject_fixture_payment();
+        """)
+        assert (await asyncio.to_thread(post, entry([7, 8, 9], "FAIL-STORE")))[0] == 503
+        assert set(directory.iterdir()) == files
+        for number in (7, 8, 9):
+            assert not await connection.fetchval("SELECT EXISTS (SELECT 1 FROM participant_cards WHERE id_digest=$1)",
+                                                 keyed_digest("participant", f"{number:013}"))
+        assert (await asyncio.to_thread(post, entry([7, 8, 9], "TRANS-4"), None, b"not a PNG"))[0] == 422
+
+        await connection.execute("UPDATE module_settings SET entry_cap=3 WHERE slug='quiz-competition'")
+        left, right = await asyncio.gather(
+            asyncio.to_thread(post, entry([10, 11, 12], "TRANS-5")),
+            asyncio.to_thread(post, entry([13, 14, 15], "TRANS-6")),
+        )
+        assert sorted([left[0], right[0]]) == [201, 409], (left, right)
+        assert (left if left[0] == 409 else right)[1]["code"] == "full"
+        assert await connection.fetchval("SELECT count(*) FROM registrations") == 3
+        assert len(set(directory.iterdir()) - before) == 3
+        with urlopen("http://127.0.0.1:8000/api/modules", timeout=5) as response:
+            quiz = next(row for row in json.load(response) if row["slug"] == "quiz-competition")
+        assert quiz["availability"] == "full"
+    finally:
+        await connection.close()
+
+
+asyncio.run(verify())
+print("Registration, replay, payment review, rollback and concurrent capacity checks passed.")

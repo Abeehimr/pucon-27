@@ -129,10 +129,12 @@ Requires V2-A for integration.
 Requires V2-B through V2-E for integration.
 
 - [x] Add registration, roster and payment migrations and update schema.md.
-- [ ] Validate participant cards, the roster and the quoted bill against current rules.
-- [ ] Save pending entries, new cards, bill and payment evidence in one database transaction.
-- [ ] Enforce the roster and capacity rules under concurrent submissions.
-- [ ] Test duplicate rosters, overlapping teams, safe retries and rollback after failure.
+- [x] Validate participant cards, the roster and the quoted bill against current rules.
+- [x] Save pending entries, new cards, bill and payment evidence in one database transaction.
+- [x] Enforce the roster and capacity rules under concurrent submissions.
+- [x] Add checks for duplicate rosters, overlapping teams, safe retries, rollback and concurrent capacity.
+- [x] Connect the real registration page to submission and pending confirmation.
+- [ ] Run `./scripts/check-registrations.sh` and verify a complete entry in the browser.
 
 ### V2-G · Public registration frontend
 
@@ -141,7 +143,7 @@ Requires V2-B through V2-F for integration. Develop against approved fixtures wh
 - [ ] Build module selection, module-page links and the closed state.
 - [ ] Extend the V2-C participant card step for complete rosters and carry it into payment review.
 - [ ] Show the bill and collect transfer details and a readable receipt preview.
-- [ ] Connect submission and show the registration ID, pending status and support details.
+- [ ] Polish the existing confirmation layout for the registration ID, pending status and support details.
 - [ ] Test the three-step flow on mobile and desktop, including validation errors.
 
 ### V2-H · Admin sign-in and audit

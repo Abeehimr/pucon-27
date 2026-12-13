@@ -73,6 +73,14 @@ Use the [same registration test stack and fixtures](#test-participant-cards-on-t
 
 Run `./scripts/check-receipts.sh` to verify receipt validation and private storage in an isolated Docker stack. It checks that validation retains no files and that a stored test file cannot be downloaded publicly. V2-E does not persist transfer fields or receipts. V2-F will call the storage and cleanup helpers when it saves the final submission. Set the production HTTPS proxy request-body limit for the receipt validation route to 1 MB.
 
+## Test final registration
+
+Use the [same registration test stack and fixtures](#test-participant-cards-on-the-registration-page). Look up the synthetic captain `00000-0000000-1` in Quiz Competition. Give the team a name and add two teammates with unused synthetic IDs such as `00000-0000000-2` and `00000-0000000-3`. Look each up and enter new-card details. Review the PKR 900 bill, enter synthetic transfer details and choose a receipt image. Submit and expect a registration ID, a three-member summary and pending payment status. Use another captain and roster for further manual submissions.
+
+Run `./scripts/check-registrations.sh` for independent Docker checks of replay, duplicate rosters, repeat captains, payment flags, failed-write cleanup and two concurrent requests for the last slot. It creates and removes only a throwaway test stack. The existing module and pricing checks still use their own isolated projects.
+
+Production requires `PUCON_PAYMENT_INSTRUCTIONS` and `PUCON_SUPPORT_CONTACT` before submission. Limit the HTTPS proxy body to 1,250,000 bytes on `/api/registrations`. The backend uses a smaller limit on the receipt part. Treat the database and private receipts as a pair for backups. A lost connection at commit time can leave the outcome unknown. Retrying the same payload and idempotency key resolves a committed entry without a second file. An unreferenced file after an unknown commit needs operator reconciliation against the database before deletion.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
