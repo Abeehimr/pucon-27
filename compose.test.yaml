@@ -1,0 +1,11 @@
+name: pucon-test
+
+services:
+  api:
+    ports: !reset []
+    environment:
+      PGDATABASE: pucon_test
+
+  db:
+    environment:
+      POSTGRES_DB: pucon_test
