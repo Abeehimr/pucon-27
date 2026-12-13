@@ -29,11 +29,23 @@ class QuoteRequest(CardLookup):
     discount_code: Annotated[str, Field(max_length=64)] | None = None
 
 
+def normalized_code(entered: str) -> str | None:
+    return entered.upper() if CODE_PATTERN.fullmatch(entered) else None
+
+
+def price_for(fee_paisa: int, email: str, fcit_kind, fcit_value, promo, code_entered: bool) -> Quote:
+    fcit = None
+    if email.rsplit("@", 1)[1].lower() in FCIT_DOMAINS and fcit_kind is not None:
+        fcit = Discount(fcit_kind, fcit_value)
+    code = Discount(promo["kind"], promo["value"]) if promo is not None else None
+    return calculate_quote(fee_paisa, fcit=fcit, code=code, code_entered=code_entered)
+
+
 @router.post("/api/registration/quote")
 async def registration_quote(payload: QuoteRequest, request: Request, response: Response) -> Quote:
     response.headers.update(NO_STORE)
     entered_code = (payload.discount_code or "").strip()
-    code = entered_code.upper() if CODE_PATTERN.fullmatch(entered_code) else None
+    code = normalized_code(entered_code)
     try:
         client = request.client.host if request.client else "unknown"
         async with request.app.state.database.acquire(timeout=5) as connection:
@@ -41,11 +53,11 @@ async def registration_quote(payload: QuoteRequest, request: Request, response: 
                 raise HTTPException(429, "Too many quotes. Try again in a minute.",
                                     headers={**NO_STORE, "Retry-After": "60"})
             row = await connection.fetchrow("""
-                SELECT module.is_open, module.min_team_size, module.max_team_size,
+                SELECT module.is_open, module.min_team_size, module.max_team_size, module.active_entries,
                        module.deadline_at, module.entry_cap, module.fee_paisa,
                        module.fcit_discount_kind, module.fcit_discount_value,
                        card.email AS saved_email, promo.kind AS code_kind, promo.value AS code_value
-                FROM module_settings AS module
+                FROM registration_modules AS module
                 LEFT JOIN participant_cards AS card ON card.id_digest = $2
                 LEFT JOIN discount_codes AS promo ON promo.code = $3 AND promo.enabled
                 WHERE module.slug = $1
@@ -57,7 +69,7 @@ async def registration_quote(payload: QuoteRequest, request: Request, response: 
     if row is None or availability(
         is_open=row["is_open"], min_team_size=row["min_team_size"], max_team_size=row["max_team_size"],
         deadline_at=row["deadline_at"], entry_cap=row["entry_cap"],
-        active_entries=0, now=datetime.now(UTC),  # V2-F supplies counts at submission.
+        active_entries=row["active_entries"], now=datetime.now(UTC),
     ) != "open":
         raise HTTPException(409, "Registration is closed for this module.", headers=NO_STORE)
     if row["fee_paisa"] is None:
@@ -68,8 +80,6 @@ async def registration_quote(payload: QuoteRequest, request: Request, response: 
     except ValueError:
         raise HTTPException(422, "Enter a valid captain email address.", headers=NO_STORE) from None
 
-    fcit = None
-    if email.rsplit("@", 1)[1] in FCIT_DOMAINS and row["fcit_discount_kind"] is not None:
-        fcit = Discount(row["fcit_discount_kind"], row["fcit_discount_value"])
-    discount = Discount(row["code_kind"], row["code_value"]) if row["code_kind"] is not None else None
-    return calculate_quote(row["fee_paisa"], fcit=fcit, code=discount, code_entered=bool(entered_code))
+    promo = {"kind": row["code_kind"], "value": row["code_value"]} if row["code_kind"] is not None else None
+    return price_for(row["fee_paisa"], email, row["fcit_discount_kind"], row["fcit_discount_value"],
+                     promo, bool(entered_code))

@@ -73,8 +73,8 @@ async def list_modules(request: Request) -> list[ModuleAvailability]:
         async with request.app.state.database.acquire(timeout=5) as connection:
             rows = await connection.fetch("""
                 SELECT slug, is_open, min_team_size, max_team_size,
-                       min_semester, max_semester, deadline_at, entry_cap
-                FROM module_settings
+                       min_semester, max_semester, deadline_at, entry_cap, active_entries
+                FROM registration_modules
                 ORDER BY slug
             """)
     except (OSError, TimeoutError, asyncpg.PostgresError) as exc:
@@ -97,7 +97,7 @@ async def list_modules(request: Request) -> list[ModuleAvailability]:
                 max_team_size=row["max_team_size"],
                 deadline_at=row["deadline_at"],
                 entry_cap=row["entry_cap"],
-                active_entries=0,  # V2-F supplies pending and confirmed entries.
+                active_entries=row["active_entries"],
                 now=now,
             ),
         )

@@ -87,7 +87,7 @@ class LookupResult(BaseModel):
     card: CardFields | None
 
 
-async def insert_card(connection: asyncpg.Connection, identifier: str, card: CardFields) -> int:
+async def insert_card(connection: asyncpg.Connection, identifier: str, card: CardFields) -> int | None:
     """Insert within the caller's transaction, e.g. a successful registration."""
     identifier = normalize_id(identifier)
     return await connection.fetchval("""
@@ -96,6 +96,7 @@ async def insert_card(connection: asyncpg.Connection, identifier: str, card: Car
         )
         VALUES ($1, pgp_sym_encrypt($2::text, $3::text, 'cipher-algo=aes256'),
                 $4, $5, $6, $7, $8, $9)
+        ON CONFLICT (id_digest) DO NOTHING
         RETURNING id
     """, keyed_digest("participant", identifier), identifier, secret("PUCON_CARD_ENCRYPTION_KEY"),
         card.full_name, card.email, card.phone, card.semester, card.institution, card.degree)
@@ -124,10 +125,10 @@ async def lookup_card(payload: CardLookup, request: Request, response: Response)
                 raise HTTPException(429, "Too many lookups. Try again in a minute.",
                                     headers={**NO_STORE, "Retry-After": "60"})
             module = await connection.fetchrow("""
-                SELECT is_open, min_team_size, max_team_size, deadline_at, entry_cap
-                FROM module_settings WHERE slug = $1
+                SELECT is_open, min_team_size, max_team_size, deadline_at, entry_cap, active_entries
+                FROM registration_modules WHERE slug = $1
             """, payload.module_slug)
-            if module is None or availability(**dict(module), active_entries=0, now=datetime.now(UTC)) != "open":
+            if module is None or availability(**dict(module), now=datetime.now(UTC)) != "open":
                 raise HTTPException(409, "Registration is closed for this module.", headers=NO_STORE)
             row = await connection.fetchrow("""
                 SELECT full_name, email, phone, semester, institution, degree
