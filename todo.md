@@ -60,49 +60,133 @@ The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-spl
 
 The current integration branch is named `master` in this checkout. Confirm the target before any merge if it changes.
 
-### Implementation checklist
+### V2 planning
 
 - [x] Document the agreed product scope and technical baseline.
 - [x] Create [decisions.md](decisions.md) and the [schema.md](schema.md) scaffold.
-- [ ] Review and approve the workstream split and upcoming decisions.
-- [ ] **V2-A · Hosting and API foundation**
-  - Verify FastAPI on Workers, Hyperdrive with asyncpg, private Supabase Storage and SMTP on port 465 within free-tier limits.
-- [ ] **V2-B · Module rules and availability**
-  - Requires A.
-  - Seed the 17 module slugs as closed. Validate team size, semester eligibility, deadlines and caps.
-- [ ] **V2-C · Participant cards**
-  - Requires A.
-  - Test normalized ID lookup, masked read-only reuse and validation of new cards.
-- [ ] **V2-D · Pricing and discounts**
-  - Requires A, B, C.
-  - Test the fixed fee, captain’s FCIT eligibility, discount codes and positive server-calculated totals.
-- [ ] **V2-E · Private receipt storage**
-  - Requires A.
-  - Test upload type and size validation, private access and cleanup after failure.
-- [ ] **V2-F · Registration submission**
-  - Requires B, C, D, E.
-  - Verify atomic creation of pending entries, duplicate roster handling, retries and concurrent capacity enforcement.
-- [ ] **V2-G · Public registration frontend**
-  - Requires B, C, D, E, F.
-  - Test the three-step mobile and desktop flow, module links, closed state and submission summary. Develop against fixtures.
-- [ ] **V2-H · Admin sign-in and audit**
-  - Requires A.
-  - Verify Google allowlist enforcement and audit recording. Develop independently of the public form.
-- [ ] **V2-I · Admin module and discount settings**
-  - Requires B, D, H.
-  - Verify authorized staff can manage rules, availability, pricing and codes.
-- [ ] **V2-J · Admin registration and payment management**
-  - Requires E, F, H.
-  - Verify private receipt review, duplicate transfer review, corrections, confirmation, reversal and cancellation.
-- [ ] **V2-K · Email notifications**
-  - Requires A, F, J.
-  - Test captain submission email and per-participant confirmation, with delivery deduplication, retry and manual resend. The delivery worker can be tested with fixture events.
-- [ ] **V2-L · Analytics, filters and exports**
-  - Requires F, H.
-  - Verify counts, capacity, financial metrics, filters and the separately audited full-CNIC export against seeded data.
-- [ ] **V2-M · Integration and launch**
-  - Requires A–L.
-  - Verify end-to-end flows and existing public pages, configure production inputs and keep registration closed until approved for launch.
+- [ ] Get approval for the workstream split in D-001.
+
+### V2-A · Hosting and API foundation
+
+- [ ] Scaffold FastAPI and verify a health request on Cloudflare Workers Free.
+- [ ] Verify asyncpg can connect to Supabase Free through Hyperdrive.
+- [ ] Verify file upload and retrieval through private Supabase Storage.
+- [ ] Verify delivery through the organization’s SMTP server over TLS on port 465.
+- [ ] Record measured resource use, free-tier constraints and how to run the checks.
+
+### V2-B · Module rules and availability
+
+Requires V2-A for integration.
+
+- [ ] Add the module settings migration and update schema.md.
+- [ ] Seed the 17 existing module slugs as closed.
+- [ ] Set and validate team size and semester rules, including Quiz and Junior CP.
+- [ ] Evaluate availability from opening status, deadline and capacity.
+- [ ] Test eligible and ineligible entries and open, closed, expired and full modules.
+
+### V2-C · Participant cards
+
+Requires V2-A for integration.
+
+- [ ] Add the participant card migration and update schema.md.
+- [ ] Validate card fields and normalize CNIC and B-form numbers.
+- [ ] Store IDs securely and implement masked read-only lookup with rate limiting.
+- [ ] Test new-card validation, matching existing cards and masking.
+
+### V2-D · Pricing and discounts
+
+Requires V2-A, V2-B and V2-C for integration.
+
+- [ ] Add fee and discount storage and update schema.md.
+- [ ] Calculate the fixed entry fee and captain’s FCIT discount on the server.
+- [ ] Validate the discount code and apply the larger eligible saving.
+- [ ] Test percentage and fixed discounts, disabled codes and positive final totals.
+
+### V2-E · Private receipt storage
+
+Requires V2-A for integration.
+
+- [ ] Configure the private receipt bucket.
+- [ ] Validate image format and size on upload.
+- [ ] Add the cleanup path for receipts whose submissions fail.
+- [ ] Test valid uploads, invalid uploads, private access and cleanup.
+
+### V2-F · Registration submission
+
+Requires V2-B through V2-E for integration.
+
+- [ ] Add registration, roster and payment migrations and update schema.md.
+- [ ] Validate participant cards, the roster and the quoted bill against current rules.
+- [ ] Save pending entries, new cards, bill and payment evidence in one database transaction.
+- [ ] Enforce the roster and capacity rules under concurrent submissions.
+- [ ] Test duplicate rosters, overlapping teams, safe retries and rollback after failure.
+
+### V2-G · Public registration frontend
+
+Requires V2-B through V2-F for integration. Develop against approved fixtures while those modules are in progress.
+
+- [ ] Build module selection, module-page links and the closed state.
+- [ ] Build participant entry and masked read-only card reuse.
+- [ ] Show the bill and collect transfer details and a readable receipt preview.
+- [ ] Connect submission and show the registration ID, pending status and support details.
+- [ ] Test the three-step flow on mobile and desktop, including validation errors.
+
+### V2-H · Admin sign-in and audit
+
+Requires V2-A for integration.
+
+- [ ] Add the audit migration and update schema.md.
+- [ ] Set up Google Sign-In and server-side identity and allowlist checks.
+- [ ] Protect admin API requests and connect the dashboard sign-in.
+- [ ] Test authorized and unauthorized access and verify audit recording.
+
+### V2-I · Admin module and discount settings
+
+Requires V2-B, V2-D and V2-H for integration.
+
+- [ ] Add admin controls for module rules, availability, deadlines and caps.
+- [ ] Add admin controls for fees, FCIT discounts and discount codes.
+- [ ] Test authorization, settings validation and changes in public availability and pricing.
+
+### V2-J · Admin registration and payment management
+
+Requires V2-E, V2-F and V2-H for integration.
+
+- [ ] Build the registration detail view with authorized receipt access and duplicate transfer review.
+- [ ] Implement participant card and payment corrections.
+- [ ] Implement roster and captain changes, with rule checks and the original bill preserved.
+- [ ] Implement payment confirmation, reversal and cancellation with audit history.
+- [ ] Test admin access, repeat confirmation and the effects of reversals and cancellations.
+
+### V2-K · Email notifications
+
+Requires V2-A, V2-F and V2-J for integration. Test delivery independently with fixture events.
+
+- [ ] Add the delivery queue migration and update schema.md.
+- [ ] Queue the captain’s submission email and each participant’s confirmation email alongside the corresponding state change.
+- [ ] Send through SMTP and record delivery outcomes.
+- [ ] Add bounded automatic retries and manual resend in admin.
+- [ ] Test failed delivery and duplicate confirmation without creating duplicate delivery records.
+
+### V2-L · Analytics, filters and exports
+
+Requires V2-F and V2-H for integration.
+
+- [ ] Build the searchable, paginated list with registration filters.
+- [ ] Show participation, capacity, status, revenue, discount and institution metrics and trends.
+- [ ] Add filtered CSV export and a separate audited full-CNIC export.
+- [ ] Verify totals, filters, export contents and access against seeded data.
+
+### V2-M · Integration and launch
+
+Requires V2-A through V2-L.
+
+- [ ] Test registration through admin confirmation and email delivery.
+- [ ] Recheck existing public routes, mobile layout and accessibility.
+- [ ] Configure approved module rules, fees, caps, deadlines, FCIT domains and payment instructions.
+- [ ] Configure approved organizer accounts, support contact and SMTP credentials.
+- [ ] Deploy to production with registration closed and run smoke tests.
+- [ ] Get launch approval and verify registration opens for the intended modules.
 
 ## V3 backlog
 
