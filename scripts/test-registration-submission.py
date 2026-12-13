@@ -87,7 +87,7 @@ async def verify():
         assert (await asyncio.to_thread(post, entry([1, 4, 5], "TRANS-3", total=90000)))[1]["code"] == "captain_registered"
         status, overlap = await asyncio.to_thread(post, entry([4, 2, 6], "trans- 1", paid=80000))
         assert status == 201 and overlap["amount_mismatch"] and overlap["duplicate_reference"], (status, overlap)
-        assert await connection.fetchval("SELECT count(*) FROM registration_payments WHERE duplicate_reference") == 2
+        assert await connection.fetchval("SELECT count(*) FROM registration_payment_review WHERE reference_reused") == 2
 
         files = set(directory.iterdir())
         await connection.execute("""

@@ -1,13 +1,16 @@
 """Apply trusted, versioned SQL files to the configured PostgreSQL database."""
 
+import argparse
 import asyncio
+from getpass import getpass
+import sys
 from pathlib import Path
 
 import asyncpg
 
 
-async def migrate() -> None:
-    connection = await asyncpg.connect(timeout=5, command_timeout=30)
+async def migrate(owner: str | None = None, password: str | None = None) -> None:
+    connection = await asyncpg.connect(user=owner, password=password, timeout=5, command_timeout=30)
     try:
         # Keep the lock across per-file transactions so concurrent runners cannot race.
         await connection.execute("SELECT pg_advisory_lock(20742027)")
@@ -31,4 +34,10 @@ async def migrate() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(migrate())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--owner", help="Prompt for the migration owner's database password")
+    arguments = parser.parse_args()
+    if arguments.owner is not None and not sys.stdin.isatty():
+        parser.error("--owner needs an interactive terminal")
+    password = getpass("Migration database password: ") if arguments.owner is not None else None
+    asyncio.run(migrate(arguments.owner, password))

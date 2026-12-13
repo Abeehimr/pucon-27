@@ -58,8 +58,8 @@ async def registration_quote(payload: QuoteRequest, request: Request, response: 
                        module.fcit_discount_kind, module.fcit_discount_value,
                        card.email AS saved_email, promo.kind AS code_kind, promo.value AS code_value
                 FROM registration_modules AS module
-                LEFT JOIN participant_cards AS card ON card.id_digest = $2
-                LEFT JOIN discount_codes AS promo ON promo.code = $3 AND promo.enabled
+                LEFT JOIN LATERAL pucon_api.find_card($2) AS card ON true
+                LEFT JOIN LATERAL pucon_api.find_discount($3) AS promo ON true
                 WHERE module.slug = $1
             """, payload.module_slug, keyed_digest("participant", payload.id_number), code)
     except (OSError, TimeoutError, ValueError, asyncpg.PostgresError) as exc:

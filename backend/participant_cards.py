@@ -91,13 +91,7 @@ async def insert_card(connection: asyncpg.Connection, identifier: str, card: Car
     """Insert within the caller's transaction, e.g. a successful registration."""
     identifier = normalize_id(identifier)
     return await connection.fetchval("""
-        INSERT INTO participant_cards (
-            id_digest, encrypted_id, full_name, email, phone, semester, institution, degree
-        )
-        VALUES ($1, pgp_sym_encrypt($2::text, $3::text, 'cipher-algo=aes256'),
-                $4, $5, $6, $7, $8, $9)
-        ON CONFLICT (id_digest) DO NOTHING
-        RETURNING id
+        SELECT pucon_api.append_card($1, $2, $3, $4, $5, $6, $7, $8, $9)
     """, keyed_digest("participant", identifier), identifier, secret("PUCON_CARD_ENCRYPTION_KEY"),
         card.full_name, card.email, card.phone, card.semester, card.institution, card.degree)
 
@@ -132,7 +126,7 @@ async def lookup_card(payload: CardLookup, request: Request, response: Response)
                 raise HTTPException(409, "Registration is closed for this module.", headers=NO_STORE)
             row = await connection.fetchrow("""
                 SELECT full_name, email, phone, semester, institution, degree
-                FROM participant_cards WHERE id_digest = $1
+                FROM pucon_api.find_card($1)
             """, keyed_digest("participant", payload.id_number))
     except (OSError, TimeoutError, ValueError, asyncpg.PostgresError) as exc:
         logger.warning("Participant card lookup unavailable: %s", type(exc).__name__)
