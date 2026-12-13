@@ -1,0 +1,34 @@
+<section class="wrap detail registration-page" data-registration-api="__REGISTRATION_API__">
+  <div class="page-heading">
+    <h1>Registration</h1>
+    <p class="intro">Choose a module and enter the first participant’s details.</p>
+  </div>
+  <p id="registration-status" role="status">Checking module availability…</p>
+  <p id="registration-links"><a class="button" href="/#modules">Explore modules</a> <a class="button secondary" href="/timeline/">Event timeline</a></p>
+  <div id="registration-fields" hidden>
+    <label for="registration-module">Module</label>
+    <select id="registration-module"></select>
+    <form id="participant-lookup" method="post">
+      <label for="participant-id">CNIC or B-form number</label>
+      <input id="participant-id" autocomplete="off" spellcheck="false" inputmode="numeric"
+             required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])" aria-describedby="participant-help">
+      <p id="participant-help">Enter 13 digits. Standard dashes are optional.</p>
+      <button class="button" type="submit">Find participant</button>
+    </form>
+    <p id="participant-status" role="status"></p>
+    <section id="participant-card" aria-labelledby="participant-heading" hidden>
+      <h2 id="participant-heading">Participant details</h2>
+      <dl id="participant-saved" hidden></dl>
+      <div id="participant-new" class="registration-grid" hidden>
+        <label>Full name <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
+        <label>Email <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
+        <label>Phone <input data-card-field="phone" type="tel" autocomplete="off" maxlength="13" required></label>
+        <label>Semester <select data-card-field="semester" required><option value="">Select semester</option></select></label>
+        <label>Institution <input data-card-field="institution" maxlength="160"></label>
+        <label>Degree <input data-card-field="degree" maxlength="120"></label>
+      </div>
+    </section>
+  </div>
+  <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
+</section>
+<script type="module" src="/registration.js"></script>

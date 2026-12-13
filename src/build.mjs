@@ -5,7 +5,18 @@ import { fileURLToPath } from 'node:url';
 import { modules } from './modules.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const dist = join(root, 'dist');
+const localBuild = process.argv.includes('--local');
+const dist = join(root, localBuild ? 'dist-local' : 'dist');
+const configuredOrigin = process.env.PUCON_API_ORIGIN ?? (localBuild ? 'http://127.0.0.1:8000' : '');
+let apiOrigin = '';
+if (configuredOrigin) {
+  const url = new URL(configuredOrigin);
+  const localHttp = localBuild && url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
+  if (configuredOrigin !== url.origin || (url.protocol !== 'https:' && !localHttp)) {
+    throw new Error('PUCON_API_ORIGIN must be an exact HTTPS origin, or a loopback HTTP origin for local builds');
+  }
+  apiOrigin = url.origin;
+}
 const kit = join(root, 'brand');
 const stylesheet = await readFile(join(root, 'src/style.css'));
 const styleName = 'style-' + createHash('sha256').update(stylesheet).digest('hex').slice(0, 10) + '.css';
@@ -22,6 +33,7 @@ function page(title, content, path = '/') {
 <meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
 <link rel="icon" href="/assets/brand/logo-white.png">
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/${styleName}">
+${apiOrigin && path === '/registration/' ? '<link rel="stylesheet" href="/registration.css">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&display=swap">
 </head><body>
@@ -78,7 +90,8 @@ await Promise.all([
   writeFile(join(dist, styleName), stylesheet),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
   cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js')),
-  cp(join(root, 'src/_headers'), join(dist, '_headers'))
+  writeFile(join(dist, '_headers'), (await readFile(join(root, 'src/_headers'), 'utf8'))
+    .replace("script-src 'self';", `script-src 'self';${apiOrigin ? ` connect-src 'self' ${apiOrigin};` : ''}`))
 ]);
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
@@ -128,11 +141,22 @@ await emit('timeline', supportingDetail({
   description: 'The event date and schedule will be announced here.',
   actions: exploreButton + '<a class="button secondary" href="/registration/">Registration <span aria-hidden="true">↘</span></a>'
 }));
-await emit('registration', supportingDetail({
-  slug: 'registration', title: 'Registration', status: 'Registration is not open yet.',
-  description: 'Explore the modules while we prepare for PUCON ’27.',
-  actions: exploreButton + '<a class="button secondary" href="/timeline/">Event timeline <span aria-hidden="true">↘</span></a>'
-}));
+if (apiOrigin) {
+  const markup = await readFile(join(root, 'src/registration.html'), 'utf8');
+  const options = modules.map(({ slug, name }) => `<option value="${slug}">${name}</option>`).join('');
+  await emit('registration', page('Registration', markup
+    .replace('__REGISTRATION_API__', apiOrigin)
+    .replace('<select id="registration-module"></select>', `<select id="registration-module">${options}</select>`), '/registration/'));
+  await Promise.all(['registration.js', 'registration.css'].map(asset =>
+    cp(join(root, 'src', asset), join(dist, asset))
+  ));
+} else {
+  await emit('registration', supportingDetail({
+    slug: 'registration', title: 'Registration', status: 'Registration is not open yet.',
+    description: 'Explore the modules while we prepare for PUCON ’27.',
+    actions: exploreButton + '<a class="button secondary" href="/timeline/">Event timeline <span aria-hidden="true">↘</span></a>'
+  }));
+}
 
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
 console.log('Built 21 pages and 404 fallback.');

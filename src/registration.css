@@ -1,0 +1,20 @@
+.registration-page label { display: grid; gap: 6px; color: var(--color-ink-secondary); }
+.registration-page input, .registration-page select {
+  display: block; width: 100%; max-width: 460px; margin: 6px 0 12px; padding: 12px;
+  color: inherit; background: var(--color-surface-terminal); border: 1px solid var(--line); font: inherit;
+}
+.registration-page input:focus-visible, .registration-page select:focus-visible { outline: 2px solid var(--color-accent-lime); }
+.registration-page form { margin-top: 22px; }
+.registration-page #participant-help { margin-bottom: 14px; }
+.registration-page #participant-card {
+  max-width: 760px; padding: 20px; border: 1px solid var(--line); background: var(--color-surface-terminal);
+}
+.registration-page #participant-card h2 { margin-top: 0; }
+.registration-grid:not([hidden]), .registration-page dl:not([hidden]) {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px;
+}
+.registration-page dd { margin: 0; overflow-wrap: anywhere; }
+.registration-page [hidden] { display: none; }
+@media (max-width: 540px) {
+  .registration-grid:not([hidden]), .registration-page dl:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
