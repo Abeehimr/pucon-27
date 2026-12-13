@@ -27,6 +27,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-014 | **Approved.** Put participant cards on the real registration page. During open registration, a CNIC or B-form number alone can retrieve full read-only card details. This supersedes masking in D-002. Storage protection and rate limits still apply. |
 | D-015 | **Approved.** Accept semesters 1–8 for students. Keep the nonstudent option and the Junior CP limit of semesters 1–4. |
 | D-016 | **Approved.** Show pricing on the real registration page. An invalid code shows an error and clears the field. Equal savings produce the same total. Every registration bill stays positive. |
+| D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
 
 ## Workstream split
 

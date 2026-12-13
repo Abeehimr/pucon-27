@@ -51,3 +51,7 @@ Both tables have primary-key indexes. Neither stores participant data or require
 `module_settings` adds nullable `fee_paisa` (a positive integer when set) and optional `fcit_discount_kind` and `fcit_discount_value`, which are set together. A missing fee means quotes are unavailable for that module.
 
 `discount_codes` uses an uppercase `code` of 1–32 ASCII letters, digits, hyphens or underscores as its primary key. Codes start with a letter or digit. Required `kind` is `fixed` or `percentage`, and required integer `value` is a positive paisa amount or 1–9,999 basis points. The required boolean `enabled` defaults to false. The same discount units and limits apply to FCIT settings. No real prices or codes are seeded.
+
+## V2-E receipt files
+
+V2-E adds no database tables. The validation endpoint inspects the image without storing it. The private-volume helper generates an opaque file reference and can remove it after a failed submission. V2-F adds the database association with a registration and its transfer evidence.

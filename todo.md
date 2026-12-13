@@ -117,9 +117,9 @@ Requires V2-A, V2-B and V2-C for integration.
 
 Requires V2-A for integration.
 
-- [ ] Connect the upload flow to the private receipt volume.
+- [x] Add the private-volume storage helper for final submission.
 - [ ] Validate image format and size on upload.
-- [ ] Add the cleanup path for receipts whose submissions fail.
+- [x] Add the cleanup helper for V2-F to call when submission fails.
 - [ ] Test valid uploads, invalid uploads, private access and cleanup.
 
 ### V2-F · Registration submission
