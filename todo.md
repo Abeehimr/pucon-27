@@ -109,6 +109,7 @@ Requires V2-A, V2-B and V2-C for integration.
 - [x] Add fee and discount storage and update schema.md.
 - [x] Calculate the fixed entry fee and captain’s FCIT discount on the server.
 - [x] Validate the discount code and apply the larger eligible saving.
+- [x] Show and refresh the bill on the real registration page.
 - [ ] Test percentage and fixed discounts, disabled codes and positive final totals.
 
 ### V2-E · Private receipt storage

@@ -28,6 +28,20 @@
         <label>Degree <input data-card-field="degree" maxlength="120"></label>
       </div>
     </section>
+    <section id="registration-quote" aria-labelledby="quote-heading" hidden>
+      <h2 id="quote-heading">Registration fee</h2>
+      <form id="quote-form" method="post">
+        <label for="discount-code">Discount code (optional)</label>
+        <input id="discount-code" maxlength="32" autocomplete="off" spellcheck="false">
+        <button class="button" type="submit">Apply code</button>
+      </form>
+      <p id="quote-status" role="status"></p>
+      <dl id="quote-total" hidden>
+        <dt>Entry fee</dt><dd id="quote-fee"></dd>
+        <dt id="quote-saving-label">Discount</dt><dd id="quote-saving"></dd>
+        <dt>Total payable</dt><dd id="quote-payable"></dd>
+      </dl>
+    </section>
   </div>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>

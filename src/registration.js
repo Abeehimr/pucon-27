@@ -1,3 +1,5 @@
+import { registrationPricing } from './registration-pricing.js';
+
 const page = document.querySelector('[data-registration-api]');
 const origin = page.dataset.registrationApi;
 const moduleStatus = document.querySelector('#registration-status');
@@ -11,6 +13,7 @@ const card = document.querySelector('#participant-card');
 const saved = document.querySelector('#participant-saved');
 const draft = document.querySelector('#participant-new');
 const semester = draft.querySelector('[data-card-field="semester"]');
+const pricing = registrationPricing(origin, draft.querySelector('[data-card-field="email"]'));
 const labels = {
   full_name: 'Full name', email: 'Email', phone: 'Phone', semester: 'Semester',
   institution: 'Institution', degree: 'Degree',
@@ -30,6 +33,7 @@ function clearCard() {
   for (const input of draft.querySelectorAll('[data-card-field]')) input.value = '';
   card.hidden = true;
   status.textContent = '';
+  pricing.clear();
 }
 
 function useSavedDetails(details) {
@@ -85,6 +89,7 @@ form.addEventListener('submit', async event => {
       status.textContent = 'No saved card. Enter the participant’s details below.';
     }
     card.hidden = false;
+    pricing.show({ moduleSlug: modules.value, identifier: id.value.trim(), saved: Boolean(result.card) });
   } catch {
     if (current === sequence) status.textContent = 'Could not look up this participant. Try again shortly.';
   } finally {
