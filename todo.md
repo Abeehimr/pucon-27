@@ -85,7 +85,8 @@ Requires V2-A for integration.
 - [x] Add the module settings migration and update schema.md.
 - [x] Seed the 17 existing module slugs as closed.
 - [x] Set and validate team size and semester rules, including Quiz and Junior CP.
-- [ ] Evaluate availability from opening status, deadline and capacity.
+- [x] Evaluate availability from opening status, deadline and capacity.
+- [x] Add the read-only module settings API.
 - [ ] Test eligible and ineligible entries and open, closed, expired and full modules.
 
 ### V2-C · Participant cards
