@@ -13,18 +13,42 @@ export function registrationPricing(origin, emailInput, setPaymentVisible) {
   let captain;
   let pending;
   let timer;
+  let currentQuote;
 
   function invalidate() {
     clearTimeout(timer);
     pending?.abort();
     pending = undefined;
     total.hidden = true;
+    currentQuote = undefined;
     setPaymentVisible(false);
     status.textContent = '';
   }
 
   function emailReady() {
     return captain?.saved || (emailInput.value.trim() && emailInput.checkValidity());
+  }
+
+  function render(data, code) {
+    if (data.code_status === 'unavailable') {
+      codeInput.value = '';
+      status.textContent = 'That discount code cannot be applied. The bill shows the best available price.';
+    } else if (data.code_status === 'no_extra_saving') {
+      status.textContent = 'This code does not reduce the total further.';
+    } else {
+      status.textContent = '';
+    }
+    fee.textContent = money.format(data.fee_paisa / 100);
+    savingLabel.textContent = data.discount_source === 'fcit' ? 'FCIT discount'
+      : data.discount_source === 'code' ? 'Code discount' : 'Discount';
+    saving.textContent = money.format(data.saving_paisa / 100);
+    payable.textContent = money.format(data.payable_paisa / 100);
+    total.hidden = false;
+    setPaymentVisible(true);
+    currentQuote = {
+      code: data.code_status === 'unavailable' ? null : code || null,
+      bill: { fee_paisa: data.fee_paisa, saving_paisa: data.saving_paisa, payable_paisa: data.payable_paisa },
+    };
   }
 
   async function refresh(code = '') {
@@ -58,21 +82,7 @@ export function registrationPricing(origin, emailInput, setPaymentVisible) {
           : 'Could not load the fee. Try again shortly.';
         return;
       }
-      if (data.code_status === 'unavailable') {
-        codeInput.value = '';
-        status.textContent = 'That discount code cannot be applied. The bill shows the best available price.';
-      } else if (data.code_status === 'no_extra_saving') {
-        status.textContent = 'This code does not reduce the total further.';
-      } else {
-        status.textContent = '';
-      }
-      fee.textContent = money.format(data.fee_paisa / 100);
-      savingLabel.textContent = data.discount_source === 'fcit' ? 'FCIT discount'
-        : data.discount_source === 'code' ? 'Code discount' : 'Discount';
-      saving.textContent = money.format(data.saving_paisa / 100);
-      payable.textContent = money.format(data.payable_paisa / 100);
-      total.hidden = false;
-      setPaymentVisible(true);
+      render(data, code);
     } catch {
       if (pending === request) status.textContent = 'Could not load the fee. Try again shortly.';
     } finally {
@@ -100,6 +110,14 @@ export function registrationPricing(origin, emailInput, setPaymentVisible) {
   });
 
   return {
+    read() {
+      if (!currentQuote) throw new Error('Review the current fee before submitting.');
+      return currentQuote;
+    },
+    update(quote, code) {
+      invalidate();
+      render(quote, code);
+    },
     clear() {
       invalidate();
       captain = undefined;
