@@ -1,0 +1,42 @@
+name: pucon-dev
+
+services:
+  api:
+    image: ${PUCON_API_IMAGE:-pucon-api:v2}
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: pucon
+      PGUSER: pucon
+      PGPASSWORD: local-pucon-only
+      PUCON_RECEIPT_DIR: /var/lib/pucon/receipts
+    ports:
+      - "127.0.0.1:${PUCON_API_PORT:-8000}:8000"
+    volumes:
+      - receipts:/var/lib/pucon/receipts
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: pucon
+      POSTGRES_USER: pucon
+      POSTGRES_PASSWORD: local-pucon-only
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres:
+  receipts:
