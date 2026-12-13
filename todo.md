@@ -82,7 +82,7 @@ The remaining checks require a working Docker daemon. Their implementation is on
 
 Requires V2-A for integration.
 
-- [ ] Add the module settings migration and update schema.md.
+- [x] Add the module settings migration and update schema.md.
 - [ ] Seed the 17 existing module slugs as closed.
 - [ ] Set and validate team size and semester rules, including Quiz and Junior CP.
 - [ ] Evaluate availability from opening status, deadline and capacity.

@@ -11,7 +11,8 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     && mkdir -p /var/lib/pucon/receipts \
     && chown 10001:10001 /var/lib/pucon/receipts \
     && chmod 0700 /var/lib/pucon/receipts
-COPY main.py .
+COPY main.py migrate.py ./
+COPY migrations/ migrations/
 USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

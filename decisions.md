@@ -23,6 +23,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-010 | **Approved.** Keep the registration backend and payment confirmation in V2. Move email delivery, retries, the local test inbox and SMTP verification to V3-D. |
 | D-011 | **Approved.** Use Python 3.13 and PostgreSQL 17 across Docker environments. If Docker access is blocked, pause module review until the runtime checks can run in the agent session. |
 | D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
+| D-013 | **Approved.** V2-B uses versioned SQL and a read-only module API. Opening requires an explicit team-size range. Deadline and entry cap are optional. |
 
 ## Workstream split
 

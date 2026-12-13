@@ -2,3 +2,6 @@
 !Dockerfile
 !main.py
 !requirements.txt
+!migrate.py
+!migrations/
+!migrations/*.sql
