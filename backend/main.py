@@ -5,10 +5,14 @@ from datetime import UTC, datetime
 
 import asyncpg
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from module_rules import Availability, availability
+from participant_cards import router as participant_router
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +30,21 @@ allowed_hosts = [host.strip() for host in hosts.split(",") if host.strip()]
 if not allowed_hosts or any("*" in host for host in allowed_hosts):
     raise ValueError("PUCON_ALLOWED_HOSTS must contain explicit hostnames")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+origins = [origin.strip() for origin in os.getenv("PUCON_FRONTEND_ORIGINS", "").split(",") if origin.strip()]
+if "*" in origins:
+    raise ValueError("PUCON_FRONTEND_ORIGINS must contain explicit origins")
+if origins:
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type"])
+app.include_router(participant_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, _error: RequestValidationError):
+    # The default body includes the rejected identifier.
+    return JSONResponse({"detail": "Check the submitted fields."}, status_code=422,
+                        headers={"Cache-Control": "no-store"})
+
 
 
 @app.get("/health")

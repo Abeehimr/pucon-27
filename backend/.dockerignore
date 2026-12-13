@@ -6,3 +6,4 @@
 !migrate.py
 !migrations/
 !migrations/*.sql
+!participant_cards.py
