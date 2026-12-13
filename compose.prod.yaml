@@ -1,0 +1,14 @@
+name: pucon-production
+
+services:
+  api:
+    image: ${PUCON_API_IMAGE:?Set PUCON_API_IMAGE to a release tag}
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
+      PUCON_ALLOWED_HOSTS: "127.0.0.1,${PUCON_API_HOST:?Set PUCON_API_HOST to the HTTPS API hostname}"
+
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
