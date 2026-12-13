@@ -22,6 +22,12 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 - Restrict API origins to the configured frontend origins. Verify Google identity server-side, check a deployment-configured allowlist of verified email addresses, and authorize every admin request. Keep credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
 - Verify the Worker, database, storage and SMTP path on free tiers before implementing the full workflow. Measure Worker CPU and verify storage and email capacity for the expected volume. Use no metered overage services.
 
+## V2 implementation records
+
+- Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
+- Record product, design, technical, schema and operational decisions in [decisions.md](decisions.md) for user approval before adoption.
+- Update [schema.md](schema.md) in the same commit as each approved database migration. Migrations define the database and the schema document explains what they implement.
+
 ## V2 data and consistency
 
 - Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes, email deliveries and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.

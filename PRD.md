@@ -52,6 +52,8 @@ All 21 pages work via direct URL and refresh. Home lists every module once with 
 - Admins review reused transfer references, confirm payments, correct participant cards and payments, edit rosters and captains, cancel entries, reverse confirmations and resend email. Keep the submitted bill after corrections and flag any eligibility changes for review. Record reasons for cancellation and reversal, with organizer follow-up handled offline.
 - Payment confirmation emails each participant individually. Failed deliveries retry automatically and are visible to admins for manual retry.
 
+See the [V2 workstreams](todo.md#v2-registration) for scope and dependencies. Product decisions require organizer approval in the [decision log](decisions.md).
+
 ## V2 acceptance
 
 Verify the three steps on mobile and desktop, masked card reuse, module rules, duplicate handling, pricing and capacity under concurrent submission. Verify private dashboard and receipt access, payment confirmation and retry behavior, and preservation of the existing public routes and motion controls. Keep registration closed until launch settings are confirmed.
