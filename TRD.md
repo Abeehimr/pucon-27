@@ -103,7 +103,7 @@ For production, start PostgreSQL before the public API. Use the migration owner 
 
 Deploy PostgreSQL with the loopback-only `compose.admin-tunnel.yaml` overlay when you need SSH forwarding. From your computer, open the tunnel with `ssh -N -L 127.0.0.1:55432:127.0.0.1:55432 <ssh-user>@<server>`, then use the same uv launch command. Never publish the PostgreSQL port on a public interface. The admin app runs on your machine and is excluded from both deployment builds. Its future receipt access uses SSH and is added in V2-J.
 
-Run `./scripts/check-local-admin.sh` to exercise registration and retry as the restricted public role, verify denied writes and confirm the admin audit permissions in a disposable database. The public role can still access card details through the approved digest lookup and append data through the registration operations. Separating roles limits what it can change.
+Run `uv run --no-project --with-requirements admin/requirements.txt python -m unittest discover -s admin -v` for the local session tests. Run `./scripts/check-local-admin.sh` to exercise registration and retry as the restricted public role, verify denied writes and confirm the admin audit permissions in a disposable database. The public role can still access card details through the approved digest lookup and append data through the registration operations. Separating roles limits what it can change.
 
 ## V2 implementation records
 
