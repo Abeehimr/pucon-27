@@ -50,22 +50,6 @@
 
 The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress.
 
-| ID | Workstream | Integration prerequisites | Completion check |
-|---|---|---|---|
-| V2-A | Hosting and API foundation | None | Verify FastAPI on Workers, Hyperdrive with asyncpg, private Supabase Storage and SMTP on port 465 within free-tier limits. |
-| V2-B | Module rules and availability | A | Seed the 17 module slugs as closed. Validate team size, semester eligibility, deadlines and caps. |
-| V2-C | Participant cards | A | Test normalized ID lookup, masked read-only reuse and validation of new cards. |
-| V2-D | Pricing and discounts | A, B, C | Test the fixed fee, captain’s FCIT eligibility, discount codes and positive server-calculated totals. |
-| V2-E | Private receipt storage | A | Test upload type and size validation, private access and cleanup after failure. |
-| V2-F | Registration submission | B, C, D, E | Verify atomic creation of pending entries, duplicate roster handling, retries and concurrent capacity enforcement. |
-| V2-G | Public registration frontend | B, C, D, E, F | Test the three-step mobile and desktop flow, module links, closed state and submission summary. Develop against fixtures. |
-| V2-H | Admin sign-in and audit | A | Verify Google allowlist enforcement and audit recording. Develop independently of the public form. |
-| V2-I | Admin module and discount settings | B, D, H | Verify authorized staff can manage rules, availability, pricing and codes. |
-| V2-J | Admin registration and payment management | E, F, H | Verify private receipt review, duplicate transfer review, corrections, confirmation, reversal and cancellation. |
-| V2-K | Email notifications | A, F, J | Test captain submission email and per-participant confirmation, with delivery deduplication, retry and manual resend. The delivery worker can be tested with fixture events. |
-| V2-L | Analytics, filters and exports | F, H | Verify counts, capacity, financial metrics, filters and the separately audited full-CNIC export against seeded data. |
-| V2-M | Integration and launch | A–L | Verify end-to-end flows and existing public pages, configure production inputs and keep registration closed until approved for launch. |
-
 ### Workflow for each V2 module
 
 1. Review the module scope and prerequisites with the user. Record new decisions in [decisions.md](decisions.md) and get explicit approval before adopting them.
@@ -81,19 +65,44 @@ The current integration branch is named `master` in this checkout. Confirm the t
 - [x] Document the agreed product scope and technical baseline.
 - [x] Create [decisions.md](decisions.md) and the [schema.md](schema.md) scaffold.
 - [ ] Review and approve the workstream split and upcoming decisions.
-- [ ] V2-A hosting and API foundation.
-- [ ] V2-B module rules and availability.
-- [ ] V2-C participant cards.
-- [ ] V2-D pricing and discounts.
-- [ ] V2-E private receipt storage.
-- [ ] V2-F registration submission.
-- [ ] V2-G public registration frontend.
-- [ ] V2-H admin sign-in and audit.
-- [ ] V2-I admin module and discount settings.
-- [ ] V2-J admin registration and payment management.
-- [ ] V2-K email notifications.
-- [ ] V2-L analytics, filters and exports.
-- [ ] V2-M integration and launch. Confirm organizer emails, SMTP, payment instructions, support contact, FCIT domains and module settings.
+- [ ] **V2-A · Hosting and API foundation**
+  - Verify FastAPI on Workers, Hyperdrive with asyncpg, private Supabase Storage and SMTP on port 465 within free-tier limits.
+- [ ] **V2-B · Module rules and availability**
+  - Requires A.
+  - Seed the 17 module slugs as closed. Validate team size, semester eligibility, deadlines and caps.
+- [ ] **V2-C · Participant cards**
+  - Requires A.
+  - Test normalized ID lookup, masked read-only reuse and validation of new cards.
+- [ ] **V2-D · Pricing and discounts**
+  - Requires A, B, C.
+  - Test the fixed fee, captain’s FCIT eligibility, discount codes and positive server-calculated totals.
+- [ ] **V2-E · Private receipt storage**
+  - Requires A.
+  - Test upload type and size validation, private access and cleanup after failure.
+- [ ] **V2-F · Registration submission**
+  - Requires B, C, D, E.
+  - Verify atomic creation of pending entries, duplicate roster handling, retries and concurrent capacity enforcement.
+- [ ] **V2-G · Public registration frontend**
+  - Requires B, C, D, E, F.
+  - Test the three-step mobile and desktop flow, module links, closed state and submission summary. Develop against fixtures.
+- [ ] **V2-H · Admin sign-in and audit**
+  - Requires A.
+  - Verify Google allowlist enforcement and audit recording. Develop independently of the public form.
+- [ ] **V2-I · Admin module and discount settings**
+  - Requires B, D, H.
+  - Verify authorized staff can manage rules, availability, pricing and codes.
+- [ ] **V2-J · Admin registration and payment management**
+  - Requires E, F, H.
+  - Verify private receipt review, duplicate transfer review, corrections, confirmation, reversal and cancellation.
+- [ ] **V2-K · Email notifications**
+  - Requires A, F, J.
+  - Test captain submission email and per-participant confirmation, with delivery deduplication, retry and manual resend. The delivery worker can be tested with fixture events.
+- [ ] **V2-L · Analytics, filters and exports**
+  - Requires F, H.
+  - Verify counts, capacity, financial metrics, filters and the separately audited full-CNIC export against seeded data.
+- [ ] **V2-M · Integration and launch**
+  - Requires A–L.
+  - Verify end-to-end flows and existing public pages, configure production inputs and keep registration closed until approved for launch.
 
 ## V3 backlog
 
