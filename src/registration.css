@@ -6,7 +6,7 @@
 .registration-page input:focus-visible, .registration-page select:focus-visible { outline: 2px solid var(--color-accent-lime); }
 .registration-page form { margin-top: 22px; }
 .registration-page #participant-help { margin-bottom: 14px; }
-.registration-page #participant-card, .registration-page #registration-quote {
+.registration-page #participant-card, .registration-page #registration-quote, .registration-page #registration-payment {
   max-width: 760px; padding: 20px; border: 1px solid var(--line); background: var(--color-surface-terminal);
 }
 .registration-page #participant-card h2 { margin-top: 0; }
@@ -19,7 +19,12 @@
   .registration-grid:not([hidden]), .registration-page dl:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
 
-.registration-page #registration-quote { margin-top: 18px; }
-.registration-page #registration-quote h2 { margin-top: 0; }
+.registration-page #registration-quote, .registration-page #registration-payment { margin-top: 18px; }
+.registration-page #registration-quote h2, .registration-page #registration-payment h2 { margin-top: 0; }
 .registration-page #quote-total dt:last-of-type,
 .registration-page #quote-total dd:last-of-type { color: var(--color-accent-lime); font-weight: 700; }
+
+.registration-page #transfer-receipt { margin-bottom: 6px; }
+.registration-page #receipt-preview { margin: 16px 0 0; }
+.registration-page #receipt-image { display: block; max-width: 100%; max-height: 360px; object-fit: contain; }
+.registration-page #receipt-remove { margin-top: 12px; }

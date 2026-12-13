@@ -91,7 +91,7 @@ await Promise.all([
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
   cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js')),
   writeFile(join(dist, '_headers'), (await readFile(join(root, 'src/_headers'), 'utf8'))
-    .replace("script-src 'self';", `script-src 'self';${apiOrigin ? ` connect-src 'self' ${apiOrigin};` : ''}`))
+    .replace("script-src 'self';", `script-src 'self';${apiOrigin ? ` connect-src 'self' ${apiOrigin}; img-src 'self' blob:;` : ''}`))
 ]);
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
@@ -147,7 +147,7 @@ if (apiOrigin) {
   await emit('registration', page('Registration', markup
     .replace('__REGISTRATION_API__', apiOrigin)
     .replace('<select id="registration-module"></select>', `<select id="registration-module">${options}</select>`), '/registration/'));
-  await Promise.all(['registration.js', 'registration-pricing.js', 'registration.css'].map(asset =>
+  await Promise.all(['registration.js', 'registration-pricing.js', 'registration-payment.js', 'registration.css'].map(asset =>
     cp(join(root, 'src', asset), join(dist, asset))
   ));
 } else {

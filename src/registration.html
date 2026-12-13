@@ -42,6 +42,28 @@
         <dt>Total payable</dt><dd id="quote-payable"></dd>
       </dl>
     </section>
+    <section id="registration-payment" aria-labelledby="payment-heading" hidden>
+      <h2 id="payment-heading">Payment evidence</h2>
+      <div class="registration-grid">
+        <label for="transfer-reference">Transaction reference
+          <input id="transfer-reference" maxlength="128" autocomplete="off" required>
+        </label>
+        <label for="transfer-sender">Sender name
+          <input id="transfer-sender" maxlength="120" autocomplete="off" required>
+        </label>
+        <label for="transfer-amount">Amount paid (PKR)
+          <input id="transfer-amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+        </label>
+      </div>
+      <label for="transfer-receipt">Transfer receipt</label>
+      <input id="transfer-receipt" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="receipt-help">
+      <p id="receipt-help">Choose a readable JPG, PNG, or WebP under 1 MB. Larger images are resized on this device.</p>
+      <p id="receipt-status" role="status"></p>
+      <figure id="receipt-preview" hidden>
+        <img id="receipt-image" alt="Preview of the selected transfer receipt">
+        <figcaption><button id="receipt-remove" class="button secondary" type="button">Remove receipt</button></figcaption>
+      </figure>
+    </section>
   </div>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>

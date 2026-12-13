@@ -1,3 +1,4 @@
+import { registrationPayment } from './registration-payment.js';
 import { registrationPricing } from './registration-pricing.js';
 
 const page = document.querySelector('[data-registration-api]');
@@ -13,7 +14,8 @@ const card = document.querySelector('#participant-card');
 const saved = document.querySelector('#participant-saved');
 const draft = document.querySelector('#participant-new');
 const semester = draft.querySelector('[data-card-field="semester"]');
-const pricing = registrationPricing(origin, draft.querySelector('[data-card-field="email"]'));
+const payment = registrationPayment(origin);
+const pricing = registrationPricing(origin, draft.querySelector('[data-card-field="email"]'), payment.setVisible);
 const labels = {
   full_name: 'Full name', email: 'Email', phone: 'Phone', semester: 'Semester',
   institution: 'Institution', degree: 'Degree',
@@ -34,6 +36,7 @@ function clearCard() {
   card.hidden = true;
   status.textContent = '';
   pricing.clear();
+  payment.clear();
 }
 
 function useSavedDetails(details) {

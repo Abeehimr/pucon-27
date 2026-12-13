@@ -1,6 +1,6 @@
 const money = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' });
 
-export function registrationPricing(origin, emailInput) {
+export function registrationPricing(origin, emailInput, setPaymentVisible) {
   const section = document.querySelector('#registration-quote');
   const form = document.querySelector('#quote-form');
   const codeInput = document.querySelector('#discount-code');
@@ -19,6 +19,7 @@ export function registrationPricing(origin, emailInput) {
     pending?.abort();
     pending = undefined;
     total.hidden = true;
+    setPaymentVisible(false);
     status.textContent = '';
   }
 
@@ -71,6 +72,7 @@ export function registrationPricing(origin, emailInput) {
       saving.textContent = money.format(data.saving_paisa / 100);
       payable.textContent = money.format(data.payable_paisa / 100);
       total.hidden = false;
+      setPaymentVisible(true);
     } catch {
       if (pending === request) status.textContent = 'Could not load the fee. Try again shortly.';
     } finally {

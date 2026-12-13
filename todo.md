@@ -119,6 +119,7 @@ Requires V2-A for integration.
 
 - [x] Add the private-volume storage helper for final submission.
 - [x] Validate receipt image format and size without storing uploads.
+- [x] Add transfer fields, resize, validation and receipt preview to the real registration page.
 - [x] Add the cleanup helper for V2-F to call when submission fails.
 - [ ] Test valid uploads, invalid uploads, private access and cleanup.
 
