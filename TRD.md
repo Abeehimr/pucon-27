@@ -49,7 +49,7 @@ On a running development stack, apply migrations with `docker compose exec api p
 ## V2 data and consistency
 
 - Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.
-- Normalize ID numbers, encrypt stored CNICs and B-form numbers, and index a keyed digest for matching. Public lookup returns masked data only and is rate-limited. Admin corrections update the shared card. Keep identifying records and receipts until organizers explicitly delete them. Keep personal and payment data out of routine logs.
+- Normalize ID numbers, encrypt stored CNICs and B-form numbers, and index a keyed digest for matching. Rate-limit public card lookup and allow it only for an open module. It returns full card fields other than the stored ID. Admin corrections update the shared card. Keep identifying records and receipts until organizers explicitly delete them. Keep personal and payment data out of routine logs.
 - Validate module rules, roster identity, deadline, capacity, fee and discount on the server. Serialize submissions for the same module when checking capacity, and enforce uniqueness of active rosters regardless of order. Make submission retries idempotent. Revalidate roster edits and preserve the original bill.
 - Validate receipt type and size on the server. Serve receipts only through authorized admin access. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
 - Persist admin payment confirmation and audit sensitive exports and registration changes, including the reason for cancellations and reversals.
@@ -57,7 +57,7 @@ On a running development stack, apply migrations with `docker compose exec api p
 ## V3 workstream boundaries
 
 - **V3-A Payment gateway** reuses the V2 bill and payment confirmation workflow. Verify provider callbacks server-side, match the payment to the billed entry and handle repeated callbacks safely. Keep manual transfer available independently.
-- **V3-B Participant status** reads V2 entries and their existing status. Verify the participant’s access separately from the masked registration lookup. Return only that participant’s entry summaries, with no teammate contact details or receipts. Works with manual or gateway payments.
+- **V3-B Participant status** reads V2 entries and their existing status. Verify the participant’s access separately from the registration lookup. Return only that participant’s entry summaries, with no teammate contact details or receipts. Works with manual or gateway payments.
 - **V3-C Admin roles** extends V2 Google sign-in with API-enforced permissions and module scope. Apply the same checks to lists, analytics, exports, receipts and edits. Existing admins retain full access during rollout.
 
 - **V3-D Email notifications** adds delivery records when registrations are submitted or payments are confirmed. Deduplicate delivery jobs and support bounded automatic retries and audited manual resend. Use a local test inbox for development and verify production delivery through organization SMTP over TLS on port 465.

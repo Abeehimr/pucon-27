@@ -12,7 +12,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 
 | ID | Decision |
 |---|---|
-| D-002 | **Approved.** Account-free registration. The captain is the first participant and submits one module at a time. CNIC lookup shows masked read-only data. New cards require no email verification. |
+| D-002 | **Approved.** Account-free registration. The captain is the first participant and submits one module at a time. The original masking decision is superseded by D-014. New cards require no email verification. |
 | D-003 | **Approved.** Fixed entry fees, FCIT eligibility from the captain’s email domain, and the larger of the FCIT or code discounts. Captains submit transfer information plus a receipt before registration. |
 | D-004 | **Approved.** Admin-configured module rules and caps, with no saved drafts or slot holds. Quiz has exactly three participants and Junior CP requires semesters 1–4. |
 | D-005 | **Approved.** One admin role with Google sign-in, roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
@@ -24,6 +24,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-011 | **Approved.** Use Python 3.13 and PostgreSQL 17 across Docker environments. If Docker access is blocked, pause module review until the runtime checks can run in the agent session. |
 | D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
 | D-013 | **Approved.** V2-B uses versioned SQL and a read-only module API. Opening requires an explicit team-size range. Deadline and entry cap are optional. |
+| D-014 | **Approved.** Put participant cards on the real registration page. During open registration, a CNIC or B-form number alone can retrieve full read-only card details. This supersedes masking in D-002. Storage protection and rate limits still apply. |
 
 ## Workstream split
 

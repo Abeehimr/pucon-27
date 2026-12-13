@@ -23,6 +23,7 @@ For each approved change, record the migration file, decision ID and changes to 
 |---|---|---|
 | `001_module_settings.sql` | D-013 | Creates `module_settings`. The runner creates `schema_migrations` to track applied versions. |
 | `002_seed_module_settings.sql` | D-013 | Seeds all 17 modules as closed and sets the confirmed Quiz and Junior CP rules. |
+| `003_participant_cards.sql` | D-014 | Adds `participant_cards`, `participant_lookup_limits` and the PostgreSQL `pgcrypto` extension. |
 
 ## V2-B tables
 
@@ -36,3 +37,9 @@ For each approved change, record the migration file, decision ID and changes to 
 - `entry_cap` is a positive integer when present. An unset value means no cap.
 
 Both tables have primary-key indexes. Neither stores participant data or requires foreign keys in V2-B.
+
+## V2-C tables
+
+`participant_cards` has a generated bigint `id` primary key for internal joins. It stores a required unique 32-byte HMAC digest in `id_digest` and the encrypted normalized ID in required `encrypted_id`. The raw ID is never stored in a plaintext column. Required text fields are `full_name`, `email`, and `phone`, with the phone stored in +923 format. Nullable fields are integer `semester` (1–12), `institution`, and `degree`. Students require both academic text fields. Required `created_at` uses `timestamptz` and defaults to the database transaction timestamp.
+
+`participant_lookup_limits` stores a keyed digest of the request's client address as its primary key, integer `attempts` (1–12), and indexed `expires_at` as `timestamptz`. All fields are required. The lookup expires old rows and does not store raw addresses. Neither table adds foreign keys in V2-C.

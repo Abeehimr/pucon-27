@@ -92,12 +92,14 @@ Requires V2-A for integration.
 
 ### V2-C · Participant cards
 
-Requires V2-A for integration.
+Requires V2-A and V2-B for integration.
 
-- [ ] Add the participant card migration and update schema.md.
+- [x] Add the participant card migration and update schema.md.
 - [ ] Validate card fields and normalize CNIC and B-form numbers.
-- [ ] Store IDs securely and implement masked read-only lookup with rate limiting.
-- [ ] Test new-card validation, matching existing cards and masking.
+- [ ] Store IDs securely and implement full read-only lookup for an open module with rate limiting.
+- [ ] Test new-card validation, matching formatted IDs and returning read-only card fields.
+- [ ] Add module selection and the participant card step to the real registration page.
+- [ ] Verify the real registration page with synthetic cards in the isolated local stack.
 
 ### V2-D · Pricing and discounts
 
@@ -132,7 +134,7 @@ Requires V2-B through V2-E for integration.
 Requires V2-B through V2-F for integration. Develop against approved fixtures while those modules are in progress.
 
 - [ ] Build module selection, module-page links and the closed state.
-- [ ] Build participant entry and masked read-only card reuse.
+- [ ] Extend the V2-C participant card step for complete rosters and carry it into payment review.
 - [ ] Show the bill and collect transfer details and a readable receipt preview.
 - [ ] Connect submission and show the registration ID, pending status and support details.
 - [ ] Test the three-step flow on mobile and desktop, including validation errors.
