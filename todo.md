@@ -87,7 +87,8 @@ Requires V2-A for integration.
 - [x] Set and validate team size and semester rules, including Quiz and Junior CP.
 - [x] Evaluate availability from opening status, deadline and capacity.
 - [x] Add the read-only module settings API.
-- [ ] Test eligible and ineligible entries and open, closed, expired and full modules.
+- [x] Test eligible and ineligible entries and open, closed, expired and full modules using rule fixtures.
+- [ ] Run the PostgreSQL migration and API check with `./scripts/check-module-settings.sh`.
 
 ### V2-C · Participant cards
 

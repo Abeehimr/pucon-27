@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
 
+const moduleSeed = await readFile(new URL('../backend/migrations/002_seed_module_settings.sql', import.meta.url), 'utf8');
+const seedSlugs = [...moduleSeed.matchAll(/^\s*\('([a-z0-9-]+)',/gm)].map(match => match[1]);
+assert.deepEqual(seedSlugs.sort(), modules.map(module => module.slug).sort(), 'Database seed must match website modules');
+
 const dist = new URL('../dist/', import.meta.url).pathname;
 const routes = ['/', '/highlights/', '/timeline/', '/registration/', ...modules.map(module => '/modules/' + module.slug + '/')];
 assert.equal(routes.length, 21);

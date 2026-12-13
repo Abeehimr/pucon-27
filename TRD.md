@@ -34,6 +34,12 @@ For a release, store `PUCON_API_IMAGE` (a release tag), `PUCON_DB_PASSWORD` and 
 
 The backend uses uv for dependency resolution and installation. From the website directory, update the Linux Python 3.13 pins with `uv pip compile --python-version 3.13 --python-platform linux backend/requirements.in -o backend/requirements.txt`. To upgrade selected packages, pass `--upgrade-package <name>`. Then rebuild the image and rerun the smoke check. Docker installs the pins with `uv pip sync` into `/opt/venv`. Uvicorn runs from that environment. Back up both production volumes before upgrades. PostgreSQL major upgrades and rotation of the password on an initialized database require explicit database operations.
 
+## Verify V2-B module settings
+
+Run `python3 -m unittest discover -s backend -v` for the roster and availability rules. Run `./scripts/check-module-settings.sh` to build the API image, apply both migrations twice against disposable PostgreSQL, and verify the seeded API and its open and expired states. Expect `Module settings Docker checks passed`. The script removes only its own test project and volumes.
+
+On a running development stack, apply migrations with `docker compose exec api python -m migrate`, then run `curl --fail http://127.0.0.1:8000/api/modules`. On a fresh database the list contains 17 closed modules. Run migrations explicitly against the target database before deploying code that reads the new tables. The availability helper tests capacity using fixture counts. Live capacity measurement is part of V2-F.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.

@@ -1,0 +1,60 @@
+import unittest
+from datetime import UTC, datetime, timedelta
+
+from module_rules import availability, roster_is_eligible
+
+
+class RosterTests(unittest.TestCase):
+    def test_quiz_requires_three(self):
+        for count in (2, 3, 4):
+            with self.subTest(count=count):
+                self.assertEqual(
+                    roster_is_eligible(
+                        [None] * count, min_team_size=3, max_team_size=3,
+                        min_semester=None, max_semester=None,
+                    ),
+                    count == 3,
+                )
+
+    def test_junior_cp_requires_each_participant_in_range(self):
+        for semesters, eligible in (([1, 4], True), ([1, 5], False), ([4, None], False)):
+            with self.subTest(semesters=semesters):
+                self.assertEqual(
+                    roster_is_eligible(
+                        semesters, min_team_size=1, max_team_size=2,
+                        min_semester=1, max_semester=4,
+                    ),
+                    eligible,
+                )
+
+    def test_unconfigured_team_sizes_are_ineligible(self):
+        self.assertFalse(roster_is_eligible(
+            [2], min_team_size=None, max_team_size=None, min_semester=None, max_semester=None,
+        ))
+
+
+class AvailabilityTests(unittest.TestCase):
+    def test_status_boundaries(self):
+        now = datetime(2027, 1, 1, tzinfo=UTC)
+        defaults = dict(
+            is_open=True, min_team_size=1, max_team_size=2, deadline_at=None,
+            entry_cap=None, active_entries=0, now=now,
+        )
+        cases = (
+            ("open", {}),
+            ("closed", {"is_open": False}),
+            ("closed", {"max_team_size": None}),
+            ("open", {"deadline_at": now + timedelta(seconds=1)}),
+            ("expired", {"deadline_at": now}),
+            ("expired", {"deadline_at": now - timedelta(seconds=1), "entry_cap": 1, "active_entries": 1}),
+            ("open", {"entry_cap": 2, "active_entries": 1}),
+            ("full", {"entry_cap": 2, "active_entries": 2}),
+            ("full", {"entry_cap": 2, "active_entries": 3}),
+        )
+        for expected, overrides in cases:
+            with self.subTest(overrides=overrides):
+                self.assertEqual(availability(**(defaults | overrides)), expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
