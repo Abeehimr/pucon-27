@@ -48,7 +48,7 @@
 
 ## V2 registration
 
-The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress. Use a separate commit for each completed workstream where practical.
+The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress.
 
 | ID | Workstream | Integration prerequisites | Completion check |
 |---|---|---|---|
@@ -65,6 +65,18 @@ The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-spl
 | V2-K | Email notifications | A, F, J | Test captain submission email and per-participant confirmation, with delivery deduplication, retry and manual resend. The delivery worker can be tested with fixture events. |
 | V2-L | Analytics, filters and exports | F, H | Verify counts, capacity, financial metrics, filters and the separately audited full-CNIC export against seeded data. |
 | V2-M | Integration and launch | A–L | Verify end-to-end flows and existing public pages, configure production inputs and keep registration closed until approved for launch. |
+
+### Workflow for each V2 module
+
+1. Review the module scope and prerequisites with the user. Record new decisions in [decisions.md](decisions.md) and get explicit approval before adopting them.
+2. Create a dedicated branch from the integration branch for the module, such as `v2/a-hosting-foundation`. Use approved contracts and fixtures if the module can be built before its integration prerequisites land.
+3. Commit each completed checklist point as it is finished. Include any related schema documentation with its migration.
+4. Run the module checks and provide the branch name, commit IDs, setup and test steps, and any required test credentials or configuration through appropriate private channels. Provide a preview when the module needs one and report what was verified.
+5. Wait for the user's explicit approval of that module before merging its branch into the integration branch. Record any feedback and commit fixes on the same module branch for review.
+
+The current integration branch is named `master` in this checkout. Confirm the target before any merge if it changes.
+
+### Implementation checklist
 
 - [x] Document the agreed product scope and technical baseline.
 - [x] Create [decisions.md](decisions.md) and the [schema.md](schema.md) scaffold.

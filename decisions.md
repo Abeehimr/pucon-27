@@ -18,6 +18,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-005 | **Approved.** One admin role with Google sign-in, roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
 | D-006 | **Approved.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. Runtime compatibility still needs testing. |
 | D-007 | **Approved.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
+| D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
 
 ## Open decisions
 
