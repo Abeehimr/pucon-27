@@ -138,6 +138,8 @@ Requires V2-B through V2-E for integration.
 
 ### V2-G · Public registration frontend
 
+V2-F is approved for merge. The current registration design still needs a separate redesign and user review when requested.
+
 Requires V2-B through V2-F for integration. Develop against approved fixtures while those modules are in progress.
 
 - [ ] Build module selection, module-page links and the closed state.
