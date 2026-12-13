@@ -48,7 +48,7 @@
 
 ## V2 registration
 
-The workstream split is proposed in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress.
+The workstream split was approved in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress.
 
 ### Workflow for each V2 module
 
@@ -64,15 +64,17 @@ The current integration branch is named `master` in this checkout. Confirm the t
 
 - [x] Document the agreed product scope and technical baseline.
 - [x] Create [decisions.md](decisions.md) and the [schema.md](schema.md) scaffold.
-- [ ] Get approval for the workstream split in D-001.
+- [x] Get approval for the workstream split in D-001.
+- [x] Record Docker hosting and the move of email notifications to V3-D.
 
-### V2-A · Hosting and API foundation
+### V2-A · Docker and API foundation
 
-- [ ] Scaffold FastAPI and verify a health request on Cloudflare Workers Free.
-- [ ] Verify asyncpg can connect to Supabase Free through Hyperdrive.
-- [ ] Verify file upload and retrieval through private Supabase Storage.
-- [ ] Verify delivery through the organization’s SMTP server over TLS on port 465.
-- [ ] Record measured resource use, free-tier constraints and how to run the checks.
+- [ ] Scaffold FastAPI, add its Dockerfile and verify the health endpoint in Docker.
+- [ ] Add development Compose with local PostgreSQL and verify API connectivity.
+- [ ] Add isolated test Compose configuration with its own database and receipt volumes.
+- [ ] Add production Compose configuration using the same API image, persistent volumes and runtime secrets.
+- [ ] Verify private receipt volume access and cleanup, persistence across restarts and isolation when resetting test data.
+- [ ] Document build, start, test and image update commands.
 
 ### V2-B · Module rules and availability
 
@@ -106,7 +108,7 @@ Requires V2-A, V2-B and V2-C for integration.
 
 Requires V2-A for integration.
 
-- [ ] Configure the private receipt bucket.
+- [ ] Connect the upload flow to the private receipt volume.
 - [ ] Validate image format and size on upload.
 - [ ] Add the cleanup path for receipts whose submissions fail.
 - [ ] Test valid uploads, invalid uploads, private access and cleanup.
@@ -158,16 +160,6 @@ Requires V2-E, V2-F and V2-H for integration.
 - [ ] Implement payment confirmation, reversal and cancellation with audit history.
 - [ ] Test admin access, repeat confirmation and the effects of reversals and cancellations.
 
-### V2-K · Email notifications
-
-Requires V2-A, V2-F and V2-J for integration. Test delivery independently with fixture events.
-
-- [ ] Add the delivery queue migration and update schema.md.
-- [ ] Queue the captain’s submission email and each participant’s confirmation email alongside the corresponding state change.
-- [ ] Send through SMTP and record delivery outcomes.
-- [ ] Add bounded automatic retries and manual resend in admin.
-- [ ] Test failed delivery and duplicate confirmation without creating duplicate delivery records.
-
 ### V2-L · Analytics, filters and exports
 
 Requires V2-F and V2-H for integration.
@@ -179,13 +171,13 @@ Requires V2-F and V2-H for integration.
 
 ### V2-M · Integration and launch
 
-Requires V2-A through V2-L.
+Requires V2-A through V2-J and V2-L. V2-K moved to V3-D.
 
-- [ ] Test registration through admin confirmation and email delivery.
+- [ ] Test registration through admin confirmation and verify the payment status is saved.
 - [ ] Recheck existing public routes, mobile layout and accessibility.
 - [ ] Configure approved module rules, fees, caps, deadlines, FCIT domains and payment instructions.
-- [ ] Configure approved organizer accounts, support contact and SMTP credentials.
-- [ ] Deploy to production with registration closed and run smoke tests.
+- [ ] Configure approved organizer accounts, support contact and production runtime credentials.
+- [ ] Deploy the Compose stack and connect the Pages frontend to the production HTTPS API. Run smoke tests with registration closed.
 - [ ] Get launch approval and verify registration opens for the intended modules.
 
 ## V3 backlog
@@ -209,3 +201,14 @@ Each workstream can ship independently once its V2 dependencies are ready.
 - [ ] Confirm the staff permission matrix and module lead scope.
 - [ ] Enforce role and module permissions in the API and reflect them in the dashboard.
 - [ ] Test cross-module access denial and verify existing admin access.
+
+### V3-D · Email notifications
+
+Requires V2-F and V2-J.
+
+- [ ] Add the delivery queue migration and update schema.md.
+- [ ] Queue the captain’s submission email and each participant’s confirmation email alongside the corresponding state change.
+- [ ] Add a local test inbox to Compose and verify delivery using synthetic recipients.
+- [ ] Record delivery results and implement bounded automatic retries and manual resend.
+- [ ] Verify repeated confirmation does not create duplicate delivery jobs.
+- [ ] Configure organization SMTP over TLS on port 465 and verify production delivery.

@@ -10,7 +10,10 @@ V2 will track its PostgreSQL schema here. No database migrations have been creat
 | Receipt references and payment evidence | V2-E, V2-F | Private receipt references and manual transfer details linked to an entry. |
 | Registrations and members | V2-F | Entry status, captain, roster and submitted bill. |
 | Admin audit history | V2-H | Administrative changes and sensitive exports. |
-| Email deliveries | V2-K | Notification status, deduplication and retries. |
+
+## V3 additions
+
+V3-D adds email delivery records for notification status, deduplication and retries.
 
 ## Migration record
 

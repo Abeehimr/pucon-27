@@ -16,18 +16,20 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-003 | **Approved.** Fixed entry fees, FCIT eligibility from the captain’s email domain, and the larger of the FCIT or code discounts. Captains submit transfer information plus a receipt before registration. |
 | D-004 | **Approved.** Admin-configured module rules and caps, with no saved drafts or slot holds. Quiz has exactly three participants and Junior CP requires semesters 1–4. |
 | D-005 | **Approved.** One admin role with Google sign-in, roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
-| D-006 | **Approved.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. Runtime compatibility still needs testing. |
-| D-007 | **Approved.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
+| D-006 | **Superseded for backend hosting by D-009.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. |
+| D-007 | **Superseded for email timing by D-010.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
 | D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
+| D-009 | **Approved.** Keep the frontend on Cloudflare Pages. Use Docker Compose for FastAPI and PostgreSQL across environments, with local databases for development and testing and private receipt storage. Maintain the Docker image and Compose files in the repository. |
+| D-010 | **Approved.** Keep the registration backend and payment confirmation in V2. Move email delivery, retries, the local test inbox and SMTP verification to V3-D. |
 
-## Open decisions
+## Workstream split
 
 ### D-001 V2 workstream split
 
-**Proposed.** Adopt the [workstream split and dependency map](todo.md#v2-registration). Separate the public flow, data, finance, admin and reporting work so they can be built and tested independently where their contracts permit. The alternative is fewer, larger milestones with fewer handoffs and less parallel progress. This decision affects planning and commit boundaries.
+**Approved.** Use the [workstream split and module checklists](todo.md#v2-registration) to build and review the public flow, data, finance, admin and reporting work independently where their contracts permit.
 
 ### Decisions to prepare
 
 - Define API contracts and database constraints before implementing the workstreams that share them.
 - Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and approved admin addresses. Keep credentials out of this log.
-- Bring any required stack change back for approval if free-tier validation fails.
+- Confirm the production Docker host and HTTPS API endpoint before V2 deployment.

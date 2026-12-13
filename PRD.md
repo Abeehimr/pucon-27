@@ -47,16 +47,15 @@ All 21 pages work via direct URL and refresh. Home lists every module once with 
 - Start each card with a 13-digit CNIC or B-form number. Autofill a matching card with masked, read-only details. For new cards collect name, email, Pakistani mobile number, semester 1–12 or nonstudent status, and institution and degree for students. Save new cards on successful submission without email verification. Direct corrections to organizers.
 - Quiz Competition requires exactly three participants. Junior Competitive Programming requires every member to be in semesters 1–4. Organizers configure team sizes, eligibility, fees, capacity, deadlines and availability for each module. Pending and confirmed entries count toward capacity.
 - Charge a fixed fee per entry. Compare the captain’s FCIT email-domain discount with one valid discount code and apply the larger saving. Discounts can be percentages or fixed PKR amounts. Codes apply across modules until disabled. Every entry has a positive total.
-- Collect a transfer reference, sender name, amount and a readable JPG, PNG or WebP receipt under 1 MB. Save the entry as pending, show its ID and summary with support details, and email the captain. There are no drafts or slot holds. If registration fills or closes during payment, direct the captain to organizers.
+- Collect a transfer reference, sender name, amount and a readable JPG, PNG or WebP receipt under 1 MB. Save the entry as pending, show its ID, pending status, summary and support details to the captain. There are no drafts or slot holds. If registration fills or closes during payment, direct the captain to organizers.
 - Provide a private dashboard for allowlisted Google accounts with one admin role. Include searchable, paginated filters and analytics for entries, unique participants, status, module capacity, revenue, discounts, institutions and trends. Provide filtered CSV and a separate audited full-CNIC export.
-- Admins review reused transfer references, confirm payments, correct participant cards and payments, edit rosters and captains, cancel entries, reverse confirmations and resend email. Keep the submitted bill after corrections and flag any eligibility changes for review. Record reasons for cancellation and reversal, with organizer follow-up handled offline.
-- Payment confirmation emails each participant individually. Failed deliveries retry automatically and are visible to admins for manual retry.
+- Admins review reused transfer references, confirm payments, correct participant cards and payments, edit rosters and captains, cancel entries and reverse confirmations. Keep the submitted bill after corrections and flag any eligibility changes for review. Record reasons for cancellation and reversal, with organizer follow-up handled offline.
 
 See the [V2 workstreams](todo.md#v2-registration) for scope and dependencies. Product decisions require organizer approval in the [decision log](decisions.md).
 
 ## V2 acceptance
 
-Verify the three steps on mobile and desktop, masked card reuse, module rules, duplicate handling, pricing and capacity under concurrent submission. Verify private dashboard and receipt access, payment confirmation and retry behavior, and preservation of the existing public routes and motion controls. Keep registration closed until launch settings are confirmed.
+Verify the three steps on mobile and desktop, masked card reuse, module rules, duplicate handling, pricing and capacity under concurrent submission. Verify private dashboard and receipt access, payment confirmation and persisted status, and preservation of the existing public routes and motion controls. Keep registration closed until launch settings are confirmed.
 
 ## V3 scope
 
@@ -67,3 +66,4 @@ Each workstream builds on V2 and can be released independently. The labels are f
 | V3-A Payment gateway | Captains pay online and registrations reflect verified payments. | V2 billing and confirmation, plus a provider approved by organizers. |
 | V3-B Participant status | Participants check their entries across modules without creating an account. | V2 participant cards and registration records, plus an approved method for verifying access. |
 | V3-C Admin roles | Organizers give staff and module leads access appropriate to their duties. | V2 admin sign-in and dashboard, plus an approved permission matrix. |
+| V3-D Email notifications | Captains receive submission emails and each participant receives a payment confirmation. Staff can retry failed deliveries. | V2 registration and payment confirmation, plus organization SMTP. |

@@ -18,9 +18,11 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 ## V2 architecture
 
 - Keep the Node static build and existing public routes on Pages. Add the interactive form at `/registration/` and the admin interface at `/admin/`. Enforce admin authorization in the API even when the dashboard shell is publicly reachable.
-- Run FastAPI on a Cloudflare Python Worker. Connect via Hyperdrive and asyncpg to Supabase Free PostgreSQL. Store receipts in a private Supabase Storage bucket. Send email through the organization’s SMTP server using TLS on port 465.
+- Run FastAPI and PostgreSQL with Docker Compose in development, testing and production. Maintain the API Dockerfile and Compose configurations in the repository. Keep the frontend on Cloudflare Pages.
+- Use a local PostgreSQL container for development and a separate local test stack with synthetic data and isolated volumes. Keep PostgreSQL on the Compose network and bind local API access to loopback. Store receipts in a private volume served through authorized API requests.
+- Reuse the API image and PostgreSQL version in production. Persist database and receipt data across restarts. Supply production credentials at runtime and expose the API over HTTPS for the Pages frontend.
 - Restrict API origins to the configured frontend origins. Verify Google identity server-side, check a deployment-configured allowlist of verified email addresses, and authorize every admin request. Keep credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
-- Verify the Worker, database, storage and SMTP path on free tiers before implementing the full workflow. Measure Worker CPU and verify storage and email capacity for the expected volume. Use no metered overage services.
+- Verify image builds, health checks, database connectivity, private receipt storage and restart persistence in Docker. Verify test resets leave development data intact. Rebuild and retest the image when runtime dependencies change. Use no metered overage services.
 
 ## V2 implementation records
 
@@ -30,17 +32,19 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 
 ## V2 data and consistency
 
-- Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes, email deliveries and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.
+- Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.
 - Normalize ID numbers, encrypt stored CNICs and B-form numbers, and index a keyed digest for matching. Public lookup returns masked data only and is rate-limited. Admin corrections update the shared card. Keep identifying records and receipts until organizers explicitly delete them. Keep personal and payment data out of routine logs.
 - Validate module rules, roster identity, deadline, capacity, fee and discount on the server. Serialize submissions for the same module when checking capacity, and enforce uniqueness of active rosters regardless of order. Make submission retries idempotent. Revalidate roster edits and preserve the original bill.
 - Validate receipt type and size on the server. Serve receipts only through authorized admin access. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
-- Record payment confirmation and enqueue individual emails in the same database transaction. Deduplicate delivery records so repeated confirmation does not queue duplicate mail. Persist failure and retry state, with limited automatic retries and an audited manual retry. Audit sensitive exports and registration changes, including the reason for cancellations and reversals.
+- Persist admin payment confirmation and audit sensitive exports and registration changes, including the reason for cancellations and reversals.
 
 ## V3 workstream boundaries
 
 - **V3-A Payment gateway** reuses the V2 bill and payment confirmation workflow. Verify provider callbacks server-side, match the payment to the billed entry and handle repeated callbacks safely. Keep manual transfer available independently.
 - **V3-B Participant status** reads V2 entries and their existing status. Verify the participant’s access separately from the masked registration lookup. Return only that participant’s entry summaries, with no teammate contact details or receipts. Works with manual or gateway payments.
 - **V3-C Admin roles** extends V2 Google sign-in with API-enforced permissions and module scope. Apply the same checks to lists, analytics, exports, receipts and edits. Existing admins retain full access during rollout.
+
+- **V3-D Email notifications** adds delivery records when registrations are submitted or payments are confirmed. Deduplicate delivery jobs and support bounded automatic retries and audited manual resend. Use a local test inbox for development and verify production delivery through organization SMTP over TLS on port 465.
 
 ## Verification
 
