@@ -128,7 +128,7 @@ Requires V2-A for integration.
 
 Requires V2-B through V2-E for integration.
 
-- [ ] Add registration, roster and payment migrations and update schema.md.
+- [x] Add registration, roster and payment migrations and update schema.md.
 - [ ] Validate participant cards, the roster and the quoted bill against current rules.
 - [ ] Save pending entries, new cards, bill and payment evidence in one database transaction.
 - [ ] Enforce the roster and capacity rules under concurrent submissions.

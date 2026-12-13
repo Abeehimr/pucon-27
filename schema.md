@@ -26,6 +26,7 @@ For each approved change, record the migration file, decision ID and changes to 
 | `003_participant_cards.sql` | D-014 | Adds `participant_cards`, `participant_lookup_limits` and the PostgreSQL `pgcrypto` extension. |
 | `004_limit_semesters_to_eight.sql` | D-015 | Narrows participant and module semester constraints to 1–8. |
 | `005_pricing_discounts.sql` | D-003, D-016 | Adds per-module fee and FCIT discount settings plus global discount codes. |
+| `006_registration_submission.sql` | D-018 | Adds registrations, roster memberships, payment evidence and an active-entry count view. |
 
 ## V2-B tables
 
@@ -55,3 +56,11 @@ Both tables have primary-key indexes. Neither stores participant data or require
 ## V2-E receipt files
 
 V2-E adds no database tables. The validation endpoint inspects the image without storing it. The private-volume helper generates an opaque file reference and can remove it after a failed submission. V2-F adds the database association with a registration and its transfer evidence.
+
+## V2-F registrations
+
+`registrations` stores the public UUID `id`, the module and captain foreign keys, optional team name, keyed roster digest, status, timestamp and billed price snapshot. The snapshot records the fee, saving and amount due as paisa, plus the selected discount source and applied code when relevant. A unique idempotency UUID and keyed request digest prevent duplicate writes on retry. Partial unique indexes by module prevent an active captain or identical roster from submitting again. Cancelled entries do not count against those indexes or capacity.
+
+`registration_members` links each registration to participant cards by position, with the first position reserved for the captain. A unique constraint prevents repeat members. `registration_payments` stores one row per registration with the original transfer reference, indexed normalized transfer key, sender, positive amount paid in paisa, amount mismatch and duplicate-reference flags, and a unique opaque private receipt filename.
+
+`registration_modules` exposes module settings with a count of pending and confirmed entries. Submission reads this count after locking the module row.

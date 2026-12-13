@@ -28,6 +28,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-015 | **Approved.** Accept semesters 1–8 for students. Keep the nonstudent option and the Junior CP limit of semesters 1–4. |
 | D-016 | **Approved.** Show pricing on the real registration page. An invalid code shows an error and clears the field. Equal savings produce the same total. Every registration bill stays positive. |
 | D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
+| D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
 
 ## Workstream split
 
