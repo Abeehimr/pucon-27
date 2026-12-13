@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PUCON Local Admin</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <main>
+    <h1>PUCON Local Admin</h1>
+    <p id="status" role="status">Checking your local session…</p>
+    <section id="dashboard" hidden>
+      <h2>Connection</h2>
+      <p id="connection"></p>
+      <h2>Recent audit events</h2>
+      <ul id="events"></ul>
+      <button id="lock" type="button">Lock session</button>
+    </section>
+  </main>
+</body>
+</html>
