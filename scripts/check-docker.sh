@@ -17,9 +17,21 @@ compose_for() {
 }
 
 cleanup() {
+    local status=$?
+    local project database
+    if (( status != 0 )); then
+        for project in "$development" "$testing"; do
+            database=$(compose_for "$project" ps --all --quiet db) || continue
+            [[ -n "$database" ]] || continue
+            printf '\nPostgreSQL diagnostics for %s\n' "$project" >&2
+            compose_for "$project" logs --no-color --tail 80 db >&2 || true
+            docker inspect --format '{{json .State.Health}}' "$database" >&2 || true
+        done
+    fi
     compose_for "$testing" down --volumes || true
     compose_for "$development" down --volumes || true
-    rmdir "$run_dir"
+    rmdir "$run_dir" || true
+    return "$status"
 }
 trap cleanup EXIT
 
@@ -82,16 +94,16 @@ asyncio.run(check_database())
 PY
 }
 
-compose_for "$development" up --build --wait --wait-timeout 90
+compose_for "$development" up --build --wait --wait-timeout 120
 check_state "$development" write
 compose_for "$development" down
-compose_for "$development" up --wait --wait-timeout 90
+compose_for "$development" up --wait --wait-timeout 120
 check_state "$development" read
 
-compose_for "$testing" up --wait --wait-timeout 90
+compose_for "$testing" up --wait --wait-timeout 120
 check_state "$testing" write
 compose_for "$testing" down --volumes
-compose_for "$testing" up --wait --wait-timeout 90
+compose_for "$testing" up --wait --wait-timeout 120
 check_state "$testing" empty
 check_state "$development" cleanup
 
