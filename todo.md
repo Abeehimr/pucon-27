@@ -148,14 +148,15 @@ Requires V2-B through V2-F for integration. Develop against approved fixtures wh
 - [ ] Polish the existing confirmation layout for the registration ID, pending status and support details.
 - [ ] Test the three-step flow on mobile and desktop, including validation errors.
 
-### V2-H · Admin sign-in and audit
+### V2-H · Local admin and audit
 
 Requires V2-A for integration.
 
-- [ ] Add the audit migration and update schema.md.
-- [ ] Set up Google Sign-In and server-side identity and allowlist checks.
-- [ ] Protect admin API requests and connect the dashboard sign-in.
-- [ ] Test authorized and unauthorized access and verify audit recording.
+- [x] Add restricted runtime roles and the audit migration. Update schema.md.
+- [x] Connect registration to the narrow public operations and separate production credentials.
+- [x] Add a standalone local admin app with a system keychain and one-time browser session.
+- [x] Document development and SSH tunnel access and add a privilege-isolation test.
+- [ ] Verify the restricted API and admin audit in Docker and test local keychain launch on the organizer's computer.
 
 ### V2-I · Admin module and discount settings
 
@@ -191,7 +192,7 @@ Requires V2-A through V2-J and V2-L. V2-K moved to V3-D.
 - [ ] Test registration through admin confirmation and verify the payment status is saved.
 - [ ] Recheck existing public routes, mobile layout and accessibility.
 - [ ] Configure approved module rules, fees, caps, deadlines, FCIT domains and payment instructions.
-- [ ] Configure approved organizer accounts, support contact and production runtime credentials.
+- [ ] Configure the organizer’s local admin role, SSH access, support contact and production runtime credentials.
 - [ ] Deploy the Compose stack and connect the Pages frontend to the production HTTPS API. Run smoke tests with registration closed.
 - [ ] Get launch approval and verify registration opens for the intended modules.
 

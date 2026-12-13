@@ -17,11 +17,11 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 
 ## V2 architecture
 
-- Keep the Node static build and existing public routes on Pages. Add the interactive form at `/registration/` and the admin interface at `/admin/`. Enforce admin authorization in the API even when the dashboard shell is publicly reachable.
+- Keep the Node static build and existing public routes on Pages. The public form stays at `/registration/`. Run the admin app locally from its separate entry point. The public API and Pages build contain no admin routes.
 - Run FastAPI and PostgreSQL with Docker Compose in development, testing and production. Maintain the API Dockerfile and Compose configurations in the repository. Keep the frontend on Cloudflare Pages.
-- Use a local PostgreSQL container for development and a separate local test stack with synthetic data and isolated volumes. Keep PostgreSQL on the Compose network and bind local API access to loopback. Store receipts in a private volume served through authorized API requests.
+- Use a local PostgreSQL container for development and a separate local test stack with synthetic data and isolated volumes. Keep PostgreSQL on the Compose network and bind local API access to loopback. Store receipts in a private volume. V2-J can read them through private SSH access from the local admin app.
 - Reuse the API image and PostgreSQL version in production. Persist database and receipt data across restarts. Supply production credentials at runtime and expose the API over HTTPS for the Pages frontend.
-- Restrict API origins to the configured frontend origins. Verify Google identity server-side, check a deployment-configured allowlist of verified email addresses, and authorize every admin request. Keep credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
+- Restrict public API origins to configured frontend origins. In production, use separate PostgreSQL roles for migrations, the public API and the local organizer. The admin app requires a one-time local launch link and stores the DB password in the OS credential store. Keep public API credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
 - Verify image builds, health checks, database connectivity, private receipt storage and restart persistence in Docker. Verify test resets leave development data intact. Rebuild and retest the image when runtime dependencies change. Use no metered overage services.
 
 ## Run the V2-A stack
@@ -81,6 +81,30 @@ Run `./scripts/check-registrations.sh` for independent Docker checks of replay, 
 
 Production requires `PUCON_PAYMENT_INSTRUCTIONS` and `PUCON_SUPPORT_CONTACT` before submission. Limit the HTTPS proxy body to 1,250,000 bytes on `/api/registrations`. The backend uses a smaller limit on the receipt part. Treat the database and private receipts as a pair for backups. A lost connection at commit time can leave the outcome unknown. Retrying the same payload and idempotency key resolves a committed entry without a second file. An unreferenced file after an unknown commit needs operator reconciliation against the database before deletion.
 
+## Run the local admin app
+
+Use a PostgreSQL connection on loopback. For development, add the optional port mapping and apply the latest migrations:
+
+```bash
+docker compose -f compose.yaml -f compose.admin-tunnel.yaml up --build -d --wait
+docker compose -f compose.yaml -f compose.admin-tunnel.yaml exec api python -m migrate
+docker compose -f compose.yaml -f compose.admin-tunnel.yaml exec db psql -U pucon -d pucon
+```
+
+In the migration owner's `psql` session, run `\password pucon_admin`, then `ALTER ROLE pucon_admin LOGIN;` and `\q`. Choose a strong database password. On Linux, start and unlock your system Secret Service keychain before launching. Run from the website directory:
+
+```bash
+uv run --no-project --with-requirements admin/requirements.txt python admin/local_admin.py --db-port 55432
+```
+
+Enter the admin database password when prompted the first time. The app verifies the connection before storing it in the OS keychain. It opens a one-time link or prints it for you to open. Use `--replace-password` to update a stored password and `--no-browser` to print the link without opening it. Lock the session or stop the process when finished.
+
+For production, start PostgreSQL before the public API. Use the migration owner interactively with `docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml run --rm --no-deps api python -m migrate --owner pucon`. Give `pucon_public` and `pucon_admin` distinct passwords via `\password` and enable each role with `ALTER ROLE ... LOGIN`. Put only the public role password in the API configuration as `PUCON_PUBLIC_DB_PASSWORD`. Keep owner access for migrations. Do not reuse existing owner or public credentials for the local admin app.
+
+Deploy PostgreSQL with the loopback-only `compose.admin-tunnel.yaml` overlay when you need SSH forwarding. From your computer, open the tunnel with `ssh -N -L 127.0.0.1:55432:127.0.0.1:55432 <ssh-user>@<server>`, then use the same uv launch command. Never publish the PostgreSQL port on a public interface. The admin app runs on your machine and is excluded from both deployment builds. Its future receipt access uses SSH and is added in V2-J.
+
+Run `./scripts/check-local-admin.sh` to exercise registration and retry as the restricted public role, verify denied writes and confirm the admin audit permissions in a disposable database. The public role can still access card details through the approved digest lookup and append data through the registration operations. Separating roles limits what it can change.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
@@ -92,14 +116,14 @@ Production requires `PUCON_PAYMENT_INSTRUCTIONS` and `PUCON_SUPPORT_CONTACT` bef
 - Version PostgreSQL migrations for participant cards, module settings, registrations and members, payments, discount codes and admin audit history. Store amounts as integer paisa and preserve the submitted price breakdown. Store timestamps in UTC and present deadlines in Pakistan time.
 - Normalize ID numbers, encrypt stored CNICs and B-form numbers, and index a keyed digest for matching. Rate-limit public card lookup and allow it only for an open module. It returns full card fields other than the stored ID. Admin corrections update the shared card. Keep identifying records and receipts until organizers explicitly delete them. Keep personal and payment data out of routine logs.
 - Validate module rules, roster identity, deadline, capacity, fee and discount on the server. Serialize submissions for the same module when checking capacity, and enforce uniqueness of active rosters regardless of order. Make submission retries idempotent. Revalidate roster edits and preserve the original bill.
-- Validate receipt type and size on the server. Serve receipts only through authorized admin access. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
+- Validate receipt type and size on the server. Keep receipt review on the private admin path. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
 - Persist admin payment confirmation and audit sensitive exports and registration changes, including the reason for cancellations and reversals.
 
 ## V3 workstream boundaries
 
 - **V3-A Payment gateway** reuses the V2 bill and payment confirmation workflow. Verify provider callbacks server-side, match the payment to the billed entry and handle repeated callbacks safely. Keep manual transfer available independently.
 - **V3-B Participant status** reads V2 entries and their existing status. Verify the participant’s access separately from the registration lookup. Return only that participant’s entry summaries, with no teammate contact details or receipts. Works with manual or gateway payments.
-- **V3-C Admin roles** extends V2 Google sign-in with API-enforced permissions and module scope. Apply the same checks to lists, analytics, exports, receipts and edits. Existing admins retain full access during rollout.
+- **V3-C Admin roles** extends the local V2 admin app with staff permissions and module scope. Apply the same checks to lists, analytics, exports, receipts and edits. Existing admins retain full access during rollout.
 
 - **V3-D Email notifications** adds delivery records when registrations are submitted or payments are confirmed. Deduplicate delivery jobs and support bounded automatic retries and audited manual resend. Use a local test inbox for development and verify production delivery through organization SMTP over TLS on port 465.
 

@@ -15,7 +15,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-002 | **Approved.** Account-free registration. The captain is the first participant and submits one module at a time. The original masking decision is superseded by D-014. New cards require no email verification. |
 | D-003 | **Approved.** Fixed entry fees, FCIT eligibility from the captain’s email domain, and the larger of the FCIT or code discounts. Captains submit transfer information plus a receipt before registration. |
 | D-004 | **Approved.** Admin-configured module rules and caps, with no saved drafts or slot holds. Quiz has exactly three participants and Junior CP requires semesters 1–4. |
-| D-005 | **Approved.** One admin role with Google sign-in, roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
+| D-005 | **Approved.** One admin role with Google sign-in (superseded by D-019), roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
 | D-006 | **Superseded for backend hosting by D-009.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. |
 | D-007 | **Superseded for email timing by D-010.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
 | D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
@@ -29,6 +29,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-016 | **Approved.** Show pricing on the real registration page. An invalid code shows an error and clears the field. Equal savings produce the same total. Every registration bill stays positive. |
 | D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
 | D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
+| D-019 | **Approved.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
 
 ## Workstream split
 
@@ -39,5 +40,5 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 ### Decisions to prepare
 
 - Define API contracts and database constraints before implementing the workstreams that share them.
-- Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and approved admin addresses. Keep credentials out of this log.
+- Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and production SSH access. Keep credentials out of this log.
 - Confirm the production Docker host and HTTPS API endpoint before V2 deployment.
