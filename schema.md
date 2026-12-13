@@ -22,6 +22,7 @@ For each approved change, record the migration file, decision ID and changes to 
 | Migration | Decision | Changes |
 |---|---|---|
 | `001_module_settings.sql` | D-013 | Creates `module_settings`. The runner creates `schema_migrations` to track applied versions. |
+| `002_seed_module_settings.sql` | D-013 | Seeds all 17 modules as closed and sets the confirmed Quiz and Junior CP rules. |
 
 ## V2-B tables
 

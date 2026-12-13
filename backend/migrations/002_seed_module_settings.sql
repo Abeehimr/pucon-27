@@ -1,0 +1,18 @@
+INSERT INTO module_settings (slug, is_open, min_team_size, max_team_size, min_semester, max_semester) VALUES
+    ('competitive-programming', false, NULL, NULL, NULL, NULL),
+    ('junior-competitive-programming', false, NULL, NULL, 1, 4),
+    ('web-hackathon', false, NULL, NULL, NULL, NULL),
+    ('ai-ml-hackathon', false, NULL, NULL, NULL, NULL),
+    ('data-analytics', false, NULL, NULL, NULL, NULL),
+    ('capture-the-flag', false, NULL, NULL, NULL, NULL),
+    ('quiz-competition', false, 3, 3, NULL, NULL),
+    ('line-following-robot', false, NULL, NULL, NULL, NULL),
+    ('sumowars', false, NULL, NULL, NULL, NULL),
+    ('rc-car', false, NULL, NULL, NULL, NULL),
+    ('robo-futsal', false, NULL, NULL, NULL, NULL),
+    ('ui-ux', false, NULL, NULL, NULL, NULL),
+    ('game-design', false, NULL, NULL, NULL, NULL),
+    ('reel-deal', false, NULL, NULL, NULL, NULL),
+    ('esports-fifa', false, NULL, NULL, NULL, NULL),
+    ('esports-tekken', false, NULL, NULL, NULL, NULL),
+    ('esports-pubg', false, NULL, NULL, NULL, NULL);
