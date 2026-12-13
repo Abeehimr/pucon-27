@@ -60,6 +60,22 @@
 
 ## V3 backlog
 
-- [ ] Integrate payment gateway.
-- [ ] Add participant registration status lookup.
-- [ ] Add role-based admin and module lead access.
+Each workstream can ship independently once its V2 dependencies are ready.
+
+### V3-A Payment gateway
+
+- [ ] Compare provider fees, settlement and onboarding requirements, then select a provider.
+- [ ] Integrate checkout and verified callbacks with V2 billing and confirmation.
+- [ ] Test successful, failed and repeated callbacks, and verify manual transfer still works.
+
+### V3-B Participant status
+
+- [ ] Confirm the account-free verification method and summary fields.
+- [ ] Build the status page and read-only access to the participant’s entries across modules.
+- [ ] Test privacy, expired or invalid verification, and entries in each V2 status.
+
+### V3-C Admin roles
+
+- [ ] Confirm the staff permission matrix and module lead scope.
+- [ ] Enforce role and module permissions in the API and reflect them in the dashboard.
+- [ ] Test cross-module access denial and verify existing admin access.

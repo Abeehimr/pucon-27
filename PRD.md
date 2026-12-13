@@ -58,4 +58,10 @@ Verify the three steps on mobile and desktop, masked card reuse, module rules, d
 
 ## V3 scope
 
-Defer payment gateway integration, participant status lookup and role-based admin permissions to V3.
+Each workstream builds on V2 and can be released independently. The labels are for tracking and do not set release order.
+
+| Workstream | User outcome | Release dependency |
+|---|---|---|
+| V3-A Payment gateway | Captains pay online and registrations reflect verified payments. | V2 billing and confirmation, plus a provider approved by organizers. |
+| V3-B Participant status | Participants check their entries across modules without creating an account. | V2 participant cards and registration records, plus an approved method for verifying access. |
+| V3-C Admin roles | Organizers give staff and module leads access appropriate to their duties. | V2 admin sign-in and dashboard, plus an approved permission matrix. |

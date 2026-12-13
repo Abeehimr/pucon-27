@@ -30,6 +30,12 @@ The live frontend uses Cloudflare Pages. Deploy the generated `dist/` directory 
 - Validate receipt type and size on the server. Serve receipts only through authorized admin access. Clean up uploaded receipts when submission fails. Record duplicate transaction references for explicit admin review.
 - Record payment confirmation and enqueue individual emails in the same database transaction. Deduplicate delivery records so repeated confirmation does not queue duplicate mail. Persist failure and retry state, with limited automatic retries and an audited manual retry. Audit sensitive exports and registration changes, including the reason for cancellations and reversals.
 
+## V3 workstream boundaries
+
+- **V3-A Payment gateway** reuses the V2 bill and payment confirmation workflow. Verify provider callbacks server-side, match the payment to the billed entry and handle repeated callbacks safely. Keep manual transfer available independently.
+- **V3-B Participant status** reads V2 entries and their existing status. Verify the participant’s access separately from the masked registration lookup. Return only that participant’s entry summaries, with no teammate contact details or receipts. Works with manual or gateway payments.
+- **V3-C Admin roles** extends V2 Google sign-in with API-enforced permissions and module scope. Apply the same checks to lists, analytics, exports, receipts and edits. Existing admins retain full access during rollout.
+
 ## Verification
 
 Check generated page count and links, direct routes, responsive layout, keyboard focus, reduced motion and content accuracy. Keep the generated output out of Git.
