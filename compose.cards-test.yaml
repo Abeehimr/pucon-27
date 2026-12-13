@@ -5,6 +5,7 @@ services:
     environment:
       PGDATABASE: pucon_cards_test
       PUCON_FRONTEND_ORIGINS: http://127.0.0.1:4173
+      PUCON_FCIT_EMAIL_DOMAINS: example.invalid
       PUCON_CARD_DIGEST_KEY: public-fixture-only-digest-key-do-not-use
       PUCON_CARD_ENCRYPTION_KEY: public-fixture-only-cipher-key-do-not-use
   db:

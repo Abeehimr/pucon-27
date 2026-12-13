@@ -20,8 +20,18 @@ async def seed():
         async with connection.transaction():
             await connection.execute("""
                 UPDATE module_settings
-                SET is_open = true, deadline_at = NULL, entry_cap = NULL
+                SET is_open = true, deadline_at = NULL, entry_cap = NULL,
+                    fee_paisa = 100000, fcit_discount_kind = 'percentage', fcit_discount_value = 1000
                 WHERE slug = 'quiz-competition'
+            """)
+            await connection.execute("""
+                INSERT INTO discount_codes (code, kind, value, enabled) VALUES
+                    ('SAVE200', 'fixed', 20000, true),
+                    ('MATCH10', 'percentage', 1000, true),
+                    ('OFF150', 'fixed', 15000, false),
+                    ('TOOMUCH', 'fixed', 120000, true)
+                ON CONFLICT (code) DO UPDATE SET
+                    kind = EXCLUDED.kind, value = EXCLUDED.value, enabled = EXCLUDED.enabled
             """)
             exists = await connection.fetchval(
                 "SELECT id FROM participant_cards WHERE id_digest = $1",
@@ -39,7 +49,7 @@ async def seed():
             await connection.execute("DELETE FROM participant_lookup_limits")
     finally:
         await connection.close()
-    print("Quiz Competition opened with one synthetic participant card.")
+    print("Quiz Competition opened with one synthetic participant card and example prices.")
 
 
 asyncio.run(seed())

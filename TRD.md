@@ -56,6 +56,17 @@ Open [Registration](http://127.0.0.1:4173/registration/?module=quiz-competition)
 
 For production, set `PUCON_FRONTEND_ORIGINS` to the exact HTTPS site origin and provision distinct secrets of at least 32 characters for `PUCON_CARD_DIGEST_KEY` and `PUCON_CARD_ENCRYPTION_KEY`. Keep backup copies of the keys separate from the database. Keep them out of the Pages build and logs. Lookup budgets use the server-observed peer address. If deploying behind a reverse proxy, configure trusted forwarding from that proxy before opening registrations so clients receive separate budgets. Build Pages with `PUCON_API_ORIGIN` set to the exact HTTPS API origin. A build without an API origin keeps the closed registration page. The local build serves the same registration route from `dist-local/`.
 
+## Test pricing on the registration page
+
+Use the same isolated stack and [fixture setup](#test-participant-cards-on-the-registration-page). The fixture opens Quiz Competition at **PKR 1,000** and sets a **10% FCIT discount** for `example.invalid`.
+
+- Look up `00000-0000000-1` for the saved captain. Expect **PKR 900**.
+- Look up `00000-0000000-2` and enter `captain@other.invalid` for a new captain. Expect **PKR 1,000**. Changing the email to `captain@example.invalid` should show **PKR 900**.
+- Apply `SAVE200` for **PKR 800** or `MATCH10` for **PKR 900** with an eligible captain.
+- Apply `OFF150`, `TOOMUCH` or an unknown code. The box clears, the error displays, and an eligible captain still owes **PKR 900**.
+
+Run `./scripts/check-participant-cards.sh` for both participant and quote API checks. Use `python3 -m unittest discover -s backend -v` for pricing arithmetic and roster rules. Production FCIT domains go in the backend's `PUCON_FCIT_EMAIL_DOMAINS` setting as a comma-separated list of exact domains. Module fees and codes are organizer settings and have no production fixture values. Quotes are previews. Submission will recalculate and record the final bill in V2-F.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.
