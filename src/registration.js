@@ -18,7 +18,7 @@ const labels = {
 let sequence = 0;
 let pending;
 
-for (let n = 1; n <= 12; n += 1) semester.add(new Option(String(n), String(n)));
+for (let n = 1; n <= 8; n += 1) semester.add(new Option(String(n), String(n)));
 semester.add(new Option('Nonstudent', 'nonstudent'));
 
 function clearCard() {

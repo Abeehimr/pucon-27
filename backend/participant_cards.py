@@ -46,7 +46,7 @@ class CardFields(BaseModel):
     full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=254)]
     phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=11, max_length=13)]
-    semester: Annotated[int, Field(ge=1, le=12)] | None
+    semester: Annotated[int, Field(ge=1, le=8)] | None
     institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None = None
     degree: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
 

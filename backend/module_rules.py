@@ -20,8 +20,8 @@ def roster_is_eligible(
     if not min_team_size <= len(semesters) <= max_team_size:
         return False
     if min_semester is None and max_semester is None:
-        return all(semester is None or 1 <= semester <= 12 for semester in semesters)
-    if min_semester is None or max_semester is None:
+        return all(semester is None or 1 <= semester <= 8 for semester in semesters)
+    if min_semester is None or max_semester is None or not 1 <= min_semester <= max_semester <= 8:
         return False
     return all(
         semester is not None and min_semester <= semester <= max_semester

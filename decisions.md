@@ -25,6 +25,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
 | D-013 | **Approved.** V2-B uses versioned SQL and a read-only module API. Opening requires an explicit team-size range. Deadline and entry cap are optional. |
 | D-014 | **Approved.** Put participant cards on the real registration page. During open registration, a CNIC or B-form number alone can retrieve full read-only card details. This supersedes masking in D-002. Storage protection and rate limits still apply. |
+| D-015 | **Approved.** Accept semesters 1–8 for students. Keep the nonstudent option and the Junior CP limit of semesters 1–4. |
 
 ## Workstream split
 

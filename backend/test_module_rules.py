@@ -27,6 +27,17 @@ class RosterTests(unittest.TestCase):
                     eligible,
                 )
 
+    def test_unrestricted_module_accepts_semester_eight_but_rejects_nine(self):
+        for semester, eligible in ((1, True), (8, True), (9, False), (None, True)):
+            with self.subTest(semester=semester):
+                self.assertEqual(
+                    roster_is_eligible(
+                        [semester], min_team_size=1, max_team_size=1,
+                        min_semester=None, max_semester=None,
+                    ),
+                    eligible,
+                )
+
     def test_unconfigured_team_sizes_are_ineligible(self):
         self.assertFalse(roster_is_eligible(
             [2], min_team_size=None, max_team_size=None, min_semester=None, max_semester=None,
