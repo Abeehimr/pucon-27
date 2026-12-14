@@ -1,0 +1,184 @@
+"""Read and manage registrations from the authenticated admin app."""
+
+import os
+from pathlib import Path
+import re
+import stat
+from typing import Annotated, Literal
+from uuid import UUID
+
+import asyncpg
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import Field, StringConstraints, field_validator, model_validator
+
+from settings import PositiveInt, StrictInput
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+CardId = Annotated[int, Field(ge=1, le=9223372036854775807)]
+ReceiptName = re.compile(r"[a-f0-9]{32}[.](jpg|png|webp)")
+ReceiptTypes = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+ReceiptLimit = 1_000_000
+
+
+class PaymentCorrection(StrictInput):
+    transfer_reference: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+    sender_name: Text
+    amount_paisa: PositiveInt
+
+
+class RosterCorrection(StrictInput):
+    team_name: Text | None = None
+    members: Annotated[list[CardId], Field(min_length=1, max_length=100)]
+
+    @model_validator(mode="after")
+    def check_roster(self):
+        if len(set(self.members)) != len(self.members):
+            raise ValueError("Enter each participant once.")
+        if len(self.members) > 1 and self.team_name is None:
+            raise ValueError("Enter the team name.")
+        return self
+
+
+class CardCorrection(StrictInput):
+    full_name: Text
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)]
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=13)]
+    semester: Annotated[int, Field(ge=1, le=8)] | None
+    institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)] | None
+    degree: Text | None
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, value):
+        if not re.fullmatch(r"[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+", value):
+            raise ValueError("Enter an email address.")
+        local, domain = value.rsplit("@", 1)
+        return f"{local}@{domain.lower()}"
+
+    @field_validator("phone")
+    @classmethod
+    def check_phone(cls, value):
+        if not re.fullmatch(r"(?:03|\+923)[0-9]{9}", value):
+            raise ValueError("Enter a Pakistani mobile number.")
+        return "+92" + value[1:] if value.startswith("03") else value
+
+    @model_validator(mode="after")
+    def require_academic_details(self):
+        if self.semester is not None and (self.institution is None or self.degree is None):
+            raise ValueError("Students need an institution and degree.")
+        return self
+
+
+class StatusChange(StrictInput):
+    operation: Literal["confirm", "reverse", "cancel"]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)] | None = None
+
+
+ERRORS = {
+    "PJ001": (404, "Registration not found."),
+    "PJ002": (409, "This action is unavailable for the current status."),
+    "PJ003": (409, "Correct the amount or reused transfer reference before confirming or editing this confirmed payment."),
+    "PJ004": (422, "Enter a reason for reversal or cancellation."),
+    "PJ005": (422, "The roster does not meet the module’s team size or semester rules."),
+    "PJ006": (409, "This captain or roster already has an active entry in the module."),
+    "PJ007": (404, "Participant card not found."),
+    "23505": (409, "That captain or roster already has an active entry."),
+    "23514": (422, "Check the registration, participant or payment fields."),
+}
+
+
+async def database_call(query, sql, *args):
+    try:
+        return await query(sql, *args)
+    except (asyncpg.PostgresError, OSError, TimeoutError) as exc:
+        status, message = ERRORS.get(getattr(exc, "sqlstate", None), (503, "Registration database unavailable."))
+        raise HTTPException(status, message) from None
+
+
+def read_receipt(directory: Path, name: str) -> tuple[bytes, str]:
+    if not ReceiptName.fullmatch(name):
+        raise HTTPException(404, "Receipt unavailable.")
+    try:
+        fd = os.open(directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as file:
+            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                raise HTTPException(404, "Receipt unavailable.")
+            data = file.read(ReceiptLimit)
+    except OSError:
+        raise HTTPException(404, "Receipt unavailable.") from None
+    if not data or len(data) >= ReceiptLimit:
+        raise HTTPException(404, "Receipt unavailable.")
+    return data, ReceiptTypes[name.rsplit(".", 1)[1]]
+
+
+def registrations_router(pool, require_session, receipt_directory: Path | None) -> APIRouter:
+    router = APIRouter(prefix="/api/registrations", dependencies=[Depends(require_session)])
+
+    @router.get("")
+    async def recent():
+        rows = await database_call(pool.fetch, """
+            SELECT id, module_slug, team_name, status, created_at
+            FROM public.admin_registration_details ORDER BY created_at DESC, id LIMIT 30
+        """)
+        return [dict(row) for row in rows]
+
+    @router.get("/cards")
+    async def search_cards(q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]):
+        rows = await database_call(pool.fetch, """
+            SELECT id, full_name, email, semester FROM public.admin_cards
+            WHERE strpos(lower(full_name), lower($1)) > 0 OR strpos(lower(email), lower($1)) > 0
+            ORDER BY full_name, id LIMIT 20
+        """, q)
+        return [dict(row) for row in rows]
+
+    @router.put("/cards/{card_id}", status_code=204)
+    async def edit_card(card_id: CardId, entry: CardCorrection):
+        await database_call(pool.execute, "SELECT pucon_api.correct_participant($1,$2,$3,$4,$5,$6,$7)",
+                            card_id, entry.full_name, entry.email, entry.phone, entry.semester,
+                            entry.institution, entry.degree)
+        return Response(status_code=204)
+
+    @router.get("/{entry_id}")
+    async def detail(entry_id: UUID):
+        row = await database_call(pool.fetchrow, "SELECT * FROM public.admin_registration_details WHERE id = $1", entry_id)
+        if row is None:
+            raise HTTPException(404, "Registration not found.")
+        data = dict(row)
+        data.pop("receipt_reference")
+        data["members"] = [dict(member) for member in await database_call(pool.fetch, """
+            SELECT id, position, full_name, email, phone, semester, institution, degree
+            FROM public.admin_registration_members WHERE registration_id = $1 ORDER BY position
+        """, entry_id)]
+        return data
+
+    @router.get("/{entry_id}/receipt")
+    async def receipt(entry_id: UUID):
+        if receipt_directory is None:
+            raise HTTPException(404, "Receipt volume unavailable in this launch mode.")
+        name = await database_call(pool.fetchval, """
+            SELECT receipt_reference FROM public.admin_registration_details WHERE id = $1
+        """, entry_id)
+        if name is None:
+            raise HTTPException(404, "Receipt unavailable.")
+        data, content_type = read_receipt(receipt_directory, name)
+        return Response(data, media_type=content_type)
+
+    @router.put("/{entry_id}/payment", status_code=204)
+    async def edit_payment(entry_id: UUID, payment: PaymentCorrection):
+        await database_call(pool.execute, "SELECT pucon_api.correct_payment($1,$2,$3,$4)", entry_id,
+                            payment.transfer_reference, payment.sender_name, payment.amount_paisa)
+        return Response(status_code=204)
+
+    @router.put("/{entry_id}/roster", status_code=204)
+    async def edit_roster(entry_id: UUID, roster: RosterCorrection):
+        await database_call(pool.execute, "SELECT pucon_api.correct_roster($1,$2,$3)", entry_id,
+                            roster.team_name, roster.members)
+        return Response(status_code=204)
+
+    @router.post("/{entry_id}/status", status_code=204)
+    async def change_status(entry_id: UUID, change: StatusChange):
+        await database_call(pool.execute, "SELECT pucon_api.change_registration_status($1,$2,$3)",
+                            entry_id, change.operation, change.reason)
+        return Response(status_code=204)
+
+    return router
