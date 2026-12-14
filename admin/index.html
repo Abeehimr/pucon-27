@@ -11,13 +11,71 @@
   <main>
     <h1>PUCON Local Admin</h1>
     <p id="status" role="status">Checking your local session…</p>
-    <section id="dashboard" hidden>
-      <h2>Connection</h2>
-      <p id="connection"></p>
-      <h2>Recent audit events</h2>
-      <ul id="events"></ul>
-      <button id="lock" type="button">Lock session</button>
-    </section>
+    <div id="dashboard" hidden>
+      <div class="session">
+        <p id="connection"></p>
+        <button id="lock" type="button">Lock session</button>
+      </div>
+      <nav aria-label="Dashboard sections">
+        <a href="#modules">Modules</a>
+        <a href="#discounts">Discount codes</a>
+        <a href="#audit">Audit</a>
+      </nav>
+      <section id="modules" aria-labelledby="modules-heading">
+        <h2 id="modules-heading">Modules</h2>
+        <label for="module-selector">Module</label>
+        <select id="module-selector" disabled></select>
+        <p id="module-state" role="status"></p>
+        <form id="module-settings">
+          <fieldset id="module-fields" disabled>
+            <legend>Module settings</legend>
+            <div class="fields">
+              <label>Minimum team size <input name="min_team_size" type="number" min="1" max="100"></label>
+              <label>Maximum team size <input name="max_team_size" type="number" min="1" max="100"></label>
+              <label>Minimum semester <input name="min_semester" type="number" min="1" max="8"></label>
+              <label>Maximum semester <input name="max_semester" type="number" min="1" max="8"></label>
+              <label>Deadline (Pakistan time) <input name="deadline_pkt" type="datetime-local" step="1"></label>
+              <label>Entry cap <input name="entry_cap" type="number" min="1" max="2147483647"></label>
+              <label>Entry fee (PKR) <input name="fee" inputmode="decimal" maxlength="16"></label>
+              <label>FCIT discount
+                <select name="fcit_discount_kind">
+                  <option value="">None</option>
+                  <option value="fixed">Fixed amount (PKR)</option>
+                  <option value="percentage">Percentage</option>
+                </select>
+              </label>
+              <label><span id="fcit-label">FCIT discount value</span> <input name="fcit_value" inputmode="decimal" maxlength="16"></label>
+              <label class="toggle"><input name="is_open" type="checkbox"> Open registration</label>
+            </div>
+            <p id="roster-lock"></p>
+            <button id="save-module" type="submit">Save module settings</button>
+          </fieldset>
+        </form>
+        <p id="module-feedback" role="status"></p>
+      </section>
+      <section id="discounts" aria-labelledby="discounts-heading">
+        <h2 id="discounts-heading">Discount codes</h2>
+        <form id="discount-settings">
+          <fieldset id="discount-fields" disabled>
+            <legend>Create an active code</legend>
+            <div class="fields">
+              <label>Code <input name="code" maxlength="32" required autocomplete="off"></label>
+              <label>Discount type
+                <select name="kind"><option value="fixed">Fixed amount (PKR)</option><option value="percentage">Percentage</option></select>
+              </label>
+              <label><span id="code-label">Amount (PKR)</span> <input name="value" inputmode="decimal" maxlength="16" required></label>
+            </div>
+            <button type="submit">Create code</button>
+          </fieldset>
+        </form>
+        <p id="discount-feedback" role="status"></p>
+        <ul id="discount-list"></ul>
+      </section>
+      <section id="audit" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Recent audit events</h2>
+        <ul id="events"></ul>
+      </section>
+    </div>
   </main>
 </body>
 </html>

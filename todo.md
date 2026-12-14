@@ -163,8 +163,8 @@ Requires V2-A for integration.
 Requires V2-B, V2-D and V2-H for integration.
 
 - [x] Add settings permissions, fixed-rule constraints and settings audit records.
-- [ ] Add admin controls for module rules, availability, deadlines and caps.
-- [ ] Add admin controls for fees, FCIT discounts and discount codes.
+- [x] Add admin controls for module rules, availability, deadlines and caps.
+- [x] Add admin controls for fees, FCIT discounts and discount codes.
 - [ ] Test authorization, settings validation and changes in public availability and pricing.
 
 ### V2-J · Admin registration and payment management

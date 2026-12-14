@@ -5,3 +5,21 @@ h1 { color: #cbec6c; line-height: 1.2; }
 section { padding: 1.2rem; border: 1px solid #47575f; }
 button { padding: .6rem 1rem; color: #090e12; background: #cbec6c; border: 0; font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+
+.session, nav, #discount-list li { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.session { justify-content: space-between; }
+nav { margin: 0 0 1rem; }
+nav a { color: #cbec6c; }
+section { margin-bottom: 1rem; }
+section h2 { margin-top: 0; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset legend { margin: 12px 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 10px 16px; }
+label { display: grid; gap: .3rem; }
+input:not([type="checkbox"]), select { box-sizing: border-box; max-width: 100%; width: 100%; font: inherit; padding: .5rem; }
+.toggle { display: flex; gap: .4rem; align-items: center; }
+form button { margin-top: 1rem; }
+#discount-list { padding-left: 0; }
+#discount-list li { justify-content: space-between; margin-bottom: .5rem; }
+button.secondary { color: #edf3f5; background: #233039; }
+button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default; }

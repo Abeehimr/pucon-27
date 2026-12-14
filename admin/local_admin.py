@@ -39,6 +39,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
     html = (ASSETS / "index.html").read_text(encoding="utf8")
     script = (ASSETS / "admin.js").read_text(encoding="utf8")
     stylesheet = (ASSETS / "admin.css").read_text(encoding="utf8")
+    settings_script = (ASSETS / "settings.js").read_text(encoding="utf8")
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -50,7 +51,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
         response.headers.update(RESPONSE_HEADERS)
         return response
 
-    def require_session(request: Request):
+    async def require_session(request: Request):
         provided = request.cookies.get(COOKIE, "")
         if not session or not hmac.compare_digest(provided.encode(), session.encode()):
             raise HTTPException(401, "Open the private launch link to connect.")
@@ -62,6 +63,10 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
     @app.get("/admin.js")
     async def javascript():
         return Response(script, media_type="text/javascript")
+
+    @app.get("/settings.js")
+    async def settings_javascript():
+        return Response(settings_script, media_type="text/javascript")
 
     @app.get("/admin.css")
     async def css():
@@ -98,7 +103,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
 
     @app.get("/api/dashboard")
     async def dashboard(request: Request):
-        require_session(request)
+        await require_session(request)
         try:
             database = await pool.fetchrow("SELECT session_user AS actor, current_database() AS database")
             events = await pool.fetch("""
@@ -113,7 +118,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
     @app.post("/api/logout")
     async def logout(request: Request):
         nonlocal session
-        require_session(request)
+        await require_session(request)
         session = None
         response = Response(status_code=204)
         response.delete_cookie(COOKIE, path="/api", httponly=True, samesite="strict")

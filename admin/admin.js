@@ -1,8 +1,35 @@
+import { adminSettings } from './settings.js';
+
 const status = document.querySelector('#status');
 const dashboard = document.querySelector('#dashboard');
 const connection = document.querySelector('#connection');
 const events = document.querySelector('#events');
 const lock = document.querySelector('#lock');
+
+async function loadAudit() {
+  const response = await fetch('/api/dashboard');
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail);
+  connection.textContent = `${data.actor} connected to ${data.database}`;
+  const labels = {
+    session_opened: 'opened an admin session',
+    module_settings_updated: 'updated a module',
+    discount_code_created: 'created a discount code',
+    discount_code_disabled: 'disabled a discount code',
+  };
+  events.replaceChildren();
+  for (const event of data.events) {
+    const row = document.createElement('li');
+    const timestamp = new Date(event.occurred_at).toLocaleString();
+    const target = event.resource_key ? ` · ${event.resource_key}` : '';
+    row.textContent = `${timestamp} — ${event.actor} ${labels[event.action] ?? event.action}${target}`;
+    events.append(row);
+  }
+}
+
+const settings = adminSettings(() => loadAudit().catch(() => {
+  status.textContent = 'Settings saved. Audit events could not be refreshed.';
+}));
 
 async function load() {
   try {
@@ -15,16 +42,8 @@ async function load() {
       });
       if (!opened.ok) throw new Error((await opened.json()).detail);
     }
-    const response = await fetch('/api/dashboard');
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail);
-    connection.textContent = `${data.actor} connected to ${data.database}`;
-    for (const event of data.events) {
-      const row = document.createElement('li');
-      const timestamp = new Date(event.occurred_at).toLocaleString();
-      row.textContent = `${timestamp} — ${event.actor} opened an admin session`;
-      events.append(row);
-    }
+    await loadAudit();
+    settings.load();
     status.textContent = 'Local admin session active.';
     dashboard.hidden = false;
   } catch (error) {
