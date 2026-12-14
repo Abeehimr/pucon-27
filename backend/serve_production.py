@@ -3,7 +3,6 @@
 from ipaddress import ip_address
 import os
 
-import uvicorn
 
 
 def trusted_proxy_address(value: str) -> str:
@@ -14,6 +13,8 @@ def trusted_proxy_address(value: str) -> str:
 
 
 if __name__ == "__main__":
+    import uvicorn
+
     try:
         proxy = trusted_proxy_address(os.environ.get("PUCON_TRUSTED_PROXY_IP", ""))
     except ValueError as error:

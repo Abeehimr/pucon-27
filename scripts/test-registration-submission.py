@@ -5,6 +5,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import ssl
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -16,6 +17,9 @@ from participant_cards import keyed_digest
 
 assert os.environ.get("PGDATABASE") == "pucon_cards_test"
 directory = Path(os.environ["PUCON_RECEIPT_DIR"])
+base_url = os.getenv("PUCON_FIXTURE_API_ORIGIN", "http://127.0.0.1:8000")
+ca_file = os.getenv("PUCON_FIXTURE_TLS_CA")
+tls_context = ssl.create_default_context(cafile=ca_file) if ca_file else None
 output = BytesIO()
 Image.new("RGB", (80, 50), "white").save(output, "PNG")
 receipt = output.getvalue()
@@ -54,12 +58,12 @@ def post(payload, key=None, image=receipt):
         'Content-Type: image/png\r\n\r\n'.encode(), image,
         f'\r\n--{boundary}--\r\n'.encode(),
     ))
-    request = Request("http://127.0.0.1:8000/api/registrations", data=body, headers={
+    request = Request(base_url + "/api/registrations", data=body, headers={
         "Content-Type": f"multipart/form-data; boundary={boundary}",
         "Idempotency-Key": str(key or uuid4()),
     })
     try:
-        response = urlopen(request, timeout=15)
+        response = urlopen(request, timeout=15, context=tls_context)
     except HTTPError as error:
         response = error
     with response:
@@ -115,7 +119,7 @@ async def verify():
         assert (left if left[0] == 409 else right)[1]["code"] == "full"
         assert await connection.fetchval("SELECT count(*) FROM registrations") == 3
         assert len(set(directory.iterdir()) - before) == 3
-        with urlopen("http://127.0.0.1:8000/api/modules", timeout=5) as response:
+        with urlopen(base_url + "/api/modules", timeout=5, context=tls_context) as response:
             quiz = next(row for row in json.load(response) if row["slug"] == "quiz-competition")
         assert quiz["availability"] == "full"
     finally:

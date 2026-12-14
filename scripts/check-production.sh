@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+docker info --format '{{.ServerVersion}}' >/dev/null
+run_dir=$(mktemp -d)
+suffix=$(basename "$run_dir" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')
+project="pucon-release-check-$suffix"
+caddy="$project-caddy"
+export PUCON_PROXY_NETWORK="$project-edge"
+export PUCON_API_HOST=pucon.fixture.invalid
+export PUCON_API_IMAGE="$project-api:fixture"
+export PUCON_FRONTEND_IMAGE="$project-frontend:fixture"
+export PUCON_DB_PASSWORD=fixture-owner-not-for-production
+export PUCON_PUBLIC_DB_PASSWORD=fixture-public-not-for-production
+export PUCON_ADMIN_DB_NAME=pucon_cards_test
+export PUCON_ADMIN_PORT=8765
+export PUCON_ADMIN_DB_PASSWORD_FILE="$run_dir/admin-password"
+export PUCON_TRUSTED_PROXY_IP=192.0.2.2
+printf '%s\n' fixture-admin-not-for-production > "$PUCON_ADMIN_DB_PASSWORD_FILE"
+chmod 0444 "$PUCON_ADMIN_DB_PASSWORD_FILE"
+cat > "$run_dir/no-admin-port.yaml" <<'YAML'
+services:
+  admin:
+    ports: !reset []
+YAML
+# The fixture uses its own Caddy CA, not public DNS or ACME.
+sed '/^{$PUCON_SITE_ADDRESS} {/a\    tls internal' deploy/pucon.Caddyfile > "$run_dir/Caddyfile"
+chmod 0444 "$run_dir/Caddyfile"
+compose=(docker compose -p "$project" -f compose.yaml -f compose.prod.yaml -f compose.cards-test.yaml
+         -f compose.admin-server.yaml -f "$run_dir/no-admin-port.yaml")
+
+cleanup() {
+    local status=$?
+    if (( status != 0 )); then
+        "${compose[@]}" logs --no-color --tail 80 >&2 || true
+        docker logs "$caddy" >&2 || true
+    fi
+    "${compose[@]}" down --volumes --rmi local || true
+    docker rm -fv "$caddy" >/dev/null 2>&1 || true
+    docker network rm "$PUCON_PROXY_NETWORK" >/dev/null 2>&1 || true
+    docker image rm "$PUCON_FRONTEND_IMAGE" "$PUCON_API_IMAGE" >/dev/null 2>&1 || true
+    rm -f -- "$run_dir/admin-password" "$run_dir/no-admin-port.yaml" "$run_dir/Caddyfile" "$run_dir/root.crt"
+    rmdir "$run_dir" || true
+    return "$status"
+}
+trap cleanup EXIT
+
+docker network create "$PUCON_PROXY_NETWORK" >/dev/null
+docker run -d --name "$caddy" --network "$PUCON_PROXY_NETWORK" --network-alias "$PUCON_API_HOST" \
+    -e "PUCON_SITE_ADDRESS=$PUCON_API_HOST" \
+    -v "$run_dir/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
+export PUCON_TRUSTED_PROXY_IP=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$PUCON_PROXY_NETWORK\").IPAddress}}" "$caddy")
+docker exec "$caddy" caddy validate --config /etc/caddy/Caddyfile
+"${compose[@]}" up -d --wait db
+"${compose[@]}" build api frontend admin
+"${compose[@]}" run --rm --no-deps -e PGUSER=pucon -e "PGPASSWORD=$PUCON_DB_PASSWORD" api python -m migrate
+"${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U pucon -d pucon_cards_test <<'SQL'
+ALTER ROLE pucon_public LOGIN PASSWORD 'fixture-public-not-for-production';
+ALTER ROLE pucon_admin LOGIN PASSWORD 'fixture-admin-not-for-production';
+SQL
+"${compose[@]}" up -d --no-build --wait api frontend admin
+
+api_id=$("${compose[@]}" ps -q api)
+client_ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$PUCON_PROXY_NETWORK\").IPAddress}}" "$api_id")
+# Wait for Caddy to publish the fixture CA. It is copied only into the test client.
+for _ in $(seq 1 20); do
+    if docker cp "$caddy:/data/caddy/pki/authorities/local/root.crt" "$run_dir/root.crt" 2>/dev/null; then break; fi
+    sleep 1
+done
+chmod 0644 "$run_dir/root.crt"
+docker cp "$run_dir/root.crt" "$api_id:/tmp/pucon-fixture-ca.crt"
+exec_owner=("${compose[@]}" exec -T -e PGUSER=pucon -e "PGPASSWORD=$PUCON_DB_PASSWORD"
+            -e "PUCON_FIXTURE_API_ORIGIN=https://$PUCON_API_HOST"
+            -e PUCON_FIXTURE_TLS_CA=/tmp/pucon-fixture-ca.crt -e "PUCON_FIXTURE_CLIENT_IP=$client_ip" api)
+"${exec_owner[@]}" python - < scripts/test-production-edge.py
+
+"${exec_owner[@]}" python - < scripts/seed-participant-cards.py
+"${exec_owner[@]}" python - < scripts/test-registration-submission.py
+"${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U pucon -d pucon_cards_test <<'SQL'
+UPDATE registrations r SET created_at = CASE
+    WHEN p.transfer_reference = 'TRANS-1' THEN '2027-01-02T18:59:59Z'::timestamptz
+    WHEN p.transfer_reference = 'trans- 1' THEN '2027-01-02T19:00:00Z'::timestamptz
+    ELSE '2027-01-03T08:00:00Z'::timestamptz END
+FROM registration_payments p WHERE p.registration_id = r.id;
+SQL
+launch_link=$("${compose[@]}" exec -T admin python local_admin.py --launch-link)
+[[ "$launch_link" == *'#token='* ]]
+"${compose[@]}" exec -T -e "FIXTURE_LAUNCH_TOKEN=${launch_link##*#token=}" admin python - < scripts/test-registration-admin.py
+# Change a closed module through the actual admin role, then read it through Caddy.
+"${compose[@]}" exec -T -e PGPASSWORD=fixture-admin-not-for-production db psql -v ON_ERROR_STOP=1 \
+    -h 127.0.0.1 -U pucon_admin -d pucon_cards_test -c \
+    "SELECT pucon_api.update_module_settings('web-hackathon', false, 2, 4, NULL, NULL, NULL, NULL, 100000, NULL, NULL)"
+"${exec_owner[@]}" python - <<'PY'
+import json
+import os
+import ssl
+from urllib.request import urlopen
+context = ssl.create_default_context(cafile=os.environ["PUCON_FIXTURE_TLS_CA"])
+with urlopen(os.environ["PUCON_FIXTURE_API_ORIGIN"] + "/api/modules", context=context, timeout=5) as response:
+    web = next(row for row in json.load(response) if row["slug"] == "web-hackathon")
+assert web["availability"] == "closed" and (web["min_team_size"], web["max_team_size"]) == (2, 4)
+print("Production-shaped TLS, registration, admin isolation and shared settings checks passed.")
+PY
