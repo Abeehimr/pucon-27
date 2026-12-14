@@ -20,6 +20,7 @@ import uvicorn
 
 from settings import settings_router
 from registrations import registrations_router
+from reporting import reporting_router
 
 ASSETS = Path(__file__).parent
 DATABASE_USER = "pucon_admin"
@@ -161,6 +162,7 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
 
     app.include_router(settings_router(pool, require_session))
     app.include_router(registrations_router(pool, require_session, receipt_directory))
+    app.include_router(reporting_router(pool, require_session))
     return app
 
 
