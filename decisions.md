@@ -36,6 +36,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-023 | **Approved.** Run the private admin as an always-running Docker service on the organizer’s server. Reach the admin HTTP port through SSH, pair with a one-time link, use a mounted database secret and read receipts from a read-only volume. Keep the keychain launcher for local development. |
 | D-024 | **Approved.** Fix participant details without changing CNIC. Flag affected rosters if academic corrections make them ineligible. Keep original receipts. Correct or resolve payment flags before confirmation and block confirmed payment edits that introduce a mismatch or reused reference. Reversal and cancellation require an audit reason. |
 | D-025 | **Approved.** Share filters across registration reporting, dashboard analytics and CSV. The regular CSV has one row per registration. Defer the full-CNIC export. |
+| D-026 | **Approved.** Prepare the deployment branch for review before touching the server. The existing Caddy container shares a Docker network with the frontend and API. Supply the production hostname later. Keep PostgreSQL and admin off the proxy network. |
 
 ## Workstream split
 

@@ -1,10 +1,36 @@
 name: pucon-production
 
 services:
+  frontend:
+    image: ${PUCON_FRONTEND_IMAGE:?Set PUCON_FRONTEND_IMAGE to a release tag}
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        PUCON_API_HOST: ${PUCON_API_HOST:?Set PUCON_API_HOST to the public PUCON hostname}
+    restart: unless-stopped
+    networks:
+      proxy:
+        aliases:
+          - pucon-frontend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   api:
     image: ${PUCON_API_IMAGE:?Set PUCON_API_IMAGE to a release tag}
     restart: unless-stopped
+    command: ["python", "-m", "serve_production"]
+    ports: !reset []
+    networks:
+      default: {}
+      proxy:
+        aliases:
+          - pucon-api
     environment:
+      PUCON_TRUSTED_PROXY_IP: ${PUCON_TRUSTED_PROXY_IP:?Set PUCON_TRUSTED_PROXY_IP to the Caddy network address}
       PGUSER: pucon_public
       PGPASSWORD: ${PUCON_PUBLIC_DB_PASSWORD:?Set PUCON_PUBLIC_DB_PASSWORD}
       PUCON_FRONTEND_ORIGINS: ${PUCON_FRONTEND_ORIGINS:-}
@@ -19,3 +45,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
+
+networks:
+  proxy:
+    external: true
+    name: ${PUCON_PROXY_NETWORK:?Set PUCON_PROXY_NETWORK to the network shared with Caddy}

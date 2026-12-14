@@ -1,0 +1,28 @@
+{$PUCON_SITE_ADDRESS} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob:; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+    }
+
+    handle /api/receipts/validate {
+        request_body {
+            max_size 1000000
+        }
+        reverse_proxy pucon-api:8000
+    }
+
+    handle /api/* {
+        request_body {
+            max_size 1250000
+        }
+        reverse_proxy pucon-api:8000
+    }
+
+    handle {
+        reverse_proxy pucon-frontend:8080
+    }
+}
