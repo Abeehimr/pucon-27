@@ -61,7 +61,7 @@ async def verify():
         else:
             raise AssertionError("A module without team sizes could open")
 
-        await connection.execute("UPDATE module_settings SET is_open = true WHERE slug = $1", "quiz-competition")
+        await connection.execute("UPDATE module_settings SET is_open = true, fee_paisa = 100000 WHERE slug = $1", "quiz-competition")
         assert modules()["quiz-competition"]["availability"] == "open"
         await connection.execute("UPDATE module_settings SET deadline_at = $1 WHERE slug = $2",
                                  datetime(2000, 1, 1, tzinfo=UTC), "quiz-competition")

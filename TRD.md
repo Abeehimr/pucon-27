@@ -107,6 +107,15 @@ Deploy PostgreSQL with the loopback-only `compose.admin-tunnel.yaml` overlay whe
 
 Run `uv run --no-project --with-requirements admin/requirements.txt python -m unittest discover -s admin -v` for the local session tests. Run `./scripts/check-local-admin.sh` to exercise registration and retry as the restricted public role, verify denied writes and confirm the admin audit permissions in a disposable database. The public role can still access card details through the approved digest lookup and append data through the registration operations. Separating roles limits what it can change.
 
+## Test local module and discount settings
+
+Stop any earlier local admin process and apply the latest migration using the [local admin setup](#run-the-local-admin-app). Launch the app again with uv and open the one-time link.
+
+- Choose a closed module with unset rules. Try opening it without a fee to see the validation error. Set minimum and maximum team sizes, a positive fee in PKR, and open it. The same module should appear in the public registration selector on a reload.
+- On a module with active entries, its roster fields are locked. Change the entry fee or cap and save. Existing bills stay unchanged and new quotes use the current price. The capacity display counts pending and confirmed registrations.
+- Create a sample code such as `SAVE100` for PKR 100. Apply it to a quote where it beats any FCIT saving. Disable the code and confirm public quotes reject it. Recent audit events should show each settings change.
+- Run `./scripts/check-local-admin.sh` for the isolated PostgreSQL and public API checks. Use the local admin unit-test command above to check request validation, authorization and Pakistan-time conversion.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.

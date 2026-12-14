@@ -39,6 +39,9 @@ BEGIN
         OR has_table_privilege(current_user, 'admin_audit', 'SELECT,UPDATE,DELETE,INSERT')
         OR has_schema_privilege(current_user, 'pucon_api', 'CREATE')
         OR has_function_privilege(current_user, 'pucon_api.record_admin_session()', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.create_discount_code(text,text,integer)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.disable_discount_code(text)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.update_module_settings(text,boolean,integer,integer,integer,integer,timestamptz,integer,integer,text,integer)', 'EXECUTE')
     THEN RAISE EXCEPTION 'Public role has admin privileges';
     END IF;
 
@@ -69,4 +72,82 @@ SQL
 "${compose[@]}" up -d --wait --wait-timeout 120 api
 "${compose[@]}" exec -T -e PGUSER=pucon -e PGPASSWORD=local-pucon-only api python - < scripts/seed-participant-cards.py
 "${compose[@]}" exec -T -e PGUSER=pucon -e PGPASSWORD=local-pucon-only api python - < scripts/test-registration-submission.py
-echo "Restricted API registration and admin audit checks passed."
+"${compose[@]}" exec -T -e PGPASSWORD=admin-database-fixture-only db psql -v ON_ERROR_STOP=1 \
+    -h 127.0.0.1 -U pucon_admin -d pucon_cards_test <<'SQL'
+DO $$
+BEGIN
+    BEGIN
+        PERFORM pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        RAISE EXCEPTION 'Opened a module without a fee';
+    EXCEPTION WHEN check_violation THEN NULL;
+    END;
+END
+$$;
+SELECT pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, 100000, NULL, NULL);
+SELECT pucon_api.create_discount_code('ADMINTEST', 'fixed', 20000);
+DO $$
+BEGIN
+    BEGIN
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, 1, 8, NULL, 2, 110000, 'percentage', 1000);
+        RAISE EXCEPTION 'Changed roster constraints with active entries';
+    EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
+    END;
+END
+$$;
+SELECT pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000);
+SQL
+"${compose[@]}" exec -T api python - <<'PYTHON'
+import json
+from urllib.request import Request, urlopen
+
+with urlopen("http://127.0.0.1:8000/api/modules", timeout=5) as response:
+    modules = {row["slug"]: row["availability"] for row in json.load(response)}
+assert modules["web-hackathon"] == "open"
+assert modules["quiz-competition"] == "full"
+
+payload = json.dumps(dict(module_slug="web-hackathon", id_number="0000000000001",
+                          discount_code="ADMINTEST")).encode()
+request = Request("http://127.0.0.1:8000/api/registration/quote", data=payload,
+                  headers={"Content-Type": "application/json"})
+with urlopen(request, timeout=5) as response:
+    assert json.load(response)["payable_paisa"] == 80000
+PYTHON
+"${compose[@]}" exec -T -e PGPASSWORD=admin-database-fixture-only db psql -v ON_ERROR_STOP=1 \
+    -h 127.0.0.1 -U pucon_admin -d pucon_cards_test <<'SQL'
+SELECT pucon_api.disable_discount_code('ADMINTEST');
+SELECT pucon_api.disable_discount_code('ADMINTEST');
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM admin_audit WHERE actor = 'pucon_admin'
+        AND action = 'discount_code_disabled' AND resource_key = 'ADMINTEST'
+        AND (before_settings->>'enabled')::boolean AND NOT (after_settings->>'enabled')::boolean) <> 1
+        OR NOT EXISTS (SELECT FROM admin_audit WHERE actor = 'pucon_admin'
+            AND action = 'module_settings_updated' AND resource_key = 'quiz-competition'
+            AND (after_settings->>'fee_paisa')::int = 110000)
+    THEN RAISE EXCEPTION 'Missing or duplicate settings audit event';
+    END IF;
+END
+$$;
+SQL
+"${compose[@]}" exec -T api python - <<'PYTHON'
+import json
+from urllib.request import Request, urlopen
+payload = json.dumps(dict(module_slug="web-hackathon", id_number="0000000000001",
+                          discount_code="ADMINTEST")).encode()
+request = Request("http://127.0.0.1:8000/api/registration/quote", data=payload,
+                  headers={"Content-Type": "application/json"})
+with urlopen(request, timeout=5) as response:
+    quote = json.load(response)
+assert quote["payable_paisa"] == 100000 and quote["code_status"] == "unavailable"
+PYTHON
+"${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U pucon -d pucon_cards_test <<'SQL'
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM registrations) <> 3
+        OR EXISTS (SELECT FROM registrations WHERE fee_paisa <> 100000)
+    THEN RAISE EXCEPTION 'A settings update changed a previously submitted bill';
+    END IF;
+END
+$$;
+SQL
+echo "Restricted API registration, admin settings and audit checks passed."

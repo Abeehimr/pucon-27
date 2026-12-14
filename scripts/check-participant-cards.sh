@@ -100,13 +100,13 @@ import asyncpg
 async def clear_fee():
     connection = await asyncpg.connect(timeout=5)
     try:
-        await connection.execute("UPDATE module_settings SET fee_paisa = NULL WHERE slug = $1",
+        await connection.execute("UPDATE module_settings SET fee_paisa = NULL, is_open = false WHERE slug = $1",
                                  "quiz-competition")
     finally:
         await connection.close()
 
 
 asyncio.run(clear_fee())
-assert quote(saved) == (409, {"detail": "Pricing is not set for this module."})
+assert quote(saved) == (409, {"detail": "Registration is closed for this module."})
 print("Pricing totals, discount precedence, code validation and availability passed.")
 PY
