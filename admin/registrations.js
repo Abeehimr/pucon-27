@@ -42,6 +42,8 @@ export function adminRegistrations(onSaved) {
     editingCard = undefined;
     detailPanel.hidden = true;
     receipt.hidden = true;
+    receipt.onload = null;
+    receipt.onerror = null;
     receipt.removeAttribute('src');
     find('#registration-members').replaceChildren();
     results.replaceChildren();

@@ -17,11 +17,11 @@ V1 used Cloudflare Pages. For V2, build the generated `dist/` into a static fron
 
 ## V2 architecture
 
-- Keep the Node static build and existing public routes in the frontend Docker image. The public form stays at `/registration/`. Run the admin app locally from its separate entry point. The public API and frontend image contain no admin routes.
+- Keep the Node static build and existing public routes in the frontend Docker image. The public form stays at `/registration/`. Run the production admin in its separate private Docker service. Use the local launcher for development. The public API and frontend image contain no admin routes.
 - Run the public frontend, FastAPI and PostgreSQL through Docker Compose in production. Run FastAPI and PostgreSQL through Compose in development and tests. Maintain the frontend and API Dockerfiles and Compose configurations in the repository.
-- Use a local PostgreSQL container for development and a separate local test stack with synthetic data and isolated volumes. Keep PostgreSQL on the Compose network and bind local API access to loopback. Store receipts in a private volume. V2-J can read them through private SSH access from the local admin app.
+- Use a local PostgreSQL container for development and a separate local test stack with synthetic data and isolated volumes. Keep PostgreSQL on the Compose network and bind local API access to loopback. Store receipts in a private volume. The private admin container mounts the receipt volume read-only. The public API exposes no receipt download.
 - Run the production API and PostgreSQL on the organizer’s Docker server. Reuse the API image and PostgreSQL version, persist the database and receipt volumes across restarts, and supply production credentials at runtime. The existing app keeps host port 80.
-- Restrict public API origins to configured frontend origins. In production, use separate PostgreSQL roles for migrations, the public API and the local organizer. The admin app requires a one-time local launch link and stores the DB password in the OS credential store. Keep public API credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
+- Restrict public API origins to configured frontend origins. In production, use separate PostgreSQL roles for migrations, the public API and the local organizer. The production admin requires an SSH tunnel and a one-time browser link. It reads its DB password from a mounted secret. The development launcher uses the OS credential store. Keep public API credentials and encryption keys server-side. Keep FCIT domains, payment instructions and support contact in deployment configuration.
 - Verify image builds, health checks, database connectivity, private receipt storage and restart persistence in Docker. Verify test resets leave development data intact. Rebuild and retest the image when runtime dependencies change. Use no metered overage services.
 
 ## Run the V2-A stack
@@ -38,11 +38,11 @@ The backend uses uv for dependency resolution and installation. From the website
 - Add a site block for the PUCON hostname in the existing Caddy configuration. Proxy `/api/*` to FastAPI with the prefix intact and send all other requests to the frontend service. Keep the existing Caddy sites and listeners in place. Use its automatic HTTPS setup and verify DNS and certificate issuance for the new hostname. [Caddy routing](https://caddyserver.com/docs/caddyfile/directives/handle), [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 - Build the frontend with `PUCON_API_ORIGIN` set to the public PUCON HTTPS origin so the browser reaches `/api/*` under the same hostname. In the backend, set `PUCON_API_HOST` to that hostname without the scheme. Preserve the public Host header and configure trusted proxy forwarding for client rate limits. Keep the public assets and API under the same HTTPS origin.
 - Store release image tags, host port overrides, public hostname and runtime secrets in an untracked production environment file. Use separate `PUCON_DB_PASSWORD` and `PUCON_PUBLIC_DB_PASSWORD` values. Validate the Compose config and follow the [database role setup](#run-the-local-admin-app) before starting the public API.
-- During V2-M, validate the Caddy config, then confirm that the existing app still works and that PUCON serves the frontend and proxied API over HTTPS. Keep the local admin app separate and connect it to the same production database through the [SSH tunnel](#run-the-local-admin-app).
+- During V2-M, validate the Caddy config, then confirm that the existing app still works and that PUCON serves the frontend and proxied API over HTTPS. Keep the [private admin service](#deploy-the-private-admin-service) separate and connect your browser through SSH.
 
 ## How admin changes reach the public site
 
-The local admin app writes to the same PostgreSQL database that FastAPI reads. The registration page reads module availability when it loads and requests pricing from FastAPI. Reload an already-open page to see the updated module list. New quotes use current fees and enabled codes, and final submission rechecks them. Existing registrations keep their submitted bills. Settings changes need no frontend rebuild. An admin app connected to the local test database changes test data only.
+The admin app writes to the same PostgreSQL database that FastAPI reads. The registration page reads module availability when it loads and requests pricing from FastAPI. Reload an already-open page to see the updated module list. New quotes use current fees and enabled codes, and final submission rechecks them. Existing registrations keep their submitted bills. Settings changes need no frontend rebuild. An admin app connected to the local test database changes test data only.
 
 ## Verify V2-B module settings
 
@@ -113,7 +113,7 @@ Enter the admin database password when prompted the first time. The app verifies
 
 For production, start PostgreSQL before the public API. Use the migration owner interactively with `docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml run --rm --no-deps api python -m migrate --owner pucon`. Give `pucon_public` and `pucon_admin` distinct passwords via `\password` and enable each role with `ALTER ROLE ... LOGIN`. Put only the public role password in the API configuration as `PUCON_PUBLIC_DB_PASSWORD`. Keep owner access for migrations. Do not reuse existing owner or public credentials for the local admin app.
 
-Deploy PostgreSQL with the loopback-only `compose.admin-tunnel.yaml` overlay when you need SSH forwarding. From your computer, open the tunnel with `ssh -N -L 127.0.0.1:55432:127.0.0.1:55432 <ssh-user>@<server>`, then use the same uv launch command. Never publish the PostgreSQL port on a public interface. The admin app runs on your machine and is excluded from both deployment builds. Its future receipt access uses SSH and is added in V2-J.
+The loopback PostgreSQL overlay in the commands above is for development. In production the admin uses the database over its private Docker network. Connect to the admin HTTP port through SSH.
 
 Run `uv run --no-project --with-requirements admin/requirements.txt python -m unittest discover -s admin -v` for the local session tests. Run `./scripts/check-local-admin.sh` to exercise registration and retry as the restricted public role, verify denied writes and confirm the admin audit permissions in a disposable database. The public role can still access card details through the approved digest lookup and append data through the registration operations. Separating roles limits what it can change.
 
@@ -125,6 +125,34 @@ Stop any earlier local admin process and apply the latest migration using the [l
 - On a module with active entries, its roster fields are locked. Change the entry fee or cap and save. Existing bills stay unchanged and new quotes use the current price. The capacity display counts pending and confirmed registrations.
 - Create a sample code such as `SAVE100` for PKR 100. Apply it to a quote where it beats any FCIT saving. Disable the code and confirm public quotes reject it. Recent audit events should show each settings change.
 - Run `./scripts/check-local-admin.sh` for the isolated PostgreSQL and public API checks. Use the local admin unit-test command above to check request validation, authorization and Pakistan-time conversion.
+
+## Deploy the private admin service
+
+After applying migration 009 with the owner role, set the server-only `PUCON_ADMIN_DB_PASSWORD_FILE` to a secret file outside the repository. Put the `pucon_admin` password in that file, and make it readable by the container’s UID 10001. Protect it from other users on the server. Set `PUCON_ADMIN_DB_NAME` if the database name differs from `pucon`. Choose an unused `PUCON_ADMIN_PORT` such as 8765. Use the same host and local forwarding port so the admin’s Host and Origin checks match.
+
+Start the private service on the server:
+
+```bash
+docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml -f compose.admin-server.yaml up -d --build --wait admin
+```
+
+From your computer, forward the admin HTTP port over SSH:
+
+```bash
+ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 <ssh-user>@<server>
+```
+
+In a second SSH session on the server, request a private browser link:
+
+```bash
+docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml -f compose.admin-server.yaml exec admin python local_admin.py --launch-link
+```
+
+Open the printed link on your computer within five minutes. Keep it private. The browser session expires after eight hours or when you lock it. Use another link to pair again. Keep the admin service off Caddy and keep PostgreSQL unexposed in production. The admin mounts receipts read-only and can render them only through a paired session.
+
+## Test registration and payment administration
+
+Run `./scripts/check-registration-admin.sh` to build the isolated public and admin services with synthetic entries. It checks session pairing, private receipt viewing, corrected transfer flags, repeat confirmation, reversal, cancellation, roster and card corrections, and audit records. In the browser, use **Registrations** to open a recent entry or paste a UUID, view its receipt, edit its roster or transfer details, and confirm payment after fixing flagged amounts or duplicate references. Reversal and cancellation require a reason. Original bills and receipts are preserved.
 
 ## V2 implementation records
 

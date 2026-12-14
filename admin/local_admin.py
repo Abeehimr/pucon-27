@@ -165,7 +165,7 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
 
 
 def system_keyring():
-    # Use OS-backed stores explicitly. Never fall back to a plaintext keyring.
+    # Development uses an OS-backed credential store.
     if sys.platform.startswith("linux"):
         from keyring.backends.SecretService import Keyring
     elif sys.platform == "darwin":

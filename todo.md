@@ -172,11 +172,12 @@ Requires V2-B, V2-D and V2-H for integration.
 
 Requires V2-E, V2-F and V2-H for integration.
 
-- [ ] Build the registration detail view with authorized receipt access and duplicate transfer review.
-- [ ] Implement participant card and payment corrections.
-- [ ] Implement roster and captain changes, with rule checks and the original bill preserved.
-- [ ] Implement payment confirmation, reversal and cancellation with audit history.
-- [ ] Test admin access, repeat confirmation and the effects of reversals and cancellations.
+- [x] Run the production admin in a private Docker service with an SSH tunnel and one-time browser links.
+- [x] Build registration details, duplicate transfer review and authenticated receipt viewing on a read-only mount.
+- [x] Add participant card, payment, roster and captain corrections with original bills and receipts preserved.
+- [x] Add payment confirmation, reversal and cancellation with audit records.
+- [x] Add isolated integration checks for session, receipts, statuses and corrections.
+- [ ] Run the Docker integration checks and verify the admin app through the server’s SSH tunnel.
 
 ### V2-L · Analytics, filters and exports
 
@@ -198,7 +199,7 @@ Requires V2-A through V2-J and V2-L. V2-K moved to V3-D.
 - [ ] Build and verify the static frontend Docker image and add it to production Compose.
 - [ ] Confirm how Caddy runs on the server and reserve free loopback ports or a shared Docker network for the PUCON upstreams. Keep the existing port-80 app working.
 - [ ] Add the PUCON hostname to Caddy and route the public pages and `/api/*` over the same HTTPS origin. Carry over response headers and upload limits. Verify HTTPS and the existing app before launch.
-- [ ] Verify the local admin SSH tunnel reaches the same production database as FastAPI. With registration closed, run smoke tests and verify that a module setting saved in admin is visible through the public API.
+- [ ] Verify the SSH tunnel reaches the private admin service and that both apps use the same production database. With registration closed, run smoke tests and verify that a module setting saved in admin is visible through the public API.
 - [ ] Get launch approval and verify registration opens for the intended modules.
 
 ## V3 backlog

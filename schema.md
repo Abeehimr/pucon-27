@@ -29,6 +29,7 @@ For each approved change, record the migration file, decision ID and changes to 
 | `006_registration_submission.sql` | D-018 | Adds registrations, roster memberships, payment evidence and an active-entry count view. |
 | `007_local_admin_roles.sql` | D-019 | Creates restricted runtime roles, bounded registration operations, a payment-review view and the admin audit table. |
 | `008_admin_module_settings.sql` | D-020 | Requires pricing for open modules, preserves Quiz and Junior CP rules, and adds audited local admin settings operations. |
+| `009_admin_registrations.sql` | D-023, D-024 | Adds secured registration-management views and functions, normalizes transfer keys and migrates roster keys. |
 
 ## V2-B tables
 
@@ -78,3 +79,9 @@ V2-E adds no database tables. The validation endpoint inspects the image without
 Open modules require a positive fee. Migration 008 closes legacy open modules without a fee. Quiz team size is fixed at three and Junior CP restricts semesters to 1–4.
 
 `admin_audit` adds optional `resource_key` text and before-and-after JSONB settings. The admin role can use specific functions to update module settings, create active codes, and disable codes. The functions hold the module or code lock while writing the change and audit record together. Settings changes do not update existing registrations or bills.
+
+## V2-J registration management
+
+`registrations.review_bill` flags a possible discount eligibility change after a captain change or a change to the captain’s email domain. It does not alter the stored fee. Active roster keys derive from sorted internal participant IDs. Migration 009 recalculates existing keys, so future submissions and organizer edits use the same duplicate check without using the encrypted CNIC.
+
+The private payment-review view computes duplicate references from the current normalized transfer keys, excluding cancelled counterparts. The private registration detail view derives roster eligibility from current participant cards and module rules. It joins the payment record and preserves the original receipt reference. The admin role receives SELECT on the private views and execute rights on audited correction and status functions. The public role cannot use those views or functions.

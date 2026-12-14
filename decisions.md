@@ -29,10 +29,12 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-016 | **Approved.** Show pricing on the real registration page. An invalid code shows an error and clears the field. Equal savings produce the same total. Every registration bill stays positive. |
 | D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
 | D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
-| D-019 | **Approved.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
+| D-019 | **Production access superseded by D-023.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
 | D-020 | **Approved.** Require team sizes and a positive fee before opening. Lock team size and semester rules while active entries exist. Discount definitions stay fixed after creation. Disable and replace a code when an offer changes. |
 | D-021 | **Approved.** Deploy the backend Compose stack on the organizer’s Docker server. Keep the existing app on host port 80 and give FastAPI a separate, available loopback host port. D-022 extends this to the frontend and Caddy. |
 | D-022 | **Approved.** Deploy the frontend as a Docker image on the same server and use the existing Caddy setup for HTTPS. Serve frontend and API under one public hostname and preserve the existing application. |
+| D-023 | **Approved.** Run the private admin as an always-running Docker service on the organizer’s server. Reach the admin HTTP port through SSH, pair with a one-time link, use a mounted database secret and read receipts from a read-only volume. Keep the keychain launcher for local development. |
+| D-024 | **Approved.** Fix participant details without changing CNIC. Flag affected rosters if academic corrections make them ineligible. Keep original receipts. Correct or resolve payment flags before confirmation and block confirmed payment edits that introduce a mismatch or reused reference. Reversal and cancellation require an audit reason. |
 
 ## Workstream split
 
