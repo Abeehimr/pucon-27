@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!requirements.txt
+!local_admin.py
+!settings.py
+!registrations.py
+!index.html
+!admin.js
+!settings.js
+!registrations.js
+!admin.css

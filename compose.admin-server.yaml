@@ -1,0 +1,32 @@
+services:
+  db:
+    networks:
+      - default
+      - admin-db
+
+  admin:
+    build: ./admin
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGDATABASE: ${PUCON_ADMIN_DB_NAME:-pucon}
+      PUCON_ADMIN_PORT: ${PUCON_ADMIN_PORT:-8765}
+      PUCON_ADMIN_DB_PASSWORD_FILE: /run/secrets/pucon_admin_db_password
+    secrets:
+      - pucon_admin_db_password
+    ports:
+      - "127.0.0.1:${PUCON_ADMIN_PORT:-8765}:8765"
+    networks:
+      - admin-db
+    volumes:
+      - receipts:/receipts:ro
+
+networks:
+  admin-db:
+    internal: true
+
+secrets:
+  pucon_admin_db_password:
+    file: ${PUCON_ADMIN_DB_PASSWORD_FILE:?Set PUCON_ADMIN_DB_PASSWORD_FILE to the mounted secret path}
