@@ -1,0 +1,14 @@
+FROM node:24-alpine AS build
+WORKDIR /site
+COPY package.json .
+COPY src/ src/
+COPY brand/ brand/
+ARG PUCON_API_HOST
+RUN test -n "$PUCON_API_HOST" \
+    && PUCON_API_ORIGIN="https://${PUCON_API_HOST}" npm run build \
+    && rm dist/_headers
+
+FROM nginxinc/nginx-unprivileged:1.28-alpine
+COPY deploy/frontend-nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /site/dist/ /usr/share/nginx/html/
+EXPOSE 8080

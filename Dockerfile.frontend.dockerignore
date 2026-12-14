@@ -1,0 +1,9 @@
+*
+!package.json
+!Dockerfile.frontend
+!src/
+!src/**
+!brand/
+!brand/**
+!deploy/
+!deploy/frontend-nginx.conf
