@@ -195,7 +195,9 @@ Requires V2-A through V2-J and V2-L. V2-K moved to V3-D.
 - [ ] Recheck existing public routes, mobile layout and accessibility.
 - [ ] Configure approved module rules, fees, caps, deadlines, FCIT domains and payment instructions.
 - [ ] Configure the organizer’s local admin role, SSH access, support contact and production runtime credentials.
-- [ ] Deploy the Compose stack and connect the Pages frontend to the production HTTPS API. Run smoke tests with registration closed.
+- [ ] Verify an unused loopback host port on the organizer’s Docker server and configure `PUCON_API_PORT`. Keep the existing app on port 80.
+- [ ] Confirm the public HTTPS API hostname and ingress. Deploy the production Compose stack and connect Cloudflare Pages to the HTTPS API.
+- [ ] Verify the local admin SSH tunnel reaches the same production database as FastAPI. With registration closed, run smoke tests and verify that a module setting saved in admin is visible through the public API.
 - [ ] Get launch approval and verify registration opens for the intended modules.
 
 ## V3 backlog

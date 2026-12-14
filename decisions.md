@@ -31,6 +31,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
 | D-019 | **Approved.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
 | D-020 | **Approved.** Require team sizes and a positive fee before opening. Lock team size and semester rules while active entries exist. Discount definitions stay fixed after creation. Disable and replace a code when an offer changes. |
+| D-021 | **Approved.** Deploy the backend Compose stack on the organizer’s Docker server. Keep the existing app on host port 80 and give FastAPI a separate, available loopback host port. D-009 still governs Pages frontend hosting. |
 
 ## Workstream split
 
@@ -42,4 +43,4 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 
 - Define API contracts and database constraints before implementing the workstreams that share them.
 - Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and production SSH access. Keep credentials out of this log.
-- Confirm the production Docker host and HTTPS API endpoint before V2 deployment.
+- Confirm the free host port, public HTTPS API hostname and ingress on the organizer’s Docker server before V2 deployment.
