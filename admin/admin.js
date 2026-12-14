@@ -1,3 +1,4 @@
+import { adminRegistrations } from './registrations.js';
 import { adminSettings } from './settings.js';
 
 const status = document.querySelector('#status');
@@ -16,6 +17,12 @@ async function loadAudit() {
     module_settings_updated: 'updated a module',
     discount_code_created: 'created a discount code',
     discount_code_disabled: 'disabled a discount code',
+    participant_corrected: 'corrected a participant card',
+    roster_corrected: 'corrected a roster',
+    payment_corrected: 'corrected payment details',
+    payment_confirmed: 'confirmed payment',
+    payment_reversed: 'reversed confirmation',
+    registration_cancelled: 'cancelled a registration',
   };
   events.replaceChildren();
   for (const event of data.events) {
@@ -31,6 +38,8 @@ const settings = adminSettings(() => loadAudit().catch(() => {
   status.textContent = 'Settings saved. Audit events could not be refreshed.';
 }));
 
+const registrations = adminRegistrations(() => loadAudit().catch(() => {}));
+
 async function load() {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('token');
@@ -44,6 +53,7 @@ async function load() {
     }
     await loadAudit();
     settings.load();
+    registrations.load();
     status.textContent = 'Local admin session active.';
     dashboard.hidden = false;
   } catch (error) {
@@ -56,9 +66,10 @@ lock.addEventListener('click', async () => {
     const response = await fetch('/api/logout', {method: 'POST'});
     if (!response.ok) throw new Error();
     dashboard.hidden = true;
+    registrations.clear();
     connection.textContent = '';
     events.replaceChildren();
-    status.textContent = 'Session locked. Restart the local app for a fresh launch link.';
+    status.textContent = 'Session locked. Request a fresh launch link to reopen it.';
   } catch {
     status.textContent = 'Could not lock the session. Stop the local app from the terminal.';
   }

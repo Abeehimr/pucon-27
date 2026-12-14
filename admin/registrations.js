@@ -1,1 +1,236 @@
-export function adminRegistrations() {}
+const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' });
+const amount = paisa => currency.format(paisa / 100);
+
+async function request(path, method = 'GET', body) {
+  const response = await fetch('/api/registrations' + path, {
+    method,
+    ...(body ? { headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) } : {}),
+  });
+  if (response.status === 204) return;
+  const payload = await response.json();
+  if (response.ok) return payload;
+  const errors = payload.detail;
+  throw new Error(Array.isArray(errors) ? errors.map(error => error.msg).join(' ') : errors || 'Registration request failed.');
+}
+
+export function adminRegistrations(onSaved) {
+  const find = selector => document.querySelector(selector);
+  const search = find('#registration-search');
+  const recent = find('#recent-registrations');
+  const status = find('#registration-admin-status');
+  const detailPanel = find('#registration-detail');
+  const actions = find('#registration-actions');
+  const payment = find('#payment-correction');
+  const transition = find('#payment-status-form');
+  const roster = find('#roster-correction');
+  const cardSearch = find('#card-search');
+  const results = find('#card-results');
+  const correction = find('#card-correction');
+  const receipt = find('#admin-receipt');
+  const receiptStatus = find('#receipt-feedback');
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  let opened;
+  let editingCard;
+  let selection = 0;
+  let busy = false;
+
+  for (let n = 1; n <= 8; n += 1) correction.elements.semester.add(new Option(String(n), String(n)));
+
+  function clear() {
+    selection += 1;
+    opened = undefined;
+    editingCard = undefined;
+    detailPanel.hidden = true;
+    receipt.hidden = true;
+    receipt.removeAttribute('src');
+    find('#registration-members').replaceChildren();
+    results.replaceChildren();
+    correction.reset();
+    correction.hidden = true;
+  }
+
+  async function load() {
+    try {
+      const rows = await request('');
+      recent.replaceChildren(new Option('Choose an entry', ''));
+      rows.forEach(row => recent.add(new Option(
+        `${row.team_name || row.module_slug} · ${row.status} · ${row.id}`, row.id,
+      )));
+      if (opened && rows.some(row => row.id === opened.id)) recent.value = opened.id;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  function render(data) {
+    const title = find('#registration-title');
+    title.textContent = `${data.team_name || data.module_slug} · ${data.status}`;
+    find('#registration-bill').textContent =
+      `${data.id} · Original fee ${amount(data.fee_paisa)} · Due ${amount(data.payable_paisa)} · Paid ${amount(data.amount_paisa)}`;
+    const list = find('#registration-flags');
+    list.replaceChildren();
+    for (const flag of [
+      data.amount_mismatch && 'The paid amount differs from the submitted bill.',
+      data.reference_reused && 'This transfer reference is used by another active entry.',
+      data.roster_ineligible && 'An existing roster member is outside the module’s semester range.',
+      data.review_bill && 'Captain or email-domain changes may affect discount eligibility. The submitted bill is preserved.',
+    ].filter(Boolean)) {
+      const item = document.createElement('li');
+      item.textContent = flag;
+      list.append(item);
+    }
+
+    payment.elements.reference.value = data.transfer_reference;
+    payment.elements.sender.value = data.sender_name;
+    payment.elements.amount.value = (data.amount_paisa / 100).toFixed(2);
+    roster.elements.team.value = data.team_name ?? '';
+    roster.elements.members.value = data.members.map(member => member.id).join(', ');
+    transition.elements.reason.value = '';
+    transition.querySelector('[value="confirm"]').disabled = data.status !== 'pending' || data.amount_mismatch || data.reference_reused;
+    transition.querySelector('[value="reverse"]').disabled = data.status !== 'confirmed';
+    actions.hidden = data.status === 'cancelled';
+    const members = find('#registration-members');
+    members.replaceChildren();
+    for (const member of data.members) {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = `#${member.id} · ${member.full_name} · ${member.email} · ${member.phone} · ${member.semester ?? 'Nonstudent'}${member.position === 0 ? ' · Captain' : ''}`;
+      item.append(label);
+      if (data.status !== 'cancelled') {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary';
+        button.textContent = 'Correct card';
+        button.addEventListener('click', () => {
+          editingCard = member.id;
+          for (const name of ['full_name', 'email', 'phone', 'semester', 'institution', 'degree']) {
+            correction.elements[name].value = member[name] ?? '';
+          }
+          find('#card-correction-label').textContent = `Correct participant card #${member.id}`;
+          correction.hidden = false;
+          correction.elements.full_name.focus();
+        });
+        item.append(' ', button);
+      }
+      members.append(item);
+    }
+    detailPanel.hidden = false;
+    title.focus();
+  }
+
+  async function open(id) {
+    if (!uuid.test(id)) { status.textContent = 'Enter a valid registration ID.'; return; }
+    clear();
+    const current = selection;
+    status.textContent = 'Loading registration…';
+    try {
+      const data = await request('/' + id);
+      if (current !== selection) return;
+      opened = data;
+      receiptStatus.textContent = '';
+      render(data);
+      status.textContent = '';
+    } catch (error) {
+      if (current === selection) status.textContent = error.message;
+    }
+  }
+
+  async function mutate(operation, message) {
+    if (!opened || busy) return;
+    const {id} = opened;
+    busy = true;
+    detailPanel.inert = true;
+    status.textContent = 'Saving changes…';
+    try {
+      await operation('/' + id);
+      if (opened?.id === id) {
+        await open(id);
+        if (opened?.id === id) status.textContent = message;
+      }
+      await load();
+      onSaved();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      detailPanel.inert = false;
+      busy = false;
+    }
+  }
+
+  search.addEventListener('submit', event => { event.preventDefault(); open(search.elements.id.value.trim()); });
+  recent.addEventListener('change', () => { if (recent.value) open(recent.value); });
+  find('#view-receipt').addEventListener('click', () => {
+    if (!opened) return;
+    receiptStatus.textContent = 'Loading receipt…';
+    receipt.onload = () => { receipt.hidden = false; receiptStatus.textContent = ''; };
+    receipt.onerror = () => { receipt.hidden = true; receiptStatus.textContent = 'Receipt unavailable in this session.'; };
+    receipt.src = `/api/registrations/${opened.id}/receipt`;
+  });
+
+  payment.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = payment.elements;
+    const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(input.amount.value.trim());
+    const paid = match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : 0;
+    if (paid < 1 || paid > 2147483647) { status.textContent = 'Enter a valid amount in PKR.'; return; }
+    mutate(path => request(path + '/payment', 'PUT', {
+      transfer_reference: input.reference.value, sender_name: input.sender.value, amount_paisa: paid,
+    }), 'Payment details saved.');
+  });
+
+  transition.addEventListener('submit', event => {
+    event.preventDefault();
+    const operation = event.submitter?.value;
+    if (!operation) return;
+    const reason = transition.elements.reason.value.trim() || null;
+    if (operation !== 'confirm' && !reason) {
+      status.textContent = 'Enter a reason for this action.';
+      transition.elements.reason.focus();
+      return;
+    }
+    mutate(path => request(path + '/status', 'POST', {operation, reason}), 'Entry status updated.');
+  });
+
+  roster.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = roster.elements;
+    const members = input.members.value.split(',').map(value => value.trim());
+    if (members.some(value => !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))) {
+      status.textContent = 'Enter card IDs separated by commas, with the captain first.';
+      return;
+    }
+    mutate(path => request(path + '/roster', 'PUT', {
+      team_name: input.team.value.trim() || null, members: members.map(Number),
+    }), 'Roster saved.');
+  });
+
+  cardSearch.addEventListener('submit', async event => {
+    event.preventDefault();
+    const current = selection;
+    try {
+      const matches = await request('/cards?q=' + encodeURIComponent(cardSearch.elements.query.value.trim()));
+      if (current !== selection) return;
+      results.replaceChildren();
+      for (const card of matches) {
+        const row = document.createElement('li');
+        row.textContent = `#${card.id} · ${card.full_name} · ${card.email}`;
+        results.append(row);
+      }
+      if (!matches.length) status.textContent = 'No matching cards.';
+    } catch (error) {
+      if (current === selection) status.textContent = error.message;
+    }
+  });
+
+  correction.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!editingCard) return;
+    const input = correction.elements;
+    const fields = Object.fromEntries(['full_name', 'email', 'phone', 'institution', 'degree']
+      .map(name => [name, input[name].value.trim() || null]));
+    fields.semester = input.semester.value ? Number(input.semester.value) : null;
+    mutate(() => request('/cards/' + editingCard, 'PUT', fields), 'Participant card corrected.');
+  });
+
+  return {load, clear};
+}

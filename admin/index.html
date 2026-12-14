@@ -17,10 +17,81 @@
         <button id="lock" type="button">Lock session</button>
       </div>
       <nav aria-label="Dashboard sections">
+        <a href="#registrations">Registrations</a>
         <a href="#modules">Modules</a>
         <a href="#discounts">Discount codes</a>
         <a href="#audit">Audit</a>
       </nav>
+      <section id="registrations" aria-labelledby="registrations-heading">
+        <h2 id="registrations-heading">Registrations</h2>
+        <form id="registration-search">
+          <label>Registration ID <input name="id" required maxlength="36" autocomplete="off"></label>
+          <button type="submit">Open registration</button>
+        </form>
+        <label for="recent-registrations">Recent entries</label>
+        <select id="recent-registrations"><option value="">Choose an entry</option></select>
+        <p id="registration-admin-status" role="status"></p>
+        <div id="registration-detail" hidden>
+          <h3 id="registration-title" tabindex="-1"></h3>
+          <p id="registration-bill"></p>
+          <ul id="registration-flags"></ul>
+          <button id="view-receipt" type="button" class="secondary">View original receipt</button>
+          <p id="receipt-feedback" role="status"></p>
+          <img id="admin-receipt" hidden alt="Original transfer receipt">
+          <div id="registration-actions">
+            <form id="payment-correction">
+              <fieldset>
+                <legend>Transfer details</legend>
+                <div class="fields">
+                  <label>Reference <input name="reference" maxlength="128" required></label>
+                  <label>Sender <input name="sender" maxlength="120" required></label>
+                  <label>Amount paid (PKR) <input name="amount" inputmode="decimal" required></label>
+                </div>
+                <button type="submit">Save payment details</button>
+              </fieldset>
+            </form>
+            <form id="payment-status-form">
+              <fieldset>
+                <legend>Payment and entry status</legend>
+                <label>Reason for reversal or cancellation <textarea name="reason" maxlength="500"></textarea></label>
+                <button type="submit" value="confirm">Confirm payment</button>
+                <button type="submit" value="reverse" class="secondary">Reverse confirmation</button>
+                <button type="submit" value="cancel" class="secondary">Cancel entry</button>
+              </fieldset>
+            </form>
+            <form id="roster-correction">
+              <fieldset>
+                <legend>Roster and captain</legend>
+                <p>Use participant card IDs in roster order, with the captain first.</p>
+                <label>Team name <input name="team" maxlength="120"></label>
+                <label>Participant card IDs <input name="members" required></label>
+                <button type="submit">Save roster</button>
+              </fieldset>
+            </form>
+            <form id="card-search">
+              <label>Find existing cards by name or email <input name="query" minlength="2" maxlength="120" required></label>
+              <button type="submit" class="secondary">Find cards</button>
+              <ul id="card-results"></ul>
+            </form>
+            <form id="card-correction" hidden>
+              <fieldset>
+                <legend id="card-correction-label">Correct participant card</legend>
+                <div class="fields">
+                  <label>Full name <input name="full_name" required maxlength="120"></label>
+                  <label>Email <input name="email" type="email" required maxlength="254"></label>
+                  <label>Phone <input name="phone" type="tel" required maxlength="13"></label>
+                  <label>Semester <select name="semester"><option value="">Nonstudent</option></select></label>
+                  <label>Institution <input name="institution" maxlength="160"></label>
+                  <label>Degree <input name="degree" maxlength="120"></label>
+                </div>
+                <button type="submit">Save participant card</button>
+              </fieldset>
+            </form>
+          </div>
+          <h3>Participants</h3>
+          <ul id="registration-members"></ul>
+        </div>
+      </section>
       <section id="modules" aria-labelledby="modules-heading">
         <h2 id="modules-heading">Modules</h2>
         <label for="module-selector">Module</label>
