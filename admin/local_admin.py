@@ -16,6 +16,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 import uvicorn
 
+from settings import settings_router
+
 ASSETS = Path(__file__).parent
 DATABASE_USER = "pucon_admin"
 COOKIE = "pucon_admin_session"
@@ -100,7 +102,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
         try:
             database = await pool.fetchrow("SELECT session_user AS actor, current_database() AS database")
             events = await pool.fetch("""
-                SELECT actor, action, occurred_at FROM public.admin_audit
+                SELECT actor, action, resource_key, occurred_at FROM public.admin_audit
                 WHERE actor = session_user ORDER BY id DESC LIMIT 20
             """)
         except (asyncpg.PostgresError, OSError, TimeoutError):
@@ -117,6 +119,7 @@ def create_app(pool, port: int, launch_token: str) -> FastAPI:
         response.delete_cookie(COOKIE, path="/api", httponly=True, samesite="strict")
         return response
 
+    app.include_router(settings_router(pool, require_session))
     return app
 
 
