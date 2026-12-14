@@ -77,7 +77,7 @@ CSV_FIELDS = (
 )
 
 
-def filters(
+async def filters(
     q: Annotated[str | None, Query(max_length=120)] = None,
     module: Annotated[str | None, Query(max_length=100)] = None,
     status: Literal["pending", "confirmed", "cancelled"] | None = None,

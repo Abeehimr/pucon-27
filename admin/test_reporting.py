@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from io import StringIO
@@ -13,14 +14,14 @@ from test_local_admin import FixturePool, ORIGIN, request
 
 class ReportingFiltersTests(unittest.TestCase):
     def test_pakistan_date_filter_includes_the_entire_last_day(self):
-        args = filters(q=" Team ", since=date(2027, 1, 2), until=date(2027, 1, 2),
-                       institution=" College ", semester=3)
+        args = asyncio.run(filters(q=" Team ", since=date(2027, 1, 2), until=date(2027, 1, 2),
+                                   institution=" College ", semester=3))
         self.assertEqual(args[0], "Team")
         self.assertEqual(args[3].astimezone(UTC), datetime(2027, 1, 1, 19, tzinfo=UTC))
         self.assertEqual(args[4].astimezone(UTC), datetime(2027, 1, 2, 19, tzinfo=UTC))
         self.assertEqual(args[6:], ("College", 3))
         with self.assertRaises(HTTPException):
-            filters(since=date(2027, 1, 3), until=date(2027, 1, 2))
+            asyncio.run(filters(since=date(2027, 1, 3), until=date(2027, 1, 2)))
 
     def test_csv_text_and_fields(self):
         for value in ("=2+2", " +2", "@action", "\tcode", "\nvalue", "＝text"):
