@@ -19,7 +19,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-006 | **Superseded for backend hosting by D-009.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. |
 | D-007 | **Superseded for email timing by D-010.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
 | D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
-| D-009 | **Approved.** Keep the frontend on Cloudflare Pages. Use Docker Compose for FastAPI and PostgreSQL across environments, with local databases for development and testing and private receipt storage. Maintain the Docker image and Compose files in the repository. |
+| D-009 | **Frontend hosting superseded by D-022.** Keep the frontend on Cloudflare Pages. Use Docker Compose for FastAPI and PostgreSQL across environments, with local databases for development and testing and private receipt storage. Maintain the Docker image and Compose files in the repository. |
 | D-010 | **Approved.** Keep the registration backend and payment confirmation in V2. Move email delivery, retries, the local test inbox and SMTP verification to V3-D. |
 | D-011 | **Approved.** Use Python 3.13 and PostgreSQL 17 across Docker environments. If Docker access is blocked, pause module review until the runtime checks can run in the agent session. |
 | D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
@@ -31,7 +31,8 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
 | D-019 | **Approved.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
 | D-020 | **Approved.** Require team sizes and a positive fee before opening. Lock team size and semester rules while active entries exist. Discount definitions stay fixed after creation. Disable and replace a code when an offer changes. |
-| D-021 | **Approved.** Deploy the backend Compose stack on the organizer’s Docker server. Keep the existing app on host port 80 and give FastAPI a separate, available loopback host port. D-009 still governs Pages frontend hosting. |
+| D-021 | **Approved.** Deploy the backend Compose stack on the organizer’s Docker server. Keep the existing app on host port 80 and give FastAPI a separate, available loopback host port. D-022 extends this to the frontend and Caddy. |
+| D-022 | **Approved.** Deploy the frontend as a Docker image on the same server and use the existing Caddy setup for HTTPS. Serve frontend and API under one public hostname and preserve the existing application. |
 
 ## Workstream split
 
@@ -43,4 +44,4 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 
 - Define API contracts and database constraints before implementing the workstreams that share them.
 - Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and production SSH access. Keep credentials out of this log.
-- Confirm the free host port, public HTTPS API hostname and ingress on the organizer’s Docker server before V2 deployment.
+- Confirm the public PUCON hostname and how Caddy reaches the Docker upstreams before V2 deployment.
