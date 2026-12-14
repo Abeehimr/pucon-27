@@ -136,7 +136,7 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
             min_semester=module["min_semester"], max_semester=module["max_semester"],
         ):
             raise RegistrationError("roster_ineligible", "Check this module’s team size and semester rules.", 422)
-        roster_key = keyed_digest("registration-roster", ",".join(sorted(identifiers)))
+        roster_key = hashlib.sha256(",".join(str(card_id) for card_id in sorted(card["id"] for card in cards)).encode()).digest()
         duplicates = await connection.fetchrow(
             "SELECT * FROM pucon_api.registration_conflicts($1, $2, $3)",
             payload.module_slug, cards[0]["id"], roster_key,
@@ -156,7 +156,7 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
         ):
             raise RegistrationError("quote_changed", "The price changed. Review the updated bill and submit again.", quote=quote)
 
-        transfer_key = "".join(payload.transfer_reference.split()).casefold()
+        transfer_key = await connection.fetchval("SELECT pucon_api.normalize_transfer($1)", payload.transfer_reference)
         await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", f"transfer:{transfer_key}")
         # Acquiring roster and transfer locks can take time. Recheck the deadline before saving.
         if module["deadline_at"] is not None and datetime.now(UTC) >= module["deadline_at"]:
