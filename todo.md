@@ -191,16 +191,15 @@ Requires V2-F and V2-H for integration.
 
 ### V2-M · Integration and launch
 
-Requires V2-A through V2-J and V2-L. V2-K moved to V3-D.
+V2-G design work remains deferred by the organizer. V2-K moved to V3-D.
 
-- [ ] Test registration through admin confirmation and verify the payment status is saved.
-- [ ] Recheck existing public routes, mobile layout and accessibility.
-- [ ] Configure approved module rules, fees, caps, deadlines, FCIT domains and payment instructions.
-- [ ] Configure the organizer’s local admin role, SSH access, support contact and production runtime credentials.
-- [ ] Build and verify the static frontend Docker image and add it to production Compose.
-- [ ] Confirm how Caddy runs on the server and reserve free loopback ports or a shared Docker network for the PUCON upstreams. Keep the existing port-80 app working.
-- [ ] Add the PUCON hostname to Caddy and route the public pages and `/api/*` over the same HTTPS origin. Carry over response headers and upload limits. Verify HTTPS and the existing app before launch.
-- [ ] Verify the SSH tunnel reaches the private admin service and that both apps use the same production database. With registration closed, run smoke tests and verify that a module setting saved in admin is visible through the public API.
+- [x] Build instructions and container definitions for the static frontend, FastAPI, PostgreSQL and private admin.
+- [x] Add the Caddy site snippet, trusted proxy configuration and shared network wiring.
+- [x] Add a disposable HTTPS verification script and document secrets, migrations, backups and rollback.
+- [ ] Run the Docker release check with real containers and review public routes, mobile layout and accessibility.
+- [ ] Confirm the PUCON hostname and DNS. Configure the shared proxy network and exact Caddy IP on the server while preserving the existing app.
+- [ ] Configure the production roles, runtime credentials, module rules, fees, FCIT domains, payment instructions and support contact.
+- [ ] Deploy with registration closed. Verify Caddy HTTPS, the existing app, and shared admin and public database settings.
 - [ ] Get launch approval and verify registration opens for the intended modules.
 
 ## V3 backlog

@@ -34,11 +34,38 @@ The backend uses uv for dependency resolution and installation. From the website
 
 ## Deploy PUCON on the Docker server with Caddy
 
-- Build the static frontend into its own image in V2-M and add it to production Compose alongside FastAPI and PostgreSQL. Preserve the existing app on port 80. When Caddy runs on the host, publish the two PUCON upstreams on separate free loopback ports, for example frontend `127.0.0.1:8080` and FastAPI `127.0.0.1:8081`. Use `PUCON_API_PORT=8081` for that API mapping. Verify ports before deployment. If Caddy runs in Docker, connect it to the upstream services over a shared network and use their service names. Keep PostgreSQL off this network and the public internet. [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
-- Add a site block for the PUCON hostname in the existing Caddy configuration. Proxy `/api/*` to FastAPI with the prefix intact and send all other requests to the frontend service. Keep the existing Caddy sites and listeners in place. Use its automatic HTTPS setup and verify DNS and certificate issuance for the new hostname. [Caddy routing](https://caddyserver.com/docs/caddyfile/directives/handle), [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
-- Build the frontend with `PUCON_API_ORIGIN` set to the public PUCON HTTPS origin so the browser reaches `/api/*` under the same hostname. In the backend, set `PUCON_API_HOST` to that hostname without the scheme. Preserve the public Host header and configure trusted proxy forwarding for client rate limits. Keep the public assets and API under the same HTTPS origin.
-- Store release image tags, host port overrides, public hostname and runtime secrets in an untracked production environment file. Use separate `PUCON_DB_PASSWORD` and `PUCON_PUBLIC_DB_PASSWORD` values. Validate the Compose config and follow the [database role setup](#run-the-local-admin-app) before starting the public API.
-- During V2-M, validate the Caddy config, then confirm that the existing app still works and that PUCON serves the frontend and proxied API over HTTPS. Keep the [private admin service](#deploy-the-private-admin-service) separate and connect your browser through SSH.
+V2-M packages the static frontend in unprivileged Nginx. The production API and frontend expose no host ports. Preserve the existing Caddy container, site configurations, certificates, and port-80 app.
+
+### Configure the server
+
+1. Reserve a free subnet and create a dedicated Docker network. Connect the existing Caddy container persistently via its Compose file, without dropping any of its existing networks. Assign Caddy a fixed IP on this network. PUCON uses the aliases `pucon-frontend:8080` and `pucon-api:8000`. Keep PostgreSQL and admin off the proxy network. [Compose external networks](https://docs.docker.com/compose/how-tos/networking/#use-an-existing-network)
+2. Copy `deploy/production.env.example` to the server’s untracked `.env.production` and restrict access with `chmod 600 .env.production`. Set the hostname, release tags, external network name and exact Caddy IP. Fill the database passwords, card keys and admin secret file as documented. The hostname is still to be confirmed. The frontend image embeds that origin at build time, so changing the hostname requires rebuilding it.
+3. Mount `deploy/pucon.Caddyfile` in the existing Caddy service and import it from that service’s Caddyfile. Set `PUCON_SITE_ADDRESS` in Caddy to the public hostname without a scheme. The snippet preserves the `/api/*` prefix, applies the upload limits and response headers, and falls back to the frontend for other paths. Do not add a public route for the admin. [Caddy routes](https://caddyserver.com/docs/caddyfile/directives/handle), [request body limits](https://caddyserver.com/docs/caddyfile/directives/request_body), [automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+4. Configure DNS for the confirmed PUCON hostname, then run `caddy validate` against the full existing configuration inside the Caddy container before asking it to reload. Check the existing app over HTTPS before and after the reload.
+
+### Build, migrate, and verify
+
+From the website directory on the server, use the approved release checkout:
+
+```bash
+run_pucon_compose() {
+  docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml -f compose.admin-server.yaml "$@"
+}
+run_pucon_compose config --quiet
+run_pucon_compose build --pull frontend api admin
+run_pucon_compose up -d --wait db
+run_pucon_compose run --rm --no-deps api python -m migrate --owner pucon
+```
+
+On the first install, use the migration owner in PostgreSQL to set passwords and enable login for `pucon_public` and `pucon_admin` as described in [role setup](#run-the-local-admin-app). Use distinct passwords. Then run `run_pucon_compose up -d --no-build --wait frontend api admin`. Confirm the hostname serves the homepage and `/registration/`, `/api/modules` answers and all modules are closed, and missing paths return 404. Confirm the API and frontend are reachable only through Caddy and that the existing app still works. Access admin through its [SSH tunnel](#deploy-the-private-admin-service).
+
+For an isolated release test, run `./scripts/check-production.sh`. It builds the images and uses a disposable Caddy instance with a fixture hostname and internal CA. It checks routes, upload limits, trusted forwarded client IPs, a synthetic registration through payment confirmation, and an admin change visible through the API. The test creates its own Docker resources and does not use the existing server Caddy configuration.
+
+### Backups and rollback
+
+Before deploying an upgrade, record the current image tags and back up the database, receipt volume, and card keys. Pause PUCON writes while taking the database and receipt snapshots so they agree. Use `pg_dump -Fc` with the migration owner. Preserve receipt ownership and permissions in the volume backup. Verify restoration in an isolated stack before applying production migrations.
+
+Roll back compatible application changes by restoring the previous frontend and API tags and using `up -d --no-build --wait`. If a migration makes the previous app incompatible, restore the paired database and receipt backup to a separate stack and verify it before switching traffic. Keep the previous Caddy configuration available for a validated reload. Do not remove production volumes during rollback.
 
 ## How admin changes reach the public site
 
@@ -111,7 +138,7 @@ uv run --no-project --with-requirements admin/requirements.txt python admin/loca
 
 Enter the admin database password when prompted the first time. The app verifies the connection before storing it in the OS keychain. It opens a one-time link or prints it for you to open. Use `--replace-password` to update a stored password and `--no-browser` to print the link without opening it. Lock the session or stop the process when finished.
 
-For production, start PostgreSQL before the public API. Use the migration owner interactively with `docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml run --rm --no-deps api python -m migrate --owner pucon`. Give `pucon_public` and `pucon_admin` distinct passwords via `\password` and enable each role with `ALTER ROLE ... LOGIN`. Put only the public role password in the API configuration as `PUCON_PUBLIC_DB_PASSWORD`. Keep owner access for migrations. Do not reuse existing owner or public credentials for the local admin app.
+For production, follow the [release and migration order](#build-migrate-and-verify) and start PostgreSQL before the public API. Give `pucon_public` and `pucon_admin` distinct passwords via `\password` and enable each role with `ALTER ROLE ... LOGIN`. Put only the public role password in the API configuration as `PUCON_PUBLIC_DB_PASSWORD`. Keep owner access for migrations. Do not reuse existing owner or public credentials for the local admin app.
 
 The loopback PostgreSQL overlay in the commands above is for development. In production the admin uses the database over its private Docker network. Connect to the admin HTTP port through SSH.
 
