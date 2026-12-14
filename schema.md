@@ -28,6 +28,7 @@ For each approved change, record the migration file, decision ID and changes to 
 | `005_pricing_discounts.sql` | D-003, D-016 | Adds per-module fee and FCIT discount settings plus global discount codes. |
 | `006_registration_submission.sql` | D-018 | Adds registrations, roster memberships, payment evidence and an active-entry count view. |
 | `007_local_admin_roles.sql` | D-019 | Creates restricted runtime roles, bounded registration operations, a payment-review view and the admin audit table. |
+| `008_admin_module_settings.sql` | D-020 | Requires pricing for open modules, preserves Quiz and Junior CP rules, and adds audited local admin settings operations. |
 
 ## V2-B tables
 
@@ -71,3 +72,9 @@ V2-E adds no database tables. The validation endpoint inspects the image without
 `admin_audit` stores a generated bigint primary key, database role as `actor`, a text `action` (currently `session_opened`) and UTC-aware `occurred_at`. The database records the actor from the login role and sets the timestamp. The admin app role can read events and append session events through `pucon_api.record_admin_session()`. It has no direct write or delete access to the audit table.
 
 `pucon_public` reads registration settings, exact card and code matches, and exact retry results through the allowed view and functions. It appends cards and whole registrations and manages its rate-limit counters. It cannot edit existing cards, rosters, fees, registration statuses, payment evidence or audit events. The payment-review view derives duplicate-reference flags for both entries without allowing the public role to modify earlier payments. The migration owner retains schema privileges. Set the runtime role passwords interactively before enabling login.
+
+## V2-I admin settings
+
+Open modules require a positive fee. Migration 008 closes legacy open modules without a fee. Quiz team size is fixed at three and Junior CP restricts semesters to 1–4.
+
+`admin_audit` adds optional `resource_key` text and before-and-after JSONB settings. The admin role can use specific functions to update module settings, create active codes, and disable codes. The functions hold the module or code lock while writing the change and audit record together. Settings changes do not update existing registrations or bills.

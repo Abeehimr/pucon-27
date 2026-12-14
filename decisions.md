@@ -30,6 +30,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
 | D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
 | D-019 | **Approved.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
+| D-020 | **Approved.** Require team sizes and a positive fee before opening. Lock team size and semester rules while active entries exist. Discount definitions stay fixed after creation. Disable and replace a code when an offer changes. |
 
 ## Workstream split
 
