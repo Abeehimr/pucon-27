@@ -15,7 +15,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-002 | **Approved.** Account-free registration. The captain is the first participant and submits one module at a time. The original masking decision is superseded by D-014. New cards require no email verification. |
 | D-003 | **Approved.** Fixed entry fees, FCIT eligibility from the captain’s email domain, and the larger of the FCIT or code discounts. Captains submit transfer information plus a receipt before registration. |
 | D-004 | **Approved.** Admin-configured module rules and caps, with no saved drafts or slot holds. Quiz has exactly three participants and Junior CP requires semesters 1–4. |
-| D-005 | **Approved.** One admin role with Google sign-in (superseded by D-019), roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export. |
+| D-005 | **Approved.** One admin role with Google sign-in (superseded by D-019), roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export (deferred by D-025). |
 | D-006 | **Superseded for backend hosting by D-009.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. |
 | D-007 | **Superseded for email timing by D-010.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
 | D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
@@ -35,6 +35,7 @@ These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the
 | D-022 | **Approved.** Deploy the frontend as a Docker image on the same server and use the existing Caddy setup for HTTPS. Serve frontend and API under one public hostname and preserve the existing application. |
 | D-023 | **Approved.** Run the private admin as an always-running Docker service on the organizer’s server. Reach the admin HTTP port through SSH, pair with a one-time link, use a mounted database secret and read receipts from a read-only volume. Keep the keychain launcher for local development. |
 | D-024 | **Approved.** Fix participant details without changing CNIC. Flag affected rosters if academic corrections make them ineligible. Keep original receipts. Correct or resolve payment flags before confirmation and block confirmed payment edits that introduce a mismatch or reused reference. Reversal and cancellation require an audit reason. |
+| D-025 | **Approved.** Share filters across registration reporting, dashboard analytics and CSV. The regular CSV has one row per registration. Defer the full-CNIC export. |
 
 ## Workstream split
 

@@ -1,4 +1,5 @@
 """Exercise the isolated admin service against disposable registration fixtures."""
+import csv
 import http.cookiejar
 import json
 import os
@@ -32,6 +33,8 @@ def expect(code, *args):
 
 
 expect(401, "/api/registrations")
+expect(401, "/api/reporting")
+expect(401, "/api/reporting/registrations.csv")
 token = os.environ["FIXTURE_LAUNCH_TOKEN"]
 expect(403, "/api/session", "POST", {"token": token}, "https://foreign.invalid")
 expect(204, "/api/session", "POST", {"token": token})
@@ -59,7 +62,7 @@ assert expect(200, path)["status"] == "cancelled"
 first = f"/api/registrations/{original['id']}"
 members = original["members"]
 reordered = [members[1]["id"], members[0]["id"], members[2]["id"]]
-expect(204, first + "/roster", "PUT", {"team_name": "Reordered fixture", "members": reordered})
+expect(204, first + "/roster", "PUT", {"team_name": "=2+2", "members": reordered})
 changed = expect(200, first)
 assert changed["captain_id"] == reordered[0] and changed["review_bill"]
 assert changed["payable_paisa"] == original["payable_paisa"] and not changed["reference_reused"]
@@ -72,6 +75,23 @@ assert expect(200, first)["members"][0]["full_name"] == "Corrected participant"
 events = [row["action"] for row in expect(200, "/api/dashboard")["events"]]
 assert events.count("payment_confirmed") == 1
 assert {"participant_corrected", "roster_corrected", "payment_reversed", "registration_cancelled"} <= set(events)
+full_report = expect(200, "/api/reporting")
+assert full_report["summary"] == dict(entries=3, participants=8, pending=2, confirmed=0, cancelled=1,
+                                      billed_paisa=190000, confirmed_paid_paisa=0, discount_paisa=10000)
+quiz = next(row for row in full_report["modules"] if row["slug"] == "quiz-competition")
+assert (quiz["entries"], quiz["active_entries"], quiz["entry_cap"]) == (3, 2, 3)
+assert full_report["days"] == [{"day": "2027-01-02", "entries": 1}, {"day": "2027-01-03", "entries": 2}]
+query = "?since=2027-01-02&until=2027-01-02&semester=3&institution=Fixture%20College"
+filtered = expect(200, "/api/reporting" + query)
+assert filtered["summary"]["entries"] == 1 and filtered["summary"]["participants"] == 3
+assert filtered["rows"][0]["id"] == original["id"]
+cancelled = expect(200, "/api/reporting?status=cancelled")["summary"]
+assert cancelled["billed_paisa"] == 0 and cancelled["cancelled"] == 1
+records = list(csv.DictReader(expect(200, "/api/reporting/registrations.csv" + query).decode().splitlines()))
+assert len(records) == 1 and records[0]["registration_id"] == original["id"]
+assert records[0]["team_name"] == "'=2+2" and records[0]["billed_pkr"] == "900.00"
+assert not {"id_number", "encrypted_id", "receipt_reference"}.intersection(records[0])
+print("Filtered dashboard and CSV agree on Pakistan-time boundaries, counts and CSV field exclusions.")
 expect(204, "/api/logout", "POST")
 expect(401, first + "/receipt")
 print("Private admin login, receipts, payment review, roster, corrections and audit checks passed.")

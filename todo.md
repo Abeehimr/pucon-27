@@ -183,10 +183,11 @@ Requires V2-E, V2-F and V2-H for integration.
 
 Requires V2-F and V2-H for integration.
 
-- [ ] Build the searchable, paginated list with registration filters.
-- [ ] Show participation, capacity, status, revenue, discount and institution metrics and trends.
-- [ ] Add filtered CSV export and a separate audited full-CNIC export.
-- [ ] Verify totals, filters, export contents and access against seeded data.
+- [x] Build the searchable, paginated list with shared filters.
+- [x] Show filtered participation, capacity, status, financial, discount and institution metrics and trends.
+- [x] Add one-row-per-registration CSV with the same filters.
+- [x] Add tests for shared filters, totals, authenticated downloads and CSV content.
+- [ ] Run the isolated Docker checks and verify filters and downloads in the admin browser.
 
 ### V2-M · Integration and launch
 
@@ -234,3 +235,7 @@ Requires V2-F and V2-J.
 - [ ] Record delivery results and implement bounded automatic retries and manual resend.
 - [ ] Verify repeated confirmation does not create duplicate delivery jobs.
 - [ ] Configure organization SMTP over TLS on port 465 and verify production delivery.
+
+## Deferred admin exports
+
+- [ ] Design and implement a separate audited full-CNIC export when requested.

@@ -57,10 +57,10 @@ LEFT JOIN (SELECT module_slug, count(*) AS entries FROM filtered GROUP BY module
 ORDER BY m.slug
 """
 INSTITUTIONS = """
-SELECT coalesce(lower(nullif(btrim(m.institution), '')), 'unspecified') AS institution,
+SELECT coalesce(min(nullif(btrim(m.institution), '')), 'Unspecified') AS institution,
        count(DISTINCT m.id) AS participants
 FROM filtered f JOIN public.admin_registration_members m ON m.registration_id = f.id
-GROUP BY 1 ORDER BY participants DESC, institution
+GROUP BY lower(nullif(btrim(m.institution), '')) ORDER BY participants DESC, institution
 """
 DAYS = """
 SELECT (created_at AT TIME ZONE 'Asia/Karachi')::date AS day, count(*) AS entries

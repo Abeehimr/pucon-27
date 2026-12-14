@@ -154,6 +154,14 @@ Open the printed link on your computer within five minutes. Keep it private. The
 
 Run `./scripts/check-registration-admin.sh` to build the isolated public and admin services with synthetic entries. It checks session pairing, private receipt viewing, corrected transfer flags, repeat confirmation, reversal, cancellation, roster and card corrections, and audit records. In the browser, use **Registrations** to open a recent entry or paste a UUID, view its receipt, edit its roster or transfer details, and confirm payment after fixing flagged amounts or duplicate references. Reversal and cancellation require a reason. Original bills and receipts are preserved.
 
+## Test registration reports and CSV
+
+Open the [private admin service](#deploy-the-private-admin-service) and go to **Registrations**. Apply a module, date or status filter. The list, totals, charts and CSV share the same selection. The list shows 25 registrations per page. The regular CSV contains all matching entries, one per registration, and excludes CNIC and receipt references.
+
+Date filters use Pakistan time and include the entire ending day. Unique-participant and institution counts deduplicate shared cards. The billed and discount totals exclude cancelled entries. Confirmed payments sum amounts from confirmed entries. The capacity section shows both matching entries and actual module occupancy. Open any row to use the existing registration review controls.
+
+Run `./scripts/check-registration-admin.sh` against synthetic data to verify filtered reports and CSV, including overlapping rosters, cancelled rows and midnight boundaries. Run the local admin unit tests for request authorization and formula handling. Reporting reads existing admin views and requires no schema migration. Full-CNIC export remains deferred.
+
 ## V2 implementation records
 
 - Track workstream dependencies in [todo.md](todo.md#v2-registration). Agree on shared interfaces before integrating dependent workstreams.

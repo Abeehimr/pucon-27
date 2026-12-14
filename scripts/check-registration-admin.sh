@@ -35,6 +35,11 @@ trap cleanup EXIT
 "${compose[@]}" exec -T api python - < scripts/test-registration-submission.py
 "${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U pucon -d pucon_cards_test <<'SQL'
 ALTER ROLE pucon_admin LOGIN PASSWORD 'fixture-admin-password-not-for-production';
+UPDATE registrations r SET created_at = CASE
+    WHEN p.transfer_reference = 'TRANS-1' THEN '2027-01-02T18:59:59Z'::timestamptz
+    WHEN p.transfer_reference = 'trans- 1' THEN '2027-01-02T19:00:00Z'::timestamptz
+    ELSE '2027-01-03T08:00:00Z'::timestamptz END
+FROM registration_payments p WHERE p.registration_id = r.id;
 SET ROLE pucon_public;
 DO $$
 BEGIN

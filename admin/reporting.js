@@ -120,6 +120,8 @@ export function adminReporting(openRegistration) {
     const params = new URLSearchParams(selected);
     params.set('page', page);
     csv.removeAttribute('href');
+    previous.disabled = true;
+    next.disabled = true;
     status.textContent = 'Loading registrations…';
     try {
       const response = await fetch('/api/reporting?' + params, {signal: request.signal});

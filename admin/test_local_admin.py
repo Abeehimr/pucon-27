@@ -37,6 +37,7 @@ async def request(app, method, path, payload=None, *, origin=None, host=HOST, co
     if payload is not None:
         headers.append((b"content-type", b"application/json"))
     body = json.dumps(payload).encode() if payload is not None else b""
+    route, _, query = path.partition("?")
     messages = []
     delivered = False
 
@@ -52,12 +53,15 @@ async def request(app, method, path, payload=None, *, origin=None, host=HOST, co
 
     await app({
         "type": "http", "asgi": {"version": "3.0", "spec_version": "2.4"},
-        "http_version": "1.1", "method": method, "scheme": "http", "path": path,
-        "query_string": b"", "root_path": "", "headers": headers,
+        "http_version": "1.1", "method": method, "scheme": "http", "path": route,
+        "query_string": query.encode(), "root_path": "", "headers": headers,
         "client": ("127.0.0.1", 1), "server": ("127.0.0.1", 41735),
     }, receive, send)
     result = b"".join(message.get("body", b"") for message in messages)
-    return messages[0]["status"], dict(messages[0]["headers"]), json.loads(result) if result else None
+    reply_headers = dict(messages[0]["headers"])
+    if result and reply_headers.get(b"content-type", b"").startswith(b"application/json"):
+        return messages[0]["status"], reply_headers, json.loads(result)
+    return messages[0]["status"], reply_headers, result or None
 
 
 class ConnectionHintTests(unittest.TestCase):
