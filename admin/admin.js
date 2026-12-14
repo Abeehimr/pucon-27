@@ -1,3 +1,4 @@
+import { adminReporting } from './reporting.js';
 import { adminRegistrations } from './registrations.js';
 import { adminSettings } from './settings.js';
 
@@ -34,11 +35,14 @@ async function loadAudit() {
   }
 }
 
-const settings = adminSettings(() => loadAudit().catch(() => {
-  status.textContent = 'Settings saved. Audit events could not be refreshed.';
-}));
+function refreshAfterChange() {
+  loadAudit().catch(() => { status.textContent = 'Changes saved. Audit events could not be refreshed.'; });
+  reporting.reload();
+}
 
-const registrations = adminRegistrations(() => loadAudit().catch(() => {}));
+const settings = adminSettings(refreshAfterChange);
+const registrations = adminRegistrations(refreshAfterChange);
+const reporting = adminReporting(registrations.open);
 
 async function load() {
   try {
@@ -53,7 +57,7 @@ async function load() {
     }
     await loadAudit();
     settings.load();
-    registrations.load();
+    reporting.reload();
     status.textContent = 'Local admin session active.';
     dashboard.hidden = false;
   } catch (error) {
@@ -67,6 +71,7 @@ lock.addEventListener('click', async () => {
     if (!response.ok) throw new Error();
     dashboard.hidden = true;
     registrations.clear();
+    reporting.clear();
     connection.textContent = '';
     events.replaceChildren();
     status.textContent = 'Session locked. Request a fresh launch link to reopen it.';

@@ -28,8 +28,46 @@
           <label>Registration ID <input name="id" required maxlength="36" autocomplete="off"></label>
           <button type="submit">Open registration</button>
         </form>
-        <label for="recent-registrations">Recent entries</label>
-        <select id="recent-registrations"><option value="">Choose an entry</option></select>
+        <form id="report-filters">
+          <fieldset>
+            <legend>Filter registrations</legend>
+            <div class="fields">
+              <label>Search <input name="q" maxlength="120" placeholder="Team, ID, captain or email"></label>
+              <label>Module <select name="module"><option value="">All modules</option></select></label>
+              <label>Status <select name="status"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></label>
+              <label>From (PKT) <input name="since" type="date"></label>
+              <label>Through (PKT) <input name="until" type="date"></label>
+              <label>Institution (exact name) <input name="institution" maxlength="160"></label>
+              <label>Semester <select name="semester"><option value="">All semesters</option></select></label>
+              <label>Discount <select name="discount"><option value="">All discounts</option><option value="none">No discount</option><option value="fcit">FCIT</option><option value="code">Code</option></select></label>
+            </div>
+            <button type="submit">Apply filters</button>
+            <button id="report-clear-filters" class="secondary" type="button">Clear filters</button>
+          </fieldset>
+        </form>
+        <p id="report-status" role="status"></p>
+        <div id="report-content" hidden>
+          <dl id="report-summary" class="report-summary"></dl>
+          <div class="report-controls">
+            <button id="report-prev" class="secondary" type="button">Previous</button>
+            <span id="report-page"></span>
+            <button id="report-next" class="secondary" type="button">Next</button>
+            <a id="report-csv">Download CSV</a>
+          </div>
+          <div class="report-table-wrap">
+            <table>
+              <caption>Matching registrations</caption>
+              <thead><tr><th scope="col">Registration</th><th scope="col">Captain</th><th scope="col">Status</th><th scope="col">Billed</th><th scope="col">Created (PKT)</th></tr></thead>
+              <tbody id="report-rows"></tbody>
+            </table>
+          </div>
+          <div class="report-charts">
+            <section><h3>Module capacity</h3><ul id="report-modules"></ul></section>
+            <section><h3>Institutions</h3><ul id="report-institutions"></ul></section>
+            <section><h3>Registrations by day (PKT)</h3><ul id="report-days"></ul></section>
+            <section><h3>Discounts on active entries</h3><ul id="report-discounts"></ul></section>
+          </div>
+        </div>
         <p id="registration-admin-status" role="status"></p>
         <div id="registration-detail" hidden>
           <h3 id="registration-title" tabindex="-1"></h3>

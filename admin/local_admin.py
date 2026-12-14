@@ -77,6 +77,7 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
     stylesheet = (ASSETS / "admin.css").read_text(encoding="utf8")
     settings_script = (ASSETS / "settings.js").read_text(encoding="utf8")
     registrations_script = (ASSETS / "registrations.js").read_text(encoding="utf8")
+    reporting_script = (ASSETS / "reporting.js").read_text(encoding="utf8")
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -108,6 +109,10 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
     @app.get("/registrations.js")
     async def registrations_javascript():
         return Response(registrations_script, media_type="text/javascript")
+
+    @app.get("/reporting.js")
+    async def reporting_javascript():
+        return Response(reporting_script, media_type="text/javascript")
 
     @app.get("/admin.css")
     async def css():

@@ -16,7 +16,6 @@ async function request(path, method = 'GET', body) {
 export function adminRegistrations(onSaved) {
   const find = selector => document.querySelector(selector);
   const search = find('#registration-search');
-  const recent = find('#recent-registrations');
   const status = find('#registration-admin-status');
   const detailPanel = find('#registration-detail');
   const actions = find('#registration-actions');
@@ -49,19 +48,6 @@ export function adminRegistrations(onSaved) {
     results.replaceChildren();
     correction.reset();
     correction.hidden = true;
-  }
-
-  async function load() {
-    try {
-      const rows = await request('');
-      recent.replaceChildren(new Option('Choose an entry', ''));
-      rows.forEach(row => recent.add(new Option(
-        `${row.team_name || row.module_slug} · ${row.status} · ${row.id}`, row.id,
-      )));
-      if (opened && rows.some(row => row.id === opened.id)) recent.value = opened.id;
-    } catch (error) {
-      status.textContent = error.message;
-    }
   }
 
   function render(data) {
@@ -149,7 +135,6 @@ export function adminRegistrations(onSaved) {
         await open(id);
         if (opened?.id === id) status.textContent = message;
       }
-      await load();
       onSaved();
     } catch (error) {
       status.textContent = error.message;
@@ -160,7 +145,6 @@ export function adminRegistrations(onSaved) {
   }
 
   search.addEventListener('submit', event => { event.preventDefault(); open(search.elements.id.value.trim()); });
-  recent.addEventListener('change', () => { if (recent.value) open(recent.value); });
   find('#view-receipt').addEventListener('click', () => {
     if (!opened) return;
     receiptStatus.textContent = 'Loading receipt…';
@@ -234,5 +218,5 @@ export function adminRegistrations(onSaved) {
     mutate(() => request('/cards/' + editingCard, 'PUT', fields), 'Participant card corrected.');
   });
 
-  return {load, clear};
+  return {open, clear};
 }

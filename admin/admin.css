@@ -31,3 +31,19 @@ button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default
 #registration-members li { margin-bottom: .8rem; }
 #payment-status-form button { margin-right: .3rem; }
 textarea { font: inherit; min-height: 3rem; padding: .5rem; }
+main { max-width: 74rem; }
+.report-summary, .report-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.report-summary div { padding: .65rem; border: 1px solid #47575f; }
+.report-summary dd { margin: 0; color: #cbec6c; font-size: 1.15rem; font-weight: 700; }
+.report-controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .8rem 0; }
+#report-csv { color: #cbec6c; margin-left: auto; }
+.report-table-wrap { overflow: auto; margin-bottom: 1rem; }
+.report-table-wrap table { border-collapse: collapse; width: 100%; text-align: left; }
+.report-table-wrap caption { text-align: left; }
+.report-table-wrap th, .report-table-wrap td { padding: .45rem; border-bottom: 1px solid #47575f; }
+.report-table-wrap small { display: block; }
+.report-charts section { min-width: 0; }
+.report-charts h3 { margin-top: 0; }
+.report-charts ul { list-style: none; padding: 0; max-height: 18rem; overflow: auto; }
+.report-charts li { margin-bottom: .45rem; overflow-wrap: anywhere; }
+.report-charts meter { display: block; width: 100%; }
