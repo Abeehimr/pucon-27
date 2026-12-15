@@ -598,7 +598,7 @@ async function start() {
     }
     const module = selectedModule();
     if (draft.module && !module) {
-      resetDraft();
+      draft.step = 'module';
     } else if (module && (draft.count < module.min_team_size || draft.count > module.max_team_size)) {
       draft.count = module.min_team_size;
       draft.team = undefined;

@@ -10,7 +10,7 @@ BEGIN
     item := pucon_api.lock_admin_registration(entry_id);
     IF item.status = 'cancelled' THEN RAISE EXCEPTION USING ERRCODE = 'PJ002', MESSAGE = 'Entry is cancelled'; END IF;
     SELECT * INTO STRICT rules FROM public.module_settings WHERE slug = item.module_slug;
-    IF rules.max_team_size > 1 AND team IS NULL THEN
+    IF rules.max_team_size > 1 AND NULLIF(btrim(team), '') IS NULL THEN
         RAISE EXCEPTION USING ERRCODE = 'PJ008', MESSAGE = 'Team name required for this module';
     END IF;
     IF members IS NULL OR cardinality(members) NOT BETWEEN rules.min_team_size AND rules.max_team_size
@@ -55,7 +55,7 @@ BEGIN
     IF NOT FOUND OR NOT module_row.is_open OR module_row.fee_paisa IS DISTINCT FROM fee_value
         OR (module_row.deadline_at IS NOT NULL AND module_row.deadline_at <= clock_timestamp())
         OR cardinality(members) NOT BETWEEN module_row.min_team_size AND module_row.max_team_size
-        OR (module_row.max_team_size > 1 AND team_value IS NULL)
+        OR (module_row.max_team_size > 1 AND NULLIF(btrim(team_value), '') IS NULL)
         OR (module_row.entry_cap IS NOT NULL AND (SELECT count(*) FROM public.registrations
             WHERE module_slug = slug_value AND status IN ('pending', 'confirmed')) >= module_row.entry_cap)
         OR (module_row.min_semester IS NOT NULL AND EXISTS (
