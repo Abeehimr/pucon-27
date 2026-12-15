@@ -140,10 +140,10 @@ await emit('timeline', supportingDetail({
 }));
 if (apiOrigin) {
   const markup = await readFile(join(root, 'src/registration.html'), 'utf8');
-  const options = modules.map(({ slug, name }) => `<option value="${slug}">${name}</option>`).join('');
+  const options = modules.map(({ slug, name }) => `<label class="registration-module" data-module="${slug}"><input name="module" type="radio" value="${slug}" required><img src="/assets/modules/${slug}.svg" alt="" width="48" height="48"><span><strong>${name}</strong><small></small></span></label>`).join('');
   await emit('registration', page('Registration', markup
     .replace('__REGISTRATION_API__', apiOrigin)
-    .replace('<select id="registration-module"></select>', `<select id="registration-module">${options}</select>`), '/registration/'));
+    .replace('__REGISTRATION_MODULES__', options), '/registration/'));
   await Promise.all(['registration.js', 'registration-pricing.js', 'registration-payment.js', 'registration-roster.js', 'registration.css'].map(asset =>
     cp(join(root, 'src', asset), join(dist, asset))
   ));

@@ -1,219 +1,617 @@
-import { registrationPayment } from './registration-payment.js';
-import { registrationPricing } from './registration-pricing.js';
-import { fillSemesters, readParticipantFields, registrationRoster, showSavedDetails } from './registration-roster.js';
+import {registrationPayment} from './registration-payment.js';
+import {money, registrationQuote, showBill} from './registration-pricing.js';
+import {fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
 
-const page = document.querySelector('[data-registration-api]');
-const origin = page.dataset.registrationApi;
-const moduleStatus = document.querySelector('#registration-status');
-const links = document.querySelector('#registration-links');
-const fields = document.querySelector('#registration-fields');
-const modules = document.querySelector('#registration-module');
-const form = document.querySelector('#participant-lookup');
-const id = document.querySelector('#participant-id');
-const status = document.querySelector('#participant-status');
-const card = document.querySelector('#participant-card');
-const saved = document.querySelector('#participant-saved');
-const draft = document.querySelector('#participant-new');
+const find = selector => document.querySelector(selector);
+const origin = find('[data-registration-api]').dataset.registrationApi;
+const fields = find('#registration-fields');
+const title = find('#registration-title');
+const pageStatus = find('#registration-status');
+const participantStatus = find('#participant-status');
+const lookupForm = find('#participant-lookup');
+const idInput = find('#participant-id');
+const newForm = find('#participant-new');
+const inputs = [...newForm.querySelectorAll('[data-card-field]')];
+const semester = newForm.querySelector('[data-card-field="semester"]');
+const moduleForm = find('#registration-module');
+const teamForm = find('#registration-roster');
+const teamName = find('#registration-team-name');
+const teamCount = find('#registration-team-count');
+const discount = find('#discount-code');
+const quoteStatus = find('#quote-status');
+const quoteContinue = find('#quote-continue');
+const submit = find('#registration-submit');
 const payment = registrationPayment(origin);
-const pricing = registrationPricing(origin, draft.querySelector('[data-card-field="email"]'), payment.setVisible);
-const roster = registrationRoster(origin, draft);
-const submit = document.querySelector('#registration-submit');
-const submitStatus = document.querySelector('#registration-submit-status');
-const paymentInstructions = document.querySelector('#payment-instructions');
-const paymentSupport = document.querySelector('#payment-support');
-const confirmation = document.querySelector('#registration-confirmation');
-const moduleDetails = new Map();
-const money = new Intl.NumberFormat('en-PK', {style: 'currency', currency: 'PKR'});
-let sequence = 0;
-let pending;
-let captain;
-let lastAttempt;
-let paymentConfigured = false;
+const moduleChoices = [...moduleForm.querySelectorAll('[data-module]')];
+const openModules = new Map();
+const checkedCards = new Map();
+const storageKey = 'pucon-registration-v2';
+const emptyDraft = () => ({module: '', count: 1, members: [], step: 'module'});
+let draft = emptyDraft();
+let step;
+let memberIndex = 0;
+let quote;
+let settings;
+let loading = false;
+let submitting = false;
+let lookupRequest;
+let quoteRequest = 0;
+let paymentVisit = 0;
+let finished = false;
 
-fillSemesters(draft);
+try {
+  const restored = JSON.parse(sessionStorage.getItem(storageKey));
+  if (restored && Array.isArray(restored.members)) draft = restored;
+} catch {
+  // Registration can proceed without browser storage.
+}
 
-function clearCard() {
-  sequence += 1;
-  pending?.abort();
-  saved.replaceChildren();
-  saved.hidden = true;
-  draft.hidden = true;
-  for (const input of draft.querySelectorAll('[data-card-field]')) input.value = '';
-  card.hidden = true;
-  status.textContent = '';
-  captain = undefined;
-  submitStatus.textContent = '';
-  pricing.clear();
+function save() {
+  try {
+    if (finished) sessionStorage.removeItem(storageKey);
+    else sessionStorage.setItem(storageKey, JSON.stringify(draft));
+  } catch {
+    // Keep the current draft in memory when storage is unavailable.
+  }
+}
+
+async function fingerprint(value) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : await value.arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+const selectedModule = () => openModules.get(draft.module);
+const moduleLabel = () => moduleChoices.find(choice => choice.dataset.module === draft.module)?.querySelector('strong').textContent;
+const normalizeId = value => value.trim().replaceAll('-', '');
+const isParticipant = key => key?.startsWith('participant-');
+
+function invalidateBill() {
+  draft.discountReady = false;
+  quote = undefined;
+  quoteRequest += 1;
+}
+
+function clearPayment() {
+  draft.transfer = undefined;
   payment.clear();
 }
 
-id.addEventListener('input', clearCard);
-modules.addEventListener('change', () => {
-  clearCard();
-  roster.setModule(moduleDetails.get(modules.value));
-});
+function resetDraft(module = '') {
+  draft = {...emptyDraft(), module};
+  checkedCards.clear();
+  invalidateBill();
+  clearPayment();
+}
 
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  clearCard();
-  const current = sequence;
-  const request = new AbortController();
-  pending = request;
-  status.textContent = 'Checking for a saved card…';
-  try {
-    const response = await fetch(origin + '/api/participants/lookup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      signal: request.signal,
-      body: JSON.stringify({ module_slug: modules.value, id_number: id.value.trim() }),
-    });
-    if (current !== sequence) return;
-    if (response.status === 429) {
-      status.textContent = 'Too many lookups. Try again in a minute.';
-      return;
-    }
-    if (response.status === 409) {
-      status.textContent = 'Registration is closed for this module.';
-      return;
-    }
-    if (response.status === 422) {
-      status.textContent = 'Check the CNIC or B-form number and try again.';
-      return;
-    }
-    if (!response.ok) throw new Error('Lookup unavailable');
-    const result = await response.json();
-    if (current !== sequence) return;
-    if (result.card) {
-      showSavedDetails(saved, result.card);
-      status.textContent = 'Saved card found. Contact organizers to correct any details.';
-    } else {
-      draft.hidden = false;
-      status.textContent = 'No saved card. Enter the participant’s details below.';
-    }
-    card.hidden = false;
-    captain = { id_number: id.value.trim(), saved: Boolean(result.card) };
-    pricing.show({ moduleSlug: modules.value, identifier: captain.id_number, saved: captain.saved });
-  } catch {
-    if (current === sequence) status.textContent = 'Could not look up this participant. Try again shortly.';
-  } finally {
-    if (pending === request) pending = undefined;
-  }
-});
-
-async function loadModules() {
-  try {
-    const response = await fetch(origin + '/api/modules', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Module availability unavailable');
-    for (const module of await response.json()) {
-      if (module.availability === 'open') moduleDetails.set(module.slug, module);
-    }
-    for (const option of [...modules.options]) {
-      if (!moduleDetails.has(option.value)) option.remove();
-    }
-    if (!modules.options.length) {
-      moduleStatus.textContent = 'Registration is not open yet.';
-      return;
-    }
-    const requested = new URLSearchParams(location.search).get('module');
-    if (moduleDetails.has(requested) && [...modules.options].some(option => option.value === requested)) {
-      modules.value = requested;
-    }
-    roster.setModule(moduleDetails.get(modules.value));
-    moduleStatus.hidden = true;
-    links.hidden = true;
-    fields.hidden = false;
-  } catch {
-    moduleStatus.textContent = 'Could not check registration availability. Try again shortly.';
+function syncStudentFields() {
+  const student = Boolean(semester.value && semester.value !== 'nonstudent');
+  for (const label of newForm.querySelectorAll('[data-student]')) {
+    label.hidden = !student;
+    const input = label.querySelector('input');
+    input.disabled = !student;
+    input.required = student;
   }
 }
 
-async function loadPaymentSettings() {
+function member() {
+  return draft.members[memberIndex] ??= {};
+}
+
+function eligible(semesterValue) {
+  const module = selectedModule();
+  return module.min_semester === null || (semesterValue !== null
+    && semesterValue >= module.min_semester && semesterValue <= module.max_semester);
+}
+
+function showParticipant() {
+  const person = member();
+  const card = checkedCards.get(normalizeId(person.id ?? ''));
+  const showSaved = person.saved && card;
+  const showNew = person.saved === false;
+  idInput.value = person.id ?? '';
+  find('#participant-card').hidden = !showSaved && !showNew;
+  find('#participant-saved').hidden = !showSaved;
+  find('#participant-details').replaceChildren();
+  find('#participant-help').hidden = true;
+  newForm.hidden = !showNew;
+  for (const input of inputs) input.value = person.fields?.[input.dataset.cardField] ?? '';
+  syncStudentFields();
+  if (showSaved) showSavedDetails(find('#participant-details'), card);
+  else if (person.saved) participantStatus.textContent = 'Look up this participant to review the saved details.';
+}
+
+function showTeam() {
+  const module = selectedModule();
+  const counts = Array.from({length: module.max_team_size - module.min_team_size + 1},
+    (_, index) => String(module.min_team_size + index));
+  teamCount.replaceChildren(...counts.map(count => new Option(count, count)));
+  teamCount.value = String(draft.teamInput?.count ?? draft.count);
+  if (!teamCount.value) teamCount.value = counts[0];
+  teamCount.disabled = counts.length === 1;
+  teamName.value = draft.teamInput?.name ?? draft.team ?? '';
+  const guidance = module.slug === 'quiz-competition' ? 'Quiz Competition requires exactly 3 participants.'
+    : counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
+      : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
+  find('#roster-rules').textContent = guidance + (module.min_semester === null ? ''
+    : ' Each participant must be in semesters ' + module.min_semester + '–' + module.max_semester + '.');
+}
+
+function writeLocation(key, replace) {
+  if (location.hash === '#' + key) return;
+  history[replace ? 'replaceState' : 'pushState'](null, '', '#' + key);
+}
+
+function showStep(requested, replace = false) {
+  if (loading || submitting || finished) return;
+  lookupRequest?.abort();
+  lookupRequest = undefined;
+  quoteRequest += 1;
+  const module = selectedModule();
+  const steps = registrationSteps(module, draft.count);
+  const limit = steps.indexOf(firstIncomplete(draft, module));
+  const index = steps.indexOf(requested);
+  step = index < 0 ? steps[limit] : steps[Math.min(index, limit)];
+  draft.step = step;
+  writeLocation(step, replace || requested !== step);
+  const position = steps.indexOf(step);
+  find('#registration-progress').hidden = false;
+  find('#registration-progress-bar').max = steps.length;
+  find('#registration-progress-bar').value = position + 1;
+  find('#registration-step-label').textContent = 'Step ' + (position + 1) + ' of ' + steps.length;
+  find('#registration-navigation').hidden = step === 'module' && !draft.module;
+  find('#registration-back').hidden = position === 0;
+  pageStatus.hidden = true;
+  find('#registration-links').hidden = true;
+  fields.hidden = false;
+  for (const screen of fields.querySelectorAll('[data-step]')) {
+    screen.hidden = screen.dataset.step !== (isParticipant(step) ? 'participant' : step);
+  }
+  participantStatus.textContent = '';
+  const titles = {module: 'Choose a module', team: 'Set up your team', discount: 'Review your fee', payment: 'Pay and submit'};
+  if (isParticipant(step)) {
+    memberIndex = Number(step.split('-')[1]) - 1;
+    title.textContent = memberIndex === 0 ? 'Captain details' : 'Participant ' + (memberIndex + 1) + ' of ' + draft.count;
+    showParticipant();
+  } else {
+    title.textContent = titles[step];
+  }
+  find('#registration-context').textContent = step === 'module' ? '' : moduleLabel();
+  if (step === 'module') {
+    const selected = moduleForm.elements.module;
+    selected.value = draft.module || new URLSearchParams(location.search).get('module') || '';
+    if (!openModules.has(selected.value)) selected.value = '';
+  }
+  if (step === 'team') showTeam();
+  if (step === 'discount') {
+    discount.value = draft.discountInput ?? draft.code ?? '';
+    quoteContinue.disabled = !quote;
+    quoteStatus.textContent = '';
+    find('#quote-total').hidden = !quote;
+    if (quote) showBill(find('#quote-total'), quote);
+  }
+  if (step === 'payment') showPayment();
+  save();
+  title.focus();
+  title.scrollIntoView({block: 'start'});
+}
+
+function goNext() {
+  const steps = registrationSteps(selectedModule(), draft.count);
+  showStep(steps[steps.indexOf(step) + 1]);
+}
+
+function goBack() {
+  const steps = registrationSteps(selectedModule(), draft.count);
+  showStep(steps[steps.indexOf(step) - 1]);
+}
+
+window.addEventListener('popstate', () => {
+  if (finished || submitting) writeLocation(finished ? 'done' : step, true);
+  else showStep(location.hash.slice(1) || 'module', true);
+});
+find('#registration-back').addEventListener('click', goBack);
+find('#registration-restart').addEventListener('click', () => {
+  if (!window.confirm('Start over and clear your registration details?')) return;
+  resetDraft();
+  showStep('module', true);
+});
+
+moduleForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const slug = moduleForm.elements.module.value;
+  if (!openModules.has(slug)) return;
+  if (slug !== draft.module) {
+    if ((draft.teamInput?.name || draft.members.some(person => person?.id)) && !window.confirm('Changing modules clears the entered participants and payment details. Continue?')) return;
+    resetDraft(slug);
+    draft.count = selectedModule().min_team_size;
+  }
+  goNext();
+});
+
+teamForm.addEventListener('input', () => {
+  draft.teamInput = {name: teamName.value, count: Number(teamCount.value)};
+  save();
+});
+teamForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = teamName.value.trim();
+  if (!name) {
+    teamName.setCustomValidity('Enter a team name.');
+    teamName.reportValidity();
+    teamName.setCustomValidity('');
+    return;
+  }
+  const count = Number(teamCount.value);
+  if (draft.members.slice(count).some(person => person?.id)
+      && !window.confirm('Reducing the team removes the extra participants. Continue?')) return;
+  if (draft.team !== name || draft.count !== count) {
+    invalidateBill();
+    clearPayment();
+  }
+  draft.team = name;
+  draft.count = count;
+  draft.members.length = Math.min(draft.members.length, count);
+  goNext();
+});
+
+async function lookup(id, signal) {
+  const response = await fetch(origin + '/api/participants/lookup', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal,
+    body: JSON.stringify({module_slug: draft.module, id_number: id}),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.detail || 'Could not look up this participant.');
+  return result.card;
+}
+
+idInput.addEventListener('input', () => {
+  lookupRequest?.abort();
+  lookupRequest = undefined;
+  const person = member();
+  if (normalizeId(person.id ?? '') !== normalizeId(idInput.value)) {
+    draft.members[memberIndex] = {id: idInput.value};
+    invalidateBill();
+    clearPayment();
+  } else person.id = idInput.value;
+  find('#participant-card').hidden = true;
+  participantStatus.textContent = '';
+  save();
+});
+
+function isDuplicate(id) {
+  return draft.members.some((person, index) => index !== memberIndex && normalizeId(person?.id ?? '') === normalizeId(id));
+}
+
+lookupForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const id = idInput.value.trim();
+  if (isDuplicate(id)) {
+    participantStatus.textContent = 'This participant is already on your roster.';
+    return;
+  }
+  lookupRequest?.abort();
+  const request = new AbortController();
+  lookupRequest = request;
+  participantStatus.textContent = 'Checking for a saved card…';
+  find('#participant-card').hidden = true;
+  try {
+    const card = await lookup(id, request.signal);
+    const signature = card && await fingerprint(JSON.stringify(card));
+    if (lookupRequest !== request) return;
+    const person = member();
+    if (person.saved !== Boolean(card) || person.signature !== signature) {
+      person.complete = false;
+      person.details = undefined;
+      invalidateBill();
+      clearPayment();
+    }
+    person.id = id;
+    person.saved = Boolean(card);
+    person.signature = signature;
+    if (card) checkedCards.set(normalizeId(id), card);
+    else checkedCards.delete(normalizeId(id));
+    participantStatus.textContent = card ? '' : 'Enter details to create a participant card.';
+    showParticipant();
+    if (!card) inputs[0].focus();
+    else find('#participant-confirm').focus();
+    save();
+  } catch (error) {
+    if (lookupRequest === request) participantStatus.textContent = error.message || 'Could not look up this participant.';
+  } finally {
+    if (lookupRequest === request) lookupRequest = undefined;
+  }
+});
+
+function finishParticipant(semesterValue) {
+  if (!eligible(semesterValue)) {
+    const module = selectedModule();
+    participantStatus.textContent = 'This module requires semesters ' + module.min_semester + '–' + module.max_semester
+      + '. Contact organizers if the saved semester needs correction.';
+    return;
+  }
+  member().complete = true;
+  goNext();
+}
+
+newForm.addEventListener('input', () => {
+  syncStudentFields();
+  const person = member();
+  person.fields = Object.fromEntries(inputs.map(input => [input.dataset.cardField, input.value]));
+  person.complete = false;
+  invalidateBill();
+  clearPayment();
+  save();
+});
+newForm.addEventListener('submit', event => {
+  event.preventDefault();
+  try {
+    const details = readParticipantFields(newForm);
+    if (details.semester === null) {
+      details.institution = null;
+      details.degree = null;
+    }
+    member().details = details;
+    finishParticipant(details.semester);
+  } catch (error) {
+    participantStatus.textContent = error.message;
+  }
+});
+
+function continueSaved() {
+  const card = checkedCards.get(normalizeId(member().id));
+  if (card) finishParticipant(card.semester);
+}
+find('#participant-confirm').addEventListener('click', continueSaved);
+find('#participant-continue-saved').addEventListener('click', continueSaved);
+find('#participant-correction').addEventListener('click', async () => {
+  const help = find('#participant-help');
+  help.hidden = false;
+  const contact = find('#participant-support');
+  contact.textContent = 'You can continue with these details. Contact the organizers to update the card against your CNIC.';
+  const config = await loadSettings();
+  if (!help.hidden && config?.support_contact) contact.append(' Organizer contact: ' + config.support_contact);
+});
+
+discount.addEventListener('input', () => {
+  draft.discountInput = discount.value;
+  invalidateBill();
+  find('#quote-total').hidden = true;
+  quoteContinue.disabled = true;
+  quoteStatus.textContent = '';
+  save();
+});
+
+async function loadQuote(code, status) {
+  const request = ++quoteRequest;
+  status.textContent = 'Checking the fee…';
+  try {
+    const result = await registrationQuote(origin, draft.module, draft.members[0], code);
+    if (request !== quoteRequest) return false;
+    quote = result;
+    draft.code = result.code_status === 'unavailable' ? '' : code;
+    draft.discountInput = code;
+    status.textContent = result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or skip.'
+      : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '';
+    return true;
+  } catch (error) {
+    if (request === quoteRequest) status.textContent = error.message || 'Could not load the fee. Try again.';
+    return false;
+  }
+}
+
+async function priceDiscount(code) {
+  quote = undefined;
+  quoteContinue.disabled = true;
+  find('#quote-total').hidden = true;
+  if (await loadQuote(code, quoteStatus)) {
+    showBill(find('#quote-total'), quote);
+    quoteContinue.disabled = quote.code_status === 'unavailable';
+    if (!code) discount.value = '';
+    save();
+  }
+}
+find('#quote-form').addEventListener('submit', event => {
+  event.preventDefault();
+  priceDiscount(discount.value.trim());
+});
+find('#quote-skip').addEventListener('click', () => priceDiscount(''));
+quoteContinue.addEventListener('click', () => {
+  if (!quote || quote.code_status === 'unavailable') return;
+  draft.discountReady = true;
+  goNext();
+});
+
+async function loadSettings() {
+  if (settings) return settings;
   try {
     const response = await fetch(origin + '/api/registration/payment-settings', {cache: 'no-store'});
-    if (!response.ok) throw new Error('Settings unavailable');
-    const settings = await response.json();
-    paymentConfigured = settings.configured;
-    paymentInstructions.textContent = settings.configured ? settings.instructions
-      : 'Payment instructions are unavailable. Do not send a transfer yet.';
-    paymentSupport.textContent = settings.support_contact ? `Organizer contact: ${settings.support_contact}` : '';
-    submit.disabled = !paymentConfigured;
+    if (response.ok) settings = await response.json();
   } catch {
-    paymentInstructions.textContent = 'Could not load payment instructions. Reload before sending a transfer.';
+    return undefined;
   }
+  return settings;
 }
 
-function showConfirmation(registration) {
-  const moduleName = modules.selectedOptions[0]?.text ?? registration.module_slug;
-  document.querySelector('#confirmation-reference').textContent = `Registration ID: ${registration.registration_id}`;
-  const team = registration.team_name ? ` · ${registration.team_name}` : '';
-  document.querySelector('#confirmation-summary').textContent =
-    `${moduleName}${team} · ${registration.participant_count} participant(s)`;
-  const flags = [
-    registration.amount_mismatch ? 'The amount paid differs from the quoted fee.' : '',
-    registration.duplicate_reference ? 'This transfer reference was used on another entry.' : '',
-  ].filter(Boolean).join(' ');
-  document.querySelector('#confirmation-payment').textContent =
-    `Payment pending review. Due: ${money.format(registration.payable_paisa / 100)}. Paid: ${money.format(registration.amount_paid_paisa / 100)}. ${flags}`.trim();
-  document.querySelector('#confirmation-support').textContent = `Organizer contact: ${registration.support_contact}`;
-  clearCard();
-  id.value = '';
-  roster.setModule(undefined);
-  lastAttempt = undefined;
+const transferInputs = ['transfer-reference', 'transfer-sender', 'transfer-amount'].map(id => document.getElementById(id));
+for (const input of transferInputs) input.addEventListener('input', () => {
+  draft.transfer = transferInputs.map(field => field.value);
+  save();
+});
+
+async function showPayment() {
+  const visit = ++paymentVisit;
+  const instructions = find('#payment-instructions');
+  const bill = find('#payment-bill');
+  const note = find('#registration-submit-status');
+  submit.disabled = true;
+  bill.hidden = true;
+  note.textContent = '';
+  find('#payment-summary').textContent = [moduleLabel(), draft.team, draft.count + (draft.count === 1 ? ' participant' : ' participants')]
+    .filter(Boolean).join(' · ');
+  transferInputs.forEach((input, index) => { input.value = draft.transfer?.[index] ?? ''; });
+  instructions.textContent = 'Loading payment instructions…';
+  if (!quote && !await loadQuote(draft.code ?? '', note)) {
+    if (step === 'payment' && visit === paymentVisit) instructions.textContent = 'Go back to the fee step to refresh your bill before paying.';
+    return;
+  }
+  if (step !== 'payment' || visit !== paymentVisit) return;
+  showBill(bill, quote);
+  if (quote.code_status === 'unavailable') {
+    note.textContent = 'Your discount code is no longer available. Review the updated total before paying.';
+    save();
+  }
+  const config = await loadSettings();
+  if (step !== 'payment' || visit !== paymentVisit) return;
+  instructions.textContent = config?.configured ? config.instructions : 'Payment instructions are unavailable. Wait before sending a transfer.';
+  find('#payment-support').textContent = config?.support_contact ? 'Organizer contact: ' + config.support_contact : '';
+  submit.disabled = !config?.configured;
+}
+
+function showConfirmation(result) {
+  finished = true;
+  save();
+  payment.clear();
   fields.hidden = true;
-  confirmation.hidden = false;
-  confirmation.focus();
+  find('#registration-navigation').hidden = true;
+  find('#registration-progress').hidden = true;
+  title.textContent = 'Registration received';
+  find('#confirmation-reference').textContent = 'Registration ID: ' + result.registration_id;
+  find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + ' participant(s)'].filter(Boolean).join(' · ');
+  find('#confirmation-payment').textContent = 'Payment pending review. Due ' + money.format(result.payable_paisa / 100)
+    + ' · Paid ' + money.format(result.amount_paid_paisa / 100) + '.'
+    + (result.amount_mismatch ? ' The amount paid differs from the quoted fee.' : '')
+    + (result.duplicate_reference ? ' This transfer reference was used on another entry.' : '');
+  find('#confirmation-support').textContent = 'Organizer contact: ' + result.support_contact;
+  draft = emptyDraft();
+  checkedCards.clear();
+  find('#registration-confirmation').hidden = false;
+  writeLocation('done', true);
+  title.focus();
+  title.scrollIntoView({block: 'start'});
 }
 
 submit.addEventListener('click', async () => {
-  if (submit.disabled || !paymentConfigured) return;
-  let quote;
-  let body;
+  if (submitting || !quote || !settings?.configured) return;
+  const note = find('#registration-submit-status');
+  submitting = true;
+  submit.disabled = true;
   try {
-    if (!captain) throw new Error('Look up the captain before submitting.');
-    const team = roster.read();
-    quote = pricing.read();
     const evidence = payment.read();
+    fields.inert = true;
+    find('#registration-navigation').inert = true;
     const entry = JSON.stringify({
-      module_slug: modules.value,
-      team_name: team.team_name,
-      members: [{ id_number: captain.id_number, details: captain.saved ? null : readParticipantFields(draft) },
-        ...team.teammates],
-      discount_code: quote.code,
-      quoted_bill: quote.bill,
+      module_slug: draft.module, team_name: draft.team ?? null,
+      members: draft.members.map(person => ({id_number: normalizeId(person.id), details: person.saved ? null : person.details})),
+      discount_code: draft.code || null,
+      quoted_bill: {fee_paisa: quote.fee_paisa, saving_paisa: quote.saving_paisa, payable_paisa: quote.payable_paisa},
       ...evidence.fields,
     });
-    if (lastAttempt?.entry !== entry || lastAttempt.receipt !== evidence.receipt) {
-      lastAttempt = {entry, receipt: evidence.receipt, key: crypto.randomUUID()};
-    }
-    body = new FormData();
-    body.set('entry', lastAttempt.entry);
-    body.set('receipt', lastAttempt.receipt, 'receipt');
-  } catch (error) {
-    submitStatus.textContent = error.message;
-    return;
-  }
-  submit.disabled = true;
-  fields.inert = true;
-  submitStatus.textContent = 'Submitting registration…';
-  try {
+    const signature = await fingerprint(entry + ':' + await fingerprint(evidence.receipt));
+    if (draft.attempt?.signature !== signature) draft.attempt = {signature, key: crypto.randomUUID()};
+    save();
+    const body = new FormData();
+    body.set('entry', entry);
+    body.set('receipt', evidence.receipt, 'receipt');
+    note.textContent = 'Submitting registration…';
     const response = await fetch(origin + '/api/registrations', {
-      method: 'POST', headers: { 'Idempotency-Key': lastAttempt.key }, body, cache: 'no-store',
+      method: 'POST', headers: {'Idempotency-Key': draft.attempt.key}, body, cache: 'no-store',
     });
     const result = await response.json();
     if (!response.ok) {
-      if (result.code === 'quote_changed' && result.quote) pricing.update(result.quote, quote.code);
-      submitStatus.textContent = result.detail || 'Registration could not be submitted.';
-      return;
+      if (result.code === 'quote_changed' && result.quote) {
+        quote = result.quote;
+        if (quote.code_status === 'unavailable') draft.code = '';
+        showBill(find('#payment-bill'), quote);
+        save();
+      }
+      throw new Error(result.detail || 'Registration could not be submitted.');
     }
     showConfirmation(result);
-  } catch {
-    submitStatus.textContent = 'Could not confirm registration. Retry with the same details.';
+  } catch (error) {
+    note.textContent = error instanceof TypeError ? 'Could not confirm registration. Retry with the same details and receipt.' : error.message;
   } finally {
+    submitting = false;
     fields.inert = false;
-    submit.disabled = !paymentConfigured;
+    find('#registration-navigation').inert = false;
+    submit.disabled = finished || !settings?.configured;
   }
 });
 
-loadModules();
-loadPaymentSettings();
+async function restoreSavedCards() {
+  for (const [index, person] of draft.members.entries()) {
+    if (!person?.complete || !person.saved) continue;
+    try {
+      const card = await lookup(person.id);
+      if (card) checkedCards.set(normalizeId(person.id), card);
+      if (card && eligible(card.semester) && person.signature === await fingerprint(JSON.stringify(card))) continue;
+    } catch {
+      // Return to that participant so the user can retry the lookup.
+    }
+    for (const remaining of draft.members.slice(index)) {
+      if (remaining?.saved) {
+        remaining.complete = false;
+        remaining.saved = undefined;
+      }
+    }
+    draft.step = 'participant-' + (index + 1);
+    invalidateBill();
+    return 'Review this participant’s saved details before continuing.';
+  }
+  return '';
+}
+
+async function start() {
+  loading = true;
+  fillSemesters(newForm);
+  try {
+    const response = await fetch(origin + '/api/modules', {cache: 'no-store'});
+    if (!response.ok) throw new Error();
+    const modules = new Map((await response.json()).map(module => [module.slug, module]));
+    const unavailable = find('#unavailable-modules');
+    for (const choice of moduleChoices) {
+      const module = modules.get(choice.dataset.module);
+      const available = module?.availability === 'open';
+      choice.hidden = !available;
+      choice.querySelector('input').disabled = !available;
+      if (available) {
+        openModules.set(module.slug, module);
+        choice.querySelector('small').textContent = module.min_team_size === module.max_team_size
+          ? (module.max_team_size === 1 ? 'Solo entry' : module.max_team_size + ' participants')
+          : module.min_team_size + '–' + module.max_team_size + ' participants';
+      } else {
+        const row = document.createElement('li');
+        row.textContent = choice.querySelector('strong').textContent + ' · ' + ({expired: 'Deadline passed', full: 'Full'}[module?.availability] ?? 'Closed');
+        unavailable.querySelector('ul').append(row);
+      }
+    }
+    unavailable.hidden = !unavailable.querySelector('li');
+    if (!openModules.size) {
+      pageStatus.textContent = 'Registration is not open yet.';
+      return;
+    }
+    const module = selectedModule();
+    if (draft.module && !module) {
+      draft.module = '';
+      draft.step = 'module';
+    } else if (module && (draft.count < module.min_team_size || draft.count > module.max_team_size)) {
+      draft.count = module.min_team_size;
+      draft.team = undefined;
+      draft.teamInput = undefined;
+      draft.members.length = Math.min(draft.members.length, draft.count);
+      invalidateBill();
+    }
+    const notice = module ? await restoreSavedCards() : '';
+    loading = false;
+    showStep(draft.step, true);
+    if (notice) participantStatus.textContent = notice;
+  } catch {
+    pageStatus.textContent = 'Could not check registration availability.';
+    find('#registration-reload').hidden = false;
+  } finally {
+    loading = false;
+  }
+}
+
+find('#registration-reload').addEventListener('click', () => location.reload());
+start();

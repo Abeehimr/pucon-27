@@ -3,6 +3,17 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
+import { firstIncomplete, registrationSteps } from './registration-roster.js';
+
+assert.deepEqual(registrationSteps({max_team_size: 1}, 1), ['module', 'participant-1', 'discount', 'payment']);
+const quiz = {max_team_size: 3};
+assert.equal(registrationSteps(quiz, 3).length, 7);
+const draft = {count: 3, members: [{complete: true}, {complete: true}], discountReady: true};
+assert.equal(firstIncomplete(draft, quiz), 'team');
+draft.team = 'Team';
+assert.equal(firstIncomplete(draft, quiz), 'participant-3');
+draft.members.push({complete: true});
+assert.equal(firstIncomplete(draft, quiz), 'payment');
 
 const moduleSeed = await readFile(new URL('../backend/migrations/002_seed_module_settings.sql', import.meta.url), 'utf8');
 const seedSlugs = [...moduleSeed.matchAll(/^\s*\('([a-z0-9-]+)',/gm)].map(match => match[1]);
@@ -43,7 +54,7 @@ assert.equal(highlights.split('<figure class=').length - 1, 17);
 assert.equal((await readdir(join(dist, 'assets/highlights'))).length, 17);
 for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration', 'Registration is not open yet.']]) {
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
-  assert.ok(html.includes('class="page-heading"'));
+  assert.match(html, /class="page-heading(?: |")/);
   if (slug === 'registration' && html.includes('data-registration-api=')) {
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
   } else {

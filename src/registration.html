@@ -1,58 +1,84 @@
 <section class="wrap detail registration-page" data-registration-api="__REGISTRATION_API__">
-  <div class="page-heading">
-    <h1>Registration</h1>
-    <p class="intro">Choose a module and enter the first participant’s details.</p>
+  <div class="page-heading registration-heading">
+    <p class="registration-kicker">PUCON / Registration</p>
+    <h1 id="registration-title" tabindex="-1">Registration</h1>
+    <p id="registration-context"></p>
+    <div id="registration-progress" hidden>
+      <label for="registration-progress-bar" id="registration-step-label"></label>
+      <progress id="registration-progress-bar" value="1" max="1"></progress>
+    </div>
   </div>
   <p id="registration-status" role="status">Checking module availability…</p>
-  <p id="registration-links"><a class="button" href="/#modules">Explore modules</a> <a class="button secondary" href="/timeline/">Event timeline</a></p>
+  <div id="registration-links" class="registration-actions">
+    <a class="button secondary" href="/#modules">Explore modules</a>
+    <a class="back" href="/timeline/">Event timeline</a>
+    <button id="registration-reload" class="button secondary" type="button" hidden>Try again</button>
+  </div>
   <div id="registration-fields" hidden>
-    <label for="registration-module">Module</label>
-    <select id="registration-module"></select>
-    <form id="participant-lookup" method="post">
-      <label for="participant-id">CNIC or B-form number</label>
-      <input id="participant-id" autocomplete="off" spellcheck="false" inputmode="numeric"
-             required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])" aria-describedby="participant-help">
-      <p id="participant-help">Enter 13 digits. Standard dashes are optional.</p>
-      <button class="button" type="submit">Find participant</button>
+    <form id="registration-module" data-step="module">
+      <fieldset>
+        <legend class="registration-sr-only">Open modules</legend>
+        <div id="open-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
+      </fieldset>
+      <details id="unavailable-modules" hidden><summary>Unavailable modules</summary><ul></ul></details>
+      <button class="button" type="submit">Continue</button>
     </form>
-    <p id="participant-status" role="status"></p>
-    <section id="participant-card" aria-labelledby="participant-heading" hidden>
-      <h2 id="participant-heading">Participant details</h2>
-      <dl id="participant-saved" hidden></dl>
-      <div id="participant-new" class="registration-grid" hidden>
-        <label>Full name <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
-        <label>Email <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
-        <label>Phone <input data-card-field="phone" type="tel" autocomplete="off" maxlength="13" required></label>
-        <label>Semester <select data-card-field="semester" required><option value="">Select semester</option></select></label>
-        <label>Institution <input data-card-field="institution" maxlength="160"></label>
-        <label>Degree <input data-card-field="degree" maxlength="120"></label>
+    <form id="registration-roster" data-step="team" hidden>
+      <p id="roster-rules" class="registration-notice"></p>
+      <label>Team name <input id="registration-team-name" maxlength="120" required autocomplete="off"></label>
+      <label>Participants, including captain <select id="registration-team-count"></select></label>
+      <button class="button" type="submit">Continue</button>
+    </form>
+    <section data-step="participant" hidden>
+      <form id="participant-lookup" class="registration-lookup">
+        <label>CNIC or B-form number
+          <input id="participant-id" autocomplete="off" spellcheck="false" inputmode="numeric"
+            required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])">
+        </label>
+        <button class="button secondary" type="submit">Find participant</button>
+      </form>
+      <p id="participant-status" role="status"></p>
+      <div id="participant-card" hidden>
+        <div id="participant-saved" hidden>
+          <h2>Saved details</h2>
+          <dl id="participant-details"></dl>
+          <div class="registration-actions">
+            <button id="participant-confirm" class="button" type="button">Confirm details</button>
+            <button id="participant-correction" class="button secondary" type="button">Details need correction</button>
+          </div>
+          <div id="participant-help" class="registration-notice" hidden>
+            <p id="participant-support"></p>
+            <button id="participant-continue-saved" class="button" type="button">Continue with saved details</button>
+          </div>
+        </div>
+        <form id="participant-new" hidden>
+          <div class="registration-grid">
+            <label>Full name <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
+            <label>Email <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
+            <label>Phone <input data-card-field="phone" type="tel" maxlength="13" placeholder="03XXXXXXXXX" required></label>
+            <label>Semester <select data-card-field="semester" required><option value="">Select semester</option></select></label>
+            <label data-student>Institution <input data-card-field="institution" maxlength="160"></label>
+            <label data-student>Degree <input data-card-field="degree" maxlength="120"></label>
+          </div>
+          <button class="button" type="submit">Continue</button>
+        </form>
       </div>
     </section>
-    <section id="registration-roster" aria-labelledby="roster-heading" hidden>
-      <h2 id="roster-heading">Team roster</h2>
-      <p id="roster-rules"></p>
-      <label for="registration-team-name">Team name
-        <input id="registration-team-name" maxlength="120" autocomplete="off">
-      </label>
-      <div id="registration-teammates"></div>
-      <button id="registration-add-teammate" class="button secondary" type="button">Add teammate</button>
-    </section>
-    <section id="registration-quote" aria-labelledby="quote-heading" hidden>
-      <h2 id="quote-heading">Registration fee</h2>
-      <form id="quote-form" method="post">
-        <label for="discount-code">Discount code (optional)</label>
-        <input id="discount-code" maxlength="32" autocomplete="off" spellcheck="false">
-        <button class="button" type="submit">Apply code</button>
+    <section data-step="discount" hidden>
+      <form id="quote-form">
+        <label>Discount code (optional) <input id="discount-code" maxlength="32" autocomplete="off" spellcheck="false"></label>
+        <div class="registration-actions">
+          <button class="button secondary" type="submit">Apply code</button>
+          <button id="quote-skip" class="button secondary" type="button">Skip code</button>
+        </div>
       </form>
       <p id="quote-status" role="status"></p>
-      <dl id="quote-total" hidden>
-        <dt>Entry fee</dt><dd id="quote-fee"></dd>
-        <dt id="quote-saving-label">Discount</dt><dd id="quote-saving"></dd>
-        <dt>Total payable</dt><dd id="quote-payable"></dd>
-      </dl>
+      <dl id="quote-total" class="registration-bill" hidden></dl>
+      <button id="quote-continue" class="button" type="button" disabled>Continue to payment</button>
     </section>
-    <section id="registration-payment" aria-labelledby="payment-heading" hidden>
-      <h2 id="payment-heading">Payment evidence</h2>
+    <section id="registration-payment" data-step="payment" hidden>
+      <p id="payment-summary" class="registration-summary"></p>
+      <dl id="payment-bill" class="registration-bill"></dl>
       <p id="payment-instructions"></p>
       <p id="payment-support"></p>
       <div class="registration-grid">
@@ -78,29 +104,16 @@
       <p id="registration-submit-status" role="status"></p>
     </section>
   </div>
-  <section id="registration-confirmation" tabindex="-1" aria-labelledby="confirmation-heading" hidden>
-    <h2 id="confirmation-heading">Registration received</h2>
+  <section id="registration-confirmation" data-step="done" hidden>
     <p id="confirmation-reference"></p>
     <p id="confirmation-summary"></p>
     <p id="confirmation-payment"></p>
     <p id="confirmation-support"></p>
   </section>
-  <template id="teammate-template">
-    <section class="registration-teammate">
-      <h3>Teammate</h3>
-      <form method="post">
-        <label>CNIC or B-form number
-          <input data-teammate-id autocomplete="off" inputmode="numeric" maxlength="15"
-                 required pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])">
-        </label>
-        <button class="button secondary" type="submit">Find participant</button>
-        <button class="button secondary" data-remove-teammate type="button">Remove teammate</button>
-      </form>
-      <p data-teammate-status role="status"></p>
-      <dl data-teammate-saved hidden></dl>
-      <div data-teammate-fields></div>
-    </section>
-  </template>
+  <div id="registration-navigation" class="registration-actions" hidden>
+    <button id="registration-back" class="button secondary" type="button">Back</button>
+    <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
+  </div>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>
 <script type="module" src="/registration.js"></script>
