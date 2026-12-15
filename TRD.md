@@ -37,7 +37,7 @@ local_admin_db exec db psql -v ON_ERROR_STOP=1 -U pucon -d pucon \
 uv run --no-project --with-requirements admin/requirements.txt python admin/local_admin.py --db-port 55432
 ```
 
-Unlock the OS keychain and enter the admin database password at first launch. Use `--replace-password` to change a stored password.
+Unlock the OS keychain and enter the admin database password at first launch. Admin opens on Analytics. Use Registrations to review an entry or export filtered results. Modules, Discount codes and Audit each have their own page. Use `--replace-password` to change a stored password.
 
 ## Deploy PUCON on the Docker server with Caddy
 

@@ -49,7 +49,7 @@
 
 ### V2-G2 · Admin redesign
 
-- [ ] Add analytics-first navigation and focused admin pages.
+- [x] Add analytics-first navigation, separate registration review, module settings, discounts and audit pages.
 - [ ] Verify navigation, filters, registration review and session lock in the browser.
 
 ### V2-H · Local admin and audit
