@@ -13,7 +13,7 @@ testing="pucon-smoke-test-$suffix"
 compose_for() {
     local project=$1
     shift
-    docker compose -p "$project" -f compose.yaml -f compose.test.yaml "$@"
+    docker compose --env-file scripts/fixtures.env -p "$project" -f compose.yaml -f compose.test.yaml "$@"
 }
 
 cleanup() {
@@ -69,7 +69,7 @@ payload = b"PUCON synthetic receipt fixture\n"
 async def check_database():
     connection = await asyncpg.connect(timeout=5, command_timeout=5)
     try:
-        assert await connection.fetchval("SELECT current_database()") == "pucon_test"
+        assert await connection.fetchval("SELECT current_database()") == "pucon_cards_test"
         exists = await connection.fetchval("SELECT to_regclass('public.pucon_smoke')")
         if mode == "write":
             assert exists is None and not receipt.exists()

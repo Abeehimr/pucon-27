@@ -1,5 +1,0 @@
-services:
-  api:
-    environment:
-      PGUSER: pucon_public
-      PGPASSWORD: public-database-fixture-only

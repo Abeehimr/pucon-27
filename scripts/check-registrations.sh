@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 docker info --format '{{.ServerVersion}}' >/dev/null
 run_dir=$(mktemp -d)
 suffix=$(basename "$run_dir" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')
-compose=(docker compose -p "pucon-registration-check-$suffix" -f compose.yaml -f compose.cards-test.yaml -f compose.cards-check.yaml)
+compose=(docker compose --env-file scripts/fixtures.env -p "pucon-registration-check-$suffix" -f compose.yaml -f compose.test.yaml)
 
 cleanup() {
     local status=$?

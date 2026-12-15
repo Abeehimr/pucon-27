@@ -33,20 +33,46 @@ services:
       PUCON_TRUSTED_PROXY_IP: ${PUCON_TRUSTED_PROXY_IP:?Set PUCON_TRUSTED_PROXY_IP to the Caddy network address}
       PGUSER: pucon_public
       PGPASSWORD: ${PUCON_PUBLIC_DB_PASSWORD:?Set PUCON_PUBLIC_DB_PASSWORD}
-      PUCON_FRONTEND_ORIGINS: ${PUCON_FRONTEND_ORIGINS:-}
-      PUCON_FCIT_EMAIL_DOMAINS: ${PUCON_FCIT_EMAIL_DOMAINS:-}
-      PUCON_PAYMENT_INSTRUCTIONS: ${PUCON_PAYMENT_INSTRUCTIONS:-}
-      PUCON_SUPPORT_CONTACT: ${PUCON_SUPPORT_CONTACT:-}
-      PUCON_CARD_DIGEST_KEY: ${PUCON_CARD_DIGEST_KEY:-}
-      PUCON_CARD_ENCRYPTION_KEY: ${PUCON_CARD_ENCRYPTION_KEY:-}
       PUCON_ALLOWED_HOSTS: "127.0.0.1,${PUCON_API_HOST:?Set PUCON_API_HOST to the HTTPS API hostname}"
 
   db:
     restart: unless-stopped
+    networks:
+      - default
+      - admin-db
     environment:
       POSTGRES_PASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
+
+  admin:
+    build: ./admin
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGDATABASE: ${PUCON_ADMIN_DB_NAME:-pucon}
+      PUCON_ADMIN_PORT: ${PUCON_ADMIN_PORT:-8765}
+      PUCON_ADMIN_DB_PASSWORD_FILE: /run/secrets/pucon_admin_db_password
+    secrets:
+      - pucon_admin_db_password
+    ports:
+      - "127.0.0.1:${PUCON_ADMIN_PORT:-8765}:8765"
+    networks:
+      - admin-db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; from urllib.request import Request, urlopen; urlopen(Request('http://127.0.0.1:8765/', headers={'Host': '127.0.0.1:' + os.environ['PUCON_ADMIN_PORT']}), timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - receipts:/receipts:ro
 
 networks:
   proxy:
     external: true
     name: ${PUCON_PROXY_NETWORK:?Set PUCON_PROXY_NETWORK to the network shared with Caddy}
+  admin-db: {}
+
+secrets:
+  pucon_admin_db_password:
+    file: ${PUCON_ADMIN_DB_PASSWORD_FILE:?Set PUCON_ADMIN_DB_PASSWORD_FILE to the mounted secret path}

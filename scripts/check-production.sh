@@ -27,8 +27,7 @@ YAML
 # The fixture uses its own Caddy CA, not public DNS or ACME.
 sed '/^{$PUCON_SITE_ADDRESS} {/a\    tls internal' deploy/pucon.Caddyfile > "$run_dir/Caddyfile"
 chmod 0444 "$run_dir/Caddyfile"
-compose=(docker compose -p "$project" -f compose.yaml -f compose.prod.yaml -f compose.cards-test.yaml
-         -f compose.admin-server.yaml -f "$run_dir/no-admin-port.yaml")
+compose=(docker compose --env-file scripts/fixtures.env -p "$project" -f compose.yaml -f compose.test.yaml -f compose.prod.yaml -f "$run_dir/no-admin-port.yaml")
 
 cleanup() {
     local status=$?
@@ -58,6 +57,16 @@ docker exec "$caddy" caddy validate --config /etc/caddy/Caddyfile
 "${compose[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U pucon -d pucon_cards_test <<'SQL'
 ALTER ROLE pucon_public LOGIN PASSWORD 'fixture-public-not-for-production';
 ALTER ROLE pucon_admin LOGIN PASSWORD 'fixture-admin-not-for-production';
+SET ROLE pucon_public;
+DO $$
+BEGIN
+    IF has_table_privilege(current_user, 'public.admin_registration_details', 'SELECT')
+        OR has_function_privilege(current_user, 'pucon_api.correct_payment(uuid,text,text,integer)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.change_registration_status(uuid,text,text)', 'EXECUTE')
+    THEN RAISE EXCEPTION 'Public role has registration management access';
+    END IF;
+END
+$$;
 SQL
 "${compose[@]}" up -d --no-build --wait api frontend admin
 

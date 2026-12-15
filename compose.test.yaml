@@ -1,11 +1,6 @@
-name: pucon-test
-
 services:
   api:
     ports: !reset []
     environment:
-      PGDATABASE: pucon_test
-
-  db:
-    environment:
-      POSTGRES_DB: pucon_test
+      PGUSER: ${PUCON_TEST_API_DB_USER:-pucon}
+      PGPASSWORD: ${PUCON_TEST_API_DB_PASSWORD:-local-pucon-only}

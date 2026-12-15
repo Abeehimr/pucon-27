@@ -7,7 +7,7 @@ docker info --format '{{.ServerVersion}}' >/dev/null
 run_dir=$(mktemp -d)
 suffix=$(basename "$run_dir" | tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:]')
 project="pucon-modules-$suffix"
-compose=(docker compose -p "$project" -f compose.yaml -f compose.test.yaml)
+compose=(docker compose --env-file scripts/fixtures.env -p "$project" -f compose.yaml -f compose.test.yaml)
 
 cleanup() {
     local status=$?
