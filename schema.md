@@ -11,6 +11,7 @@
 - `007` (D-019) restricts runtime roles and creates admin audit and payment-review records.
 - `008` (D-020) enforces opening rules and adds audited module and discount operations.
 - `009` (D-023, D-024) adds audited registration management and normalizes transfer and roster keys.
+- `010` (D-028) requires a team name for new entries and roster corrections whenever the module allows teams.
 
 ## Data and access
 

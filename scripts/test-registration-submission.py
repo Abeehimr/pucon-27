@@ -75,6 +75,20 @@ async def verify():
     assert await connection.fetchval("SELECT current_database()") == "pucon_cards_test"
     try:
         before = set(directory.iterdir())
+        await connection.execute("""
+            UPDATE module_settings SET is_open = true, fee_paisa = 100000,
+                min_team_size = 1, max_team_size = 2 WHERE slug = 'web-hackathon'
+        """)
+        try:
+            code, missing = await asyncio.to_thread(post, entry([2], "NO-TEAM") | {
+                "module_slug": "web-hackathon", "team_name": None,
+            })
+            assert code == 422 and missing["code"] == "team_name", (code, missing)
+        finally:
+            await connection.execute("""
+                UPDATE module_settings SET is_open = false, fee_paisa = NULL,
+                    min_team_size = NULL, max_team_size = NULL WHERE slug = 'web-hackathon'
+            """)
         code, changed = await asyncio.to_thread(post, entry([1, 2, 3], "TRANS-1"))
         assert code == 409 and changed["quote"]["payable_paisa"] == 90000, (code, changed)
         assert set(directory.iterdir()) == before

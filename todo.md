@@ -41,9 +41,16 @@
 - [x] Save pending entries, cards, rosters, bills and payment evidence with duplicate, retry and capacity checks.
 - [ ] Run `./scripts/check-registrations.sh` and submit a complete test entry in the browser.
 
-### V2-G · Public registration redesign
+### V2-G1 · Public registration redesign
 
-- [ ] Deferred. Polish the existing module, roster, payment and confirmation screens and verify all states on mobile and desktop.
+- [x] Implement module selection, team setup, individual participant screens, discount, payment and confirmation.
+- [x] Restore unfinished inputs and step on refresh. Enforce names for team-capable modules.
+- [ ] Verify the complete flow on mobile and desktop against the fixture stack.
+
+### V2-G2 · Admin redesign
+
+- [ ] Add analytics-first navigation and focused admin pages.
+- [ ] Verify navigation, filters, registration review and session lock in the browser.
 
 ### V2-H · Local admin and audit
 

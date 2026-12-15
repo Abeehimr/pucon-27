@@ -114,8 +114,6 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
             raise RegistrationError("payment_unconfigured", "Payment instructions are unavailable. Try again later.", 503)
         if len(set(identifiers)) != len(identifiers):
             raise RegistrationError("duplicate_member", "Each participant can appear only once in a roster.", 422)
-        if len(identifiers) > 1 and not payload.team_name:
-            raise RegistrationError("team_name", "Enter a team name for a group entry.", 422)
 
         await connection.fetchval("SELECT pucon_api.lock_module($1)", payload.module_slug)
         module = await connection.fetchrow("SELECT * FROM registration_modules WHERE slug = $1", payload.module_slug)
@@ -126,6 +124,8 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
         )
         if state != "open":
             raise RegistrationError(state, "Registration is unavailable for this module. Contact organizers if you have paid.")
+        if module["max_team_size"] > 1 and not payload.team_name:
+            raise RegistrationError("team_name", "Enter a team name for this module.", 422)
         if module["fee_paisa"] is None:
             raise RegistrationError("pricing_unavailable", "Pricing is not set for this module.")
 

@@ -24,7 +24,7 @@ fixtures exec api python -m migrate
 fixtures exec -T api python - < scripts/seed-participant-cards.py
 ```
 
-Use the preview above, open Registration and select Quiz Competition. Look up synthetic ID `00000-0000000-1` for the saved captain and use unused synthetic IDs for two teammates. Submit a synthetic image receipt and expect a pending entry with an ID. Stop the regular development stack first if it occupies port 8000. Run `fixtures down` when finished.
+Use the preview above, open Registration and select Quiz Competition. Look up synthetic ID `00000-0000000-1` for the saved captain and use unused synthetic IDs for two teammates. Enter one participant per screen, continue past the optional discount and submit a synthetic image receipt. Expect a pending entry with an ID. Reload on an unfinished step to verify that the form restores and asks you to reselect the receipt. Stop the regular development stack first if it occupies port 8000. Run `fixtures down` when finished.
 
 ### Local admin
 

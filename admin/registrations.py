@@ -82,6 +82,7 @@ ERRORS = {
     "PJ005": (422, "The roster does not meet the module’s team size or semester rules."),
     "PJ006": (409, "This captain or roster already has an active entry in the module."),
     "PJ007": (404, "Participant card not found."),
+    "PJ008": (422, "Enter a team name for this module."),
     "23505": (409, "That captain or roster already has an active entry."),
     "23514": (422, "Check the registration, participant or payment fields."),
 }
