@@ -1,7 +1,6 @@
 dist/
 dist-local/
 node_modules/
-.wrangler/
 .env
 .env.*
 !.env.example

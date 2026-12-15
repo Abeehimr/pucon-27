@@ -112,15 +112,6 @@
   --container-max: 1360px;
   --gutter: clamp(16px, 3vw, 40px);
   --nav-height: 68px;
-
-  /* --- Attached Asset Path Variables --- */
-  --asset-logo-white: url("../assets/brand/logo-white.png");
-  --asset-logo-black: url("../assets/brand/logo-black.png");
-  --asset-aurora-poster-dithered: url("../assets/dithered/aurora-poster-dithered.png");
-  --asset-aurora-wide-dithered: url("../assets/dithered/aurora-gradient-wide-dithered.png");
-  --asset-aurora-wide-raw: url("../assets/raw-gradients/aurora-gradient-wide-raw.png");
-  --asset-orbs-dithered: url("../assets/dithered/light-orbs-triad-dithered.png");
-  --asset-orb-single-dithered: url("../assets/dithered/light-orb-single-dithered.png");
 }
 
 /* --- Browser Surface Theming (Never Default) --- */

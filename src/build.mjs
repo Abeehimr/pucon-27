@@ -82,16 +82,13 @@ await Promise.all([
   ...gradients.map(variant => cp(join(kit, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'), join(dist, 'assets/dithered', 'aurora-gradient-' + variant + '-dithered.png'))),
   cp(join(kit, 'assets/dithered/aurora-poster-dithered.webp'), join(dist, 'assets/dithered/aurora-poster-dithered.webp')),
   cp(join(kit, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp'), join(dist, 'assets/raw-gradients/aurora-gradient-panoramic-raw.webp')),
-  cp(join(kit, 'assets/svg'), join(dist, 'assets/svg'), { recursive: true }),
   cp(join(kit, 'assets/modules'), join(dist, 'assets/modules'), { recursive: true }),
   cp(join(kit, 'assets/banner-illustrations'), join(dist, 'assets/banner-illustrations'), { recursive: true }),
   cp(join(kit, 'assets/highlights'), join(dist, 'assets/highlights'), { recursive: true }),
   cp(join(kit, 'styles/tokens.css'), join(dist, 'tokens.css')),
   writeFile(join(dist, styleName), stylesheet),
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
-  cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js')),
-  writeFile(join(dist, '_headers'), (await readFile(join(root, 'src/_headers'), 'utf8'))
-    .replace("script-src 'self';", `script-src 'self';${apiOrigin ? ` connect-src 'self' ${apiOrigin}; img-src 'self' blob:;` : ''}`))
+  cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js'))
 ]);
 await emit('', page('Code the Chaos', `
 <section class="hero" id="overview">
