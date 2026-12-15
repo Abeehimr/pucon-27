@@ -7,6 +7,6 @@
     "build:local": "node src/build.mjs --local",
     "preview:local": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-local",
     "preview": "python3 -m http.server 4173 --directory dist",
-    "test": "node src/check.mjs"
+    "test": "node src/check.mjs && node scripts/test-admin-detail.mjs"
   }
 }

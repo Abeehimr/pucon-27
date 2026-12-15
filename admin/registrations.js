@@ -80,6 +80,26 @@ export function adminRegistrations() {
       data.roster_ineligible && 'An existing roster member is outside the module’s semester range.',
       data.review_bill && 'Captain or email-domain changes may affect discount eligibility. The submitted bill is preserved.',
     ].filter(Boolean)) {
+      const item = document.createElement('li');
+      item.textContent = flag;
+      list.append(item);
+    }
+    list.hidden = !list.children.length;
+
+    payment.elements.reference.value = data.transfer_reference;
+    payment.elements.sender.value = data.sender_name;
+    payment.elements.amount.value = (data.amount_paisa / 100).toFixed(2);
+    roster.elements.team.value = data.team_name ?? '';
+    roster.elements.members.value = data.members.map(member => member.id).join(', ');
+    transition.elements.reason.value = '';
+    confirm.hidden = data.status !== 'pending';
+    confirm.disabled = data.amount_mismatch || data.reference_reused;
+    transition.querySelector('[value="reverse"]').disabled = data.status !== 'confirmed';
+    actions.hidden = data.status === 'cancelled';
+
+    const members = find('#registration-members');
+    members.replaceChildren();
+    for (const member of data.members) {
       const row = members.insertRow();
       row.insertCell().textContent = member.full_name + (member.position === 0 ? ' · Captain' : '');
       row.insertCell().textContent = member.email;
