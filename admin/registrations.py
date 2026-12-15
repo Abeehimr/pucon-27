@@ -14,7 +14,7 @@ from pydantic import Field, StringConstraints, field_validator, model_validator
 from settings import PositiveInt, StrictInput
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-CardId = Annotated[int, Field(ge=1, le=9223372036854775807)]
+CardId = Annotated[UUID, Field(strict=False)]
 ReceiptName = re.compile(r"[a-f0-9]{32}[.](jpg|png|webp)")
 ReceiptTypes = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
 ReceiptLimit = 1_000_000
@@ -126,17 +126,21 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
     @router.get("/cards")
     async def search_cards(q: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]):
         rows = await database_call(pool.fetch, """
-            SELECT id, full_name, email, semester FROM public.admin_cards
+            SELECT participant_uuid AS id, full_name, email, semester FROM public.admin_cards
             WHERE strpos(lower(full_name), lower($1)) > 0 OR strpos(lower(email), lower($1)) > 0
+                OR participant_uuid::text = lower($1)
             ORDER BY full_name, id LIMIT 20
         """, q)
         return [dict(row) for row in rows]
 
     @router.put("/cards/{card_id}", status_code=204)
-    async def edit_card(card_id: CardId, entry: CardCorrection):
-        await database_call(pool.execute, "SELECT pucon_api.correct_participant($1,$2,$3,$4,$5,$6,$7)",
-                            card_id, entry.full_name, entry.email, entry.phone, entry.semester,
-                            entry.institution, entry.degree)
+    async def edit_card(card_id: UUID, entry: CardCorrection):
+        rows = await database_call(pool.fetch, """
+            SELECT pucon_api.correct_participant(id,$2,$3,$4,$5,$6,$7)
+            FROM public.admin_cards WHERE participant_uuid = $1
+        """, card_id, entry.full_name, entry.email, entry.phone, entry.semester, entry.institution, entry.degree)
+        if not rows:
+            raise HTTPException(404, "Participant card not found.")
         return Response(status_code=204)
 
     @router.get("/{entry_id}")
@@ -147,9 +151,10 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
         data = dict(row)
         data.pop("receipt_reference")
         data["members"] = [dict(member) for member in await database_call(pool.fetch, """
-            SELECT id, position, full_name, email, phone, semester, institution, degree
+            SELECT participant_uuid AS id, position, full_name, email, phone, semester, institution, degree
             FROM public.admin_registration_members WHERE registration_id = $1 ORDER BY position
         """, entry_id)]
+        data["captain_id"] = next((member["id"] for member in data["members"] if member["position"] == 0), None)
         return data
 
     @router.get("/{entry_id}/receipt")
@@ -172,8 +177,14 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
 
     @router.put("/{entry_id}/roster", status_code=204)
     async def edit_roster(entry_id: UUID, roster: RosterCorrection):
-        await database_call(pool.execute, "SELECT pucon_api.correct_roster($1,$2,$3)", entry_id,
-                            roster.team_name, roster.members)
+        await database_call(pool.execute, """
+            SELECT pucon_api.correct_roster($1, $2, ARRAY(
+                SELECT c.id
+                FROM unnest($3::uuid[]) WITH ORDINALITY AS member(uuid, position)
+                LEFT JOIN public.admin_cards c ON c.participant_uuid = member.uuid
+                ORDER BY member.position
+            ))
+        """, entry_id, roster.team_name, roster.members)
         return Response(status_code=204)
 
     @router.post("/{entry_id}/status", status_code=204)

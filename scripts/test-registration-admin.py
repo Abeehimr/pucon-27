@@ -3,6 +3,7 @@ import csv
 import http.cookiejar
 import json
 import os
+from uuid import UUID
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
@@ -61,18 +62,25 @@ assert expect(200, path)["status"] == "cancelled"
 
 first = f"/api/registrations/{original['id']}"
 members = original["members"]
+assert all(str(UUID(member["id"])) == member["id"] for member in members)
+assert original["captain_id"] == members[0]["id"]
+expect(422, first + "/roster", "PUT", {"team_name": "Fixture", "members": [1, 2, 3]})
 reordered = [members[1]["id"], members[0]["id"], members[2]["id"]]
 expect(204, first + "/roster", "PUT", {"team_name": "=2+2", "members": reordered})
 changed = expect(200, first)
 assert changed["captain_id"] == reordered[0] and changed["review_bill"]
 assert changed["payable_paisa"] == original["payable_paisa"] and not changed["reference_reused"]
 card = members[1]
+cards = expect(200, f"/api/registrations/cards?q={card['id']}")
+assert [result["id"] for result in cards] == [card["id"]]
 expect(204, f"/api/registrations/cards/{card['id']}", "PUT", {
     "full_name": "Corrected participant", "email": card["email"], "phone": card["phone"],
     "semester": card["semester"], "institution": card["institution"], "degree": card["degree"],
 })
 assert expect(200, first)["members"][0]["full_name"] == "Corrected participant"
-events = [row["action"] for row in expect(200, "/api/dashboard")["events"]]
+audit = expect(200, "/api/dashboard")["events"]
+assert next(row for row in audit if row["action"] == "participant_corrected")["resource_key"] == card["id"]
+events = [row["action"] for row in audit]
 assert events.count("payment_confirmed") == 1
 assert {"participant_corrected", "roster_corrected", "payment_reversed", "registration_cancelled"} <= set(events)
 full_report = expect(200, "/api/reporting")

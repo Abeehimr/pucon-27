@@ -13,6 +13,8 @@
 - `009` (D-023, D-024) adds audited registration management and normalizes transfer and roster keys.
 - `010` (D-028) requires a team name for new entries and roster corrections whenever the module allows teams.
 
+- `011` assigns each participant card a stable UUID for admin lookup, edits and roster changes. Existing internal relationships and registration digests are preserved.
+
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.

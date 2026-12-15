@@ -154,8 +154,14 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
         try:
             database = await pool.fetchrow("SELECT session_user AS actor, current_database() AS database")
             events = await pool.fetch("""
-                SELECT actor, action, resource_key, occurred_at FROM public.admin_audit
-                WHERE actor = session_user ORDER BY id DESC LIMIT 20
+                SELECT event.actor, event.action, event.occurred_at,
+                       CASE WHEN event.action = 'participant_corrected' THEN card.participant_uuid::text
+                            ELSE event.resource_key END AS resource_key
+                FROM (SELECT actor, action, resource_key, occurred_at, id FROM public.admin_audit
+                      WHERE actor = session_user ORDER BY id DESC LIMIT 20) event
+                LEFT JOIN public.admin_cards card ON event.action = 'participant_corrected'
+                    AND card.id::text = event.resource_key
+                ORDER BY event.id DESC
             """)
         except (asyncpg.PostgresError, OSError, TimeoutError):
             raise HTTPException(503, "The database connection is unavailable.") from None
