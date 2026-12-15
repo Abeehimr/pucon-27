@@ -15,16 +15,11 @@ npm run preview:local
 
 Open http://127.0.0.1:4173/. The API health check is http://127.0.0.1:8000/health. `docker compose down` keeps local data.
 
-For browser testing with synthetic cards, use a separate Compose project:
+For browser testing, run `./scripts/start-local.sh`. It starts both apps on the same fixture database, rebuilds the public preview, runs migrations and seeds an empty database. The first launch prompts you to set an admin database password. The admin launcher opens a one-time link and stores the database password in the OS keychain.
 
-```bash
-fixtures() { docker compose --env-file scripts/fixtures.env -p pucon-cards-test "$@"; }
-fixtures up -d --build --wait
-fixtures exec api python -m migrate
-fixtures exec -T api python - < scripts/seed-participant-cards.py
-```
+Open http://127.0.0.1:4173/registration/, select Quiz Competition and use synthetic ID `00000-0000000-1` for the captain. Enter two more synthetic participants and a test receipt. A refresh restores entered details and asks for the receipt again.
 
-Use the preview above, open Registration and select Quiz Competition. Look up synthetic ID `00000-0000000-1` for the saved captain and use unused synthetic IDs for two teammates. Enter one participant per screen, continue past the optional discount and submit a synthetic image receipt. Expect a pending entry with an ID. Reload on an unfinished step to verify that the form restores and asks you to reselect the receipt. Stop the regular development stack first if it occupies port 8000. Run `fixtures down` when finished.
+Press Ctrl+C and rerun the script to restart both apps with the same data. Use `./scripts/start-local.sh --replace-password` to change the fixture admin password. The local launcher can review entry and payment fields. To view stored receipt images, use the containerized admin with its read-only receipt mount.
 
 ### Local admin
 
