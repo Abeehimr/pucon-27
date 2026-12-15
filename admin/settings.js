@@ -176,9 +176,12 @@ export function adminSettings(onSaved) {
   });
 
   return {
-    load() {
-      loadModules().catch(error => { moduleFeedback.textContent = error.message; });
-      loadDiscounts().catch(error => { discountFeedback.textContent = error.message; });
+    load(page) {
+      if (page === 'modules') {
+        loadModules().catch(error => { moduleFeedback.textContent = error.message; });
+      } else {
+        loadDiscounts().catch(error => { discountFeedback.textContent = error.message; });
+      }
     },
   };
 }

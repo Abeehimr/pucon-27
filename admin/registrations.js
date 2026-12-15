@@ -13,14 +13,14 @@ async function request(path, method = 'GET', body) {
   throw new Error(Array.isArray(errors) ? errors.map(error => error.msg).join(' ') : errors || 'Registration request failed.');
 }
 
-export function adminRegistrations(onSaved) {
+export function adminRegistrations() {
   const find = selector => document.querySelector(selector);
-  const search = find('#registration-search');
   const status = find('#registration-admin-status');
   const detailPanel = find('#registration-detail');
   const actions = find('#registration-actions');
   const payment = find('#payment-correction');
   const transition = find('#payment-status-form');
+  const confirm = find('#confirm-payment');
   const roster = find('#roster-correction');
   const cardSearch = find('#card-search');
   const results = find('#card-results');
@@ -48,13 +48,29 @@ export function adminRegistrations(onSaved) {
     results.replaceChildren();
     correction.reset();
     correction.hidden = true;
+    for (const panel of actions.querySelectorAll('details')) panel.open = false;
   }
 
   function render(data) {
     const title = find('#registration-title');
-    title.textContent = `${data.team_name || data.module_slug} · ${data.status}`;
-    find('#registration-bill').textContent =
-      `${data.id} · Original fee ${amount(data.fee_paisa)} · Due ${amount(data.payable_paisa)} · Paid ${amount(data.amount_paisa)}`;
+    title.textContent = data.team_name || data.module_slug.split('-').join(' ');
+    const statusChip = find('#entry-status');
+    statusChip.textContent = data.status;
+    statusChip.dataset.status = data.status;
+    const bill = find('#registration-bill');
+    bill.replaceChildren();
+    for (const [label, value] of [
+      ['Original fee', amount(data.fee_paisa)], ['Amount due', amount(data.payable_paisa)],
+      ['Amount received', amount(data.amount_paisa)], ['Registration ID', data.id],
+    ]) {
+      const item = document.createElement('div');
+      const title = document.createElement('dt');
+      const metric = document.createElement('dd');
+      title.textContent = label;
+      metric.textContent = value;
+      item.append(title, metric);
+      bill.append(item);
+    }
     const list = find('#registration-flags');
     list.replaceChildren();
     for (const flag of [
@@ -68,21 +84,28 @@ export function adminRegistrations(onSaved) {
       list.append(item);
     }
 
+    list.hidden = !list.children.length;
     payment.elements.reference.value = data.transfer_reference;
     payment.elements.sender.value = data.sender_name;
     payment.elements.amount.value = (data.amount_paisa / 100).toFixed(2);
     roster.elements.team.value = data.team_name ?? '';
     roster.elements.members.value = data.members.map(member => member.id).join(', ');
     transition.elements.reason.value = '';
-    transition.querySelector('[value="confirm"]').disabled = data.status !== 'pending' || data.amount_mismatch || data.reference_reused;
+    confirm.hidden = data.status !== 'pending';
+    confirm.disabled = data.amount_mismatch || data.reference_reused;
     transition.querySelector('[value="reverse"]').disabled = data.status !== 'confirmed';
     actions.hidden = data.status === 'cancelled';
     const members = find('#registration-members');
     members.replaceChildren();
     for (const member of data.members) {
       const item = document.createElement('li');
-      const label = document.createElement('span');
-      label.textContent = `#${member.id} · ${member.full_name} · ${member.email} · ${member.phone} · ${member.semester ?? 'Nonstudent'}${member.position === 0 ? ' · Captain' : ''}`;
+      const label = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = member.full_name + (member.position === 0 ? ' · Captain' : '');
+      const contact = document.createElement('small');
+      contact.textContent = [member.email, member.phone, member.semester === null ? 'Nonstudent'
+        : 'Semester ' + member.semester, '#' + member.id].join(' · ');
+      label.append(name, contact);
       item.append(label);
       if (data.status !== 'cancelled') {
         const button = document.createElement('button');
@@ -135,7 +158,6 @@ export function adminRegistrations(onSaved) {
         await open(id);
         if (opened?.id === id) status.textContent = message;
       }
-      onSaved();
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -144,7 +166,9 @@ export function adminRegistrations(onSaved) {
     }
   }
 
-  search.addEventListener('submit', event => { event.preventDefault(); open(search.elements.id.value.trim()); });
+  confirm.addEventListener('click', () => {
+    mutate(path => request(path + '/status', 'POST', {operation: 'confirm', reason: null}), 'Payment confirmed.');
+  });
   find('#view-receipt').addEventListener('click', () => {
     if (!opened) return;
     receiptStatus.textContent = 'Loading receipt…';
@@ -174,7 +198,10 @@ export function adminRegistrations(onSaved) {
       transition.elements.reason.focus();
       return;
     }
-    mutate(path => request(path + '/status', 'POST', {operation, reason}), 'Entry status updated.');
+    const question = operation === 'cancel' ? 'Cancel this registration?' : 'Reverse this payment confirmation?';
+    if (window.confirm(question)) {
+      mutate(path => request(path + '/status', 'POST', {operation, reason}), 'Entry status updated.');
+    }
   });
 
   roster.addEventListener('submit', event => {

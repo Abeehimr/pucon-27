@@ -78,6 +78,18 @@ class ConnectionHintTests(unittest.TestCase):
 
 
 class AdminSessionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_page_urls_keep_private_api_separate(self):
+        app = create_app(FixturePool(), 41735)
+        for path in ("/", "/registrations", "/registrations/00000000-0000-0000-0000-000000000001",
+                     "/modules", "/discounts", "/audit"):
+            with self.subTest(path=path):
+                code, headers, html = await request(app, "GET", path)
+                self.assertEqual(code, 200)
+                self.assertEqual(headers[b"cache-control"], b"no-store")
+                self.assertIn(b'id="dashboard" hidden', html)
+        self.assertEqual((await request(app, "GET", "/registrations/not-a-uuid"))[0], 404)
+        self.assertEqual((await request(app, "GET", "/api/reporting"))[0], 401)
+
     async def test_private_session_lifecycle(self):
         pool = FixturePool()
         app = create_app(pool, 41735, "fixture-launch-token")

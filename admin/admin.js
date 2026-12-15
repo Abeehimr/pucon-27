@@ -1,18 +1,31 @@
-import { adminReporting } from './reporting.js';
-import { adminRegistrations } from './registrations.js';
-import { adminSettings } from './settings.js';
+import {adminReporting} from './reporting.js';
+import {adminRegistrations} from './registrations.js';
+import {adminSettings} from './settings.js';
 
-const status = document.querySelector('#status');
-const dashboard = document.querySelector('#dashboard');
-const connection = document.querySelector('#connection');
-const events = document.querySelector('#events');
-const lock = document.querySelector('#lock');
+const find = selector => document.querySelector(selector);
+const status = find('#status');
+const dashboard = find('#dashboard');
+const heading = find('#page-heading');
+const connection = find('#connection');
+const events = find('#events');
+const lock = find('#lock');
+const session = find('#session');
+const nav = find('#admin-nav');
+const menu = find('#menu-toggle');
+const titles = {analytics: 'Analytics', registrations: 'Registrations', entry: 'Registration detail',
+  modules: 'Modules', discounts: 'Discount codes', audit: 'Audit log'};
+let active = false;
+let current;
+let auditRequest = 0;
 
 async function loadAudit() {
+  const request = ++auditRequest;
   const response = await fetch('/api/dashboard');
   const data = await response.json();
-  if (!response.ok) throw new Error(data.detail);
-  connection.textContent = `${data.actor} connected to ${data.database}`;
+  if (request !== auditRequest) return;
+  if (!response.ok) throw new Error(data.detail || 'Could not open local admin.');
+  connection.textContent = 'Connected · ' + data.database;
+  connection.title = data.actor;
   const labels = {
     session_opened: 'opened an admin session',
     module_settings_updated: 'updated a module',
@@ -28,27 +41,102 @@ async function loadAudit() {
   events.replaceChildren();
   for (const event of data.events) {
     const row = document.createElement('li');
-    const timestamp = new Date(event.occurred_at).toLocaleString();
-    const target = event.resource_key ? ` · ${event.resource_key}` : '';
-    row.textContent = `${timestamp} — ${event.actor} ${labels[event.action] ?? event.action}${target}`;
+    const time = document.createElement('time');
+    time.dateTime = event.occurred_at;
+    time.textContent = new Date(event.occurred_at).toLocaleString('en-PK', {timeZone: 'Asia/Karachi'});
+    const summary = document.createElement('span');
+    const target = event.resource_key ? ' · ' + event.resource_key : '';
+    summary.textContent = event.actor + ' ' + (labels[event.action] ?? event.action) + target;
+    row.append(time, summary);
+    events.append(row);
+  }
+  if (!events.children.length) {
+    const row = document.createElement('li');
+    row.textContent = 'No audit events yet.';
     events.append(row);
   }
 }
 
-function refreshAfterChange() {
-  loadAudit().catch(() => { status.textContent = 'Changes saved. Audit events could not be refreshed.'; });
-  reporting.reload();
+const settings = adminSettings(() => {});
+const registrations = adminRegistrations();
+const reporting = adminReporting();
+
+function closeMenu() {
+  menu.setAttribute('aria-expanded', 'false');
+  nav.classList.remove('open');
 }
 
-const settings = adminSettings(refreshAfterChange);
-const registrations = adminRegistrations(refreshAfterChange);
-const reporting = adminReporting(registrations.open);
+function showPage() {
+  if (!active) return;
+  const [, section, id] = location.pathname.split('/');
+  const page = section === 'registrations' && id ? 'entry' : section || 'analytics';
+  if (!Object.hasOwn(titles, page)) return;
+  if (current === 'entry') registrations.clear();
+  current = page;
+  closeMenu();
+  status.textContent = '';
+  heading.textContent = titles[page];
+  document.title = titles[page] + ' | PUCON Admin';
+  for (const link of nav.querySelectorAll('[data-nav]')) {
+    if (link.dataset.nav === (page === 'entry' ? 'registrations' : page)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  const reportPage = page === 'analytics' || page === 'registrations';
+  for (const panel of dashboard.querySelectorAll('[data-admin-page]')) {
+    panel.hidden = panel.id !== (reportPage ? 'reports' : page);
+  }
+  heading.focus();
+  window.scrollTo(0, 0);
+  if (reportPage) reporting.show(page);
+  else if (page === 'entry') registrations.open(id);
+  else if (page === 'modules' || page === 'discounts') settings.load(page);
+  else if (page === 'audit') loadAudit().catch(error => { status.textContent = error.message; });
+}
+
+function navigate(path) {
+  if (location.pathname === path) return;
+  history.pushState(null, '', path);
+  showPage();
+}
+
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[data-admin-link]');
+  if (!active || !link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate(link.pathname);
+});
+
+window.addEventListener('popstate', showPage);
+menu.addEventListener('click', () => {
+  const open = menu.getAttribute('aria-expanded') !== 'true';
+  menu.setAttribute('aria-expanded', String(open));
+  nav.classList.toggle('open', open);
+});
+nav.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    closeMenu();
+    menu.focus();
+  }
+});
+
+const search = find('#registration-search');
+search.addEventListener('submit', event => {
+  event.preventDefault();
+  const id = search.elements.id.value.trim();
+  const feedback = find('#registration-search-status');
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+    feedback.textContent = 'Enter a valid registration ID.';
+    return;
+  }
+  feedback.textContent = '';
+  navigate('/registrations/' + id);
+});
 
 async function load() {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('token');
     if (token) {
-      history.replaceState(null, '', '/');
+      history.replaceState(null, '', location.pathname);
       const opened = await fetch('/api/session', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({token}),
@@ -56,28 +144,37 @@ async function load() {
       if (!opened.ok) throw new Error((await opened.json()).detail);
     }
     await loadAudit();
-    settings.load();
-    reporting.reload();
-    status.textContent = 'Local admin session active.';
+    active = true;
     dashboard.hidden = false;
+    session.hidden = false;
+    nav.hidden = false;
+    menu.hidden = false;
+    showPage();
   } catch (error) {
     status.textContent = error.message || 'Could not open local admin.';
   }
 }
 
 lock.addEventListener('click', async () => {
+  lock.disabled = true;
   try {
     const response = await fetch('/api/logout', {method: 'POST'});
     if (!response.ok) throw new Error();
+    // Drop the page and its private in-memory data after locking.
+    active = false;
+    auditRequest += 1;
+    dashboard.replaceChildren();
     dashboard.hidden = true;
-    registrations.clear();
-    reporting.clear();
-    connection.textContent = '';
-    events.replaceChildren();
-    status.textContent = 'Session locked. Request a fresh launch link to reopen it.';
+    session.hidden = true;
+    nav.hidden = true;
+    menu.hidden = true;
+    location.replace('/?locked=1');
   } catch {
+    lock.disabled = false;
     status.textContent = 'Could not lock the session. Stop the local app from the terminal.';
   }
 });
 
-load();
+if (!location.hash && new URLSearchParams(location.search).has('locked')) {
+  status.textContent = 'Session locked. Request a fresh launch link to reopen it.';
+} else load();

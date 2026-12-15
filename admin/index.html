@@ -8,29 +8,35 @@
   <script type="module" src="/admin.js"></script>
 </head>
 <body>
-  <main>
-    <h1>PUCON Local Admin</h1>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" data-admin-link>PUCON <span>Admin</span></a>
+      <button id="menu-toggle" class="secondary" type="button" aria-expanded="false" aria-controls="admin-nav" hidden>Menu</button>
+      <nav id="admin-nav" aria-label="Admin pages" hidden>
+        <a href="/" data-admin-link data-nav="analytics">Analytics</a>
+        <a href="/registrations" data-admin-link data-nav="registrations">Registrations</a>
+        <a href="/modules" data-admin-link data-nav="modules">Modules</a>
+        <a href="/discounts" data-admin-link data-nav="discounts">Discount codes</a>
+        <a href="/audit" data-admin-link data-nav="audit">Audit</a>
+      </nav>
+      <div id="session" class="session" hidden>
+        <span id="connection"></span>
+        <button class="secondary" id="lock" type="button">Lock session</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <h1 id="page-heading" tabindex="-1">PUCON Admin</h1>
     <p id="status" role="status">Checking your local session…</p>
     <div id="dashboard" hidden>
-      <div class="session">
-        <p id="connection"></p>
-        <button id="lock" type="button">Lock session</button>
-      </div>
-      <nav aria-label="Dashboard sections">
-        <a href="#registrations">Registrations</a>
-        <a href="#modules">Modules</a>
-        <a href="#discounts">Discount codes</a>
-        <a href="#audit">Audit</a>
-      </nav>
-      <section id="registrations" aria-labelledby="registrations-heading">
-        <h2 id="registrations-heading">Registrations</h2>
-        <form id="registration-search">
-          <label>Registration ID <input name="id" required maxlength="36" autocomplete="off"></label>
-          <button type="submit">Open registration</button>
-        </form>
+      <section id="reports" data-admin-page hidden>
+        <dl id="report-summary" class="report-summary" hidden></dl>
+        <details class="filter-panel">
+          <summary><span>Filters</span><span id="filter-count"></span></summary>
         <form id="report-filters">
           <fieldset>
-            <legend>Filter registrations</legend>
+            <legend class="sr-only">Report filters</legend>
             <div class="fields">
               <label>Search <input name="q" maxlength="120" placeholder="Team, ID, captain or email"></label>
               <label>Module <select name="module"><option value="">All modules</option></select></label>
@@ -45,9 +51,21 @@
             <button id="report-clear-filters" class="secondary" type="button">Clear filters</button>
           </fieldset>
         </form>
+        </details>
+            <form id="registration-search" class="registration-search" hidden>
+              <label>Registration ID <input name="id" required maxlength="36" autocomplete="off"></label>
+              <button class="secondary" type="submit">Open registration</button>
+              <p id="registration-search-status" role="status"></p>
+            </form>
         <p id="report-status" role="status"></p>
         <div id="report-content" hidden>
-          <dl id="report-summary" class="report-summary"></dl>
+          <div id="report-analytics" class="report-charts">
+            <section><h3>Module capacity</h3><ul id="report-modules"></ul></section>
+            <section><h3>Institutions</h3><ul id="report-institutions"></ul></section>
+            <section><h3>Registrations by day (PKT)</h3><ul id="report-days"></ul></section>
+            <section><h3>Discounts on active entries</h3><ul id="report-discounts"></ul></section>
+          </div>
+          <div id="report-list" hidden>
           <div class="report-controls">
             <button id="report-prev" class="secondary" type="button">Previous</button>
             <span id="report-page"></span>
@@ -61,25 +79,28 @@
               <tbody id="report-rows"></tbody>
             </table>
           </div>
-          <div class="report-charts">
-            <section><h3>Module capacity</h3><ul id="report-modules"></ul></section>
-            <section><h3>Institutions</h3><ul id="report-institutions"></ul></section>
-            <section><h3>Registrations by day (PKT)</h3><ul id="report-days"></ul></section>
-            <section><h3>Discounts on active entries</h3><ul id="report-discounts"></ul></section>
           </div>
         </div>
+      </section>
+      <section id="entry" data-admin-page hidden>
+        <a class="inline-link" href="/registrations" data-admin-link>← All registrations</a>
         <p id="registration-admin-status" role="status"></p>
         <div id="registration-detail" hidden>
-          <h3 id="registration-title" tabindex="-1"></h3>
-          <p id="registration-bill"></p>
+          <div class="entry-heading"><h2 id="registration-title" tabindex="-1"></h2><span id="entry-status" class="status-chip"></span></div>
+          <dl id="registration-bill" class="report-summary"></dl>
           <ul id="registration-flags"></ul>
-          <button id="view-receipt" type="button" class="secondary">View original receipt</button>
+          <div class="button-row">
+            <button id="confirm-payment" type="button">Confirm payment</button>
+            <button id="view-receipt" type="button" class="secondary">View original receipt</button>
+          </div>
           <p id="receipt-feedback" role="status"></p>
           <img id="admin-receipt" hidden alt="Original transfer receipt">
+          <h3>Participants</h3>
+          <ul id="registration-members"></ul>
           <div id="registration-actions">
+            <details class="edit-panel"><summary>Edit transfer details</summary>
             <form id="payment-correction">
               <fieldset>
-                <legend>Transfer details</legend>
                 <div class="fields">
                   <label>Reference <input name="reference" maxlength="128" required></label>
                   <label>Sender <input name="sender" maxlength="120" required></label>
@@ -88,18 +109,19 @@
                 <button type="submit">Save payment details</button>
               </fieldset>
             </form>
+            </details>
+            <details class="edit-panel"><summary>Reverse payment or cancel entry</summary>
             <form id="payment-status-form">
               <fieldset>
-                <legend>Payment and entry status</legend>
                 <label>Reason for reversal or cancellation <textarea name="reason" maxlength="500"></textarea></label>
-                <button type="submit" value="confirm">Confirm payment</button>
                 <button type="submit" value="reverse" class="secondary">Reverse confirmation</button>
                 <button type="submit" value="cancel" class="secondary">Cancel entry</button>
               </fieldset>
             </form>
+            </details>
+            <details class="edit-panel"><summary>Edit roster and captain</summary>
             <form id="roster-correction">
               <fieldset>
-                <legend>Roster and captain</legend>
                 <p>Use participant card IDs in roster order, with the captain first.</p>
                 <label>Team name <input name="team" maxlength="120"></label>
                 <label>Participant card IDs <input name="members" required></label>
@@ -111,7 +133,8 @@
               <button type="submit" class="secondary">Find cards</button>
               <ul id="card-results"></ul>
             </form>
-            <form id="card-correction" hidden>
+            </details>
+            <form id="card-correction" class="edit-panel" hidden>
               <fieldset>
                 <legend id="card-correction-label">Correct participant card</legend>
                 <div class="fields">
@@ -126,12 +149,9 @@
               </fieldset>
             </form>
           </div>
-          <h3>Participants</h3>
-          <ul id="registration-members"></ul>
         </div>
       </section>
-      <section id="modules" aria-labelledby="modules-heading">
-        <h2 id="modules-heading">Modules</h2>
+      <section id="modules" data-admin-page hidden>
         <label for="module-selector">Module</label>
         <select id="module-selector" disabled></select>
         <p id="module-state" role="status"></p>
@@ -162,8 +182,7 @@
         </form>
         <p id="module-feedback" role="status"></p>
       </section>
-      <section id="discounts" aria-labelledby="discounts-heading">
-        <h2 id="discounts-heading">Discount codes</h2>
+      <section id="discounts" data-admin-page hidden>
         <form id="discount-settings">
           <fieldset id="discount-fields" disabled>
             <legend>Create an active code</legend>
@@ -180,8 +199,8 @@
         <p id="discount-feedback" role="status"></p>
         <ul id="discount-list"></ul>
       </section>
-      <section id="audit" aria-labelledby="audit-heading">
-        <h2 id="audit-heading">Recent audit events</h2>
+      <section id="audit" data-admin-page hidden>
+        <h2 class="sr-only">Recent events in Pakistan time</h2>
         <ul id="events"></ul>
       </section>
     </div>

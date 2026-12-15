@@ -94,6 +94,11 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
         if not sessions.valid(provided):
             raise HTTPException(401, "Open the private launch link to connect.")
 
+    @app.get("/audit", response_class=HTMLResponse)
+    @app.get("/discounts", response_class=HTMLResponse)
+    @app.get("/modules", response_class=HTMLResponse)
+    @app.get("/registrations/{entry_id:uuid}", response_class=HTMLResponse)
+    @app.get("/registrations", response_class=HTMLResponse)
     @app.get("/", response_class=HTMLResponse)
     async def page():
         return HTMLResponse(html)

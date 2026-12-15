@@ -5,7 +5,7 @@ const dateTime = new Intl.DateTimeFormat('en-PK', {
 const currency = paisa => money.format(paisa / 100);
 const moduleName = slug => slug.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
 
-export function adminReporting(openRegistration) {
+export function adminReporting() {
   const find = selector => document.querySelector(selector);
   const form = find('#report-filters');
   const status = find('#report-status');
@@ -21,6 +21,7 @@ export function adminReporting(openRegistration) {
   let selected = new URLSearchParams();
   let page = 1;
   let pending;
+  let view;
 
   for (let n = 1; n <= 8; n += 1) form.elements.semester.add(new Option(String(n), String(n)));
 
@@ -54,10 +55,10 @@ export function adminReporting(openRegistration) {
     const stats = report.summary;
     summary.replaceChildren();
     for (const [label, value] of [
-      ['Matching entries', stats.entries], ['Unique participants', stats.participants],
-      ['Pending', stats.pending], ['Confirmed', stats.confirmed], ['Cancelled', stats.cancelled],
-      ['Active billed', currency(stats.billed_paisa)], ['Confirmed payments', currency(stats.confirmed_paid_paisa)],
-      ['Active discounts', currency(stats.discount_paisa)],
+      ['Total registrations', stats.entries], ['Unique participants', stats.participants],
+      ['Pending payments', stats.pending], ['Confirmed payments', currency(stats.confirmed_paid_paisa)],
+      ['Confirmed entries', stats.confirmed], ['Cancelled', stats.cancelled],
+      ['Active billed', currency(stats.billed_paisa)], ['Active discounts', currency(stats.discount_paisa)],
     ]) {
       const item = document.createElement('div');
       const title = document.createElement('dt');
@@ -72,21 +73,26 @@ export function adminReporting(openRegistration) {
     for (const row of report.rows) {
       const item = document.createElement('tr');
       const name = document.createElement('td');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'secondary';
-      button.textContent = row.team_name || moduleName(row.module_slug);
-      button.addEventListener('click', () => openRegistration(row.id));
-      name.append(button);
+      const link = document.createElement('a');
+      link.href = '/registrations/' + row.id;
+      link.dataset.adminLink = '';
+      link.textContent = row.team_name || moduleName(row.module_slug);
+      name.append(link);
       const subtitle = document.createElement('small');
       subtitle.textContent = moduleName(row.module_slug);
       name.append(subtitle);
       item.append(name);
-      for (const value of [
-        row.captain_name, row.status, currency(row.payable_paisa), dateTime.format(new Date(row.created_at)),
-      ]) {
+      const values = [row.captain_name, row.status, currency(row.payable_paisa), dateTime.format(new Date(row.created_at))];
+      for (const [index, value] of values.entries()) {
         const cell = document.createElement('td');
         cell.textContent = value;
+        if (index === 1) {
+          const badge = document.createElement('span');
+          badge.className = 'status-chip';
+          badge.dataset.status = row.status;
+          badge.textContent = row.status;
+          cell.replaceChildren(badge);
+        }
         item.append(cell);
       }
       table.append(item);
@@ -110,6 +116,9 @@ export function adminReporting(openRegistration) {
     drawList(lists.discounts, report.discounts,
       row => `${{fcit: 'FCIT', code: 'Code', none: 'None'}[row.source]} · ${row.entries} · ${currency(row.saving_paisa)}`);
     content.hidden = false;
+    summary.hidden = view !== 'analytics';
+    const count = [...selected].length;
+    find('#filter-count').textContent = count ? count + ' selected' : '';
     status.textContent = stats.entries ? `${stats.entries} matching registration(s).` : 'No registrations match these filters.';
   }
 
@@ -122,7 +131,9 @@ export function adminReporting(openRegistration) {
     csv.removeAttribute('href');
     previous.disabled = true;
     next.disabled = true;
-    status.textContent = 'Loading registrations…';
+    content.hidden = true;
+    summary.hidden = true;
+    status.textContent = view === 'analytics' ? 'Loading analytics…' : 'Loading registrations…';
     try {
       const response = await fetch('/api/reporting?' + params, {signal: request.signal});
       const data = await response.json();
@@ -159,19 +170,12 @@ export function adminReporting(openRegistration) {
   next.addEventListener('click', () => { page += 1; reload(); });
 
   return {
-    reload,
-    clear() {
-      pending?.abort();
-      pending = undefined;
-      selected = new URLSearchParams();
-      page = 1;
-      form.reset();
-      status.textContent = '';
-      summary.replaceChildren();
-      table.replaceChildren();
-      for (const list of Object.values(lists)) list.replaceChildren();
-      csv.removeAttribute('href');
-      content.hidden = true;
+    show(pageName) {
+      view = pageName;
+      find('#report-analytics').hidden = view !== 'analytics';
+      find('#report-list').hidden = view !== 'registrations';
+      find('#registration-search').hidden = view !== 'registrations';
+      reload();
     },
   };
 }
