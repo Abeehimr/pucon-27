@@ -1,51 +1,31 @@
-# PUCON decision log
+# PUCON decisions
 
-## Approval process
+Get organizer approval before adopting a new product, technical, schema or operational decision. Record its ID, status, affected workstream and outcome here.
 
-Record each new decision here before adoption. Assign an ID and identify the workstreams affected, options considered, recommendation and trade-offs. Bring the decision to the user and wait for explicit approval before adopting it or implementing dependent work. Work that does not depend on the answer can continue. Record the user's answer and date when available. Keep rejected decisions and link superseded decisions to their replacements.
-
-Use **Proposed**, **Approved**, **Rejected** or **Superseded**. A proposed entry, silence or a code commit does not constitute approval.
-
-## Previously confirmed V2 baseline
-
-These decisions come from the V2 questionnaire. Consult [PRD.md](PRD.md) for the full behavior and [TRD.md](TRD.md) for its technical context.
-
-| ID | Decision |
-|---|---|
-| D-002 | **Approved.** Account-free registration. The captain is the first participant and submits one module at a time. The original masking decision is superseded by D-014. New cards require no email verification. |
-| D-003 | **Approved.** Fixed entry fees, FCIT eligibility from the captain’s email domain, and the larger of the FCIT or code discounts. Captains submit transfer information plus a receipt before registration. |
-| D-004 | **Approved.** Admin-configured module rules and caps, with no saved drafts or slot holds. Quiz has exactly three participants and Junior CP requires semesters 1–4. |
-| D-005 | **Approved.** One admin role with Google sign-in (superseded by D-019), roster corrections, offline follow-up on reversals, and a separate audited full-CNIC export (deferred by D-025). |
-| D-006 | **Superseded for backend hosting by D-009.** Pages, FastAPI on Cloudflare Workers, Supabase Free PostgreSQL and private storage, organization SMTP on port 465, and no metered overages. |
-| D-007 | **Superseded for email timing by D-010.** Email the captain after submission and each participant after confirmation. Retry failed deliveries. Defer payment gateway, participant status lookup and additional admin roles to V3. |
-| D-008 | **Approved.** Work module by module in separate branches. Commit each completed point, hand off each module for user testing, and merge only after the user approves that module. |
-| D-009 | **Frontend hosting superseded by D-022.** Keep the frontend on Cloudflare Pages. Use Docker Compose for FastAPI and PostgreSQL across environments, with local databases for development and testing and private receipt storage. Maintain the Docker image and Compose files in the repository. |
-| D-010 | **Approved.** Keep the registration backend and payment confirmation in V2. Move email delivery, retries, the local test inbox and SMTP verification to V3-D. |
-| D-011 | **Approved.** Use Python 3.13 and PostgreSQL 17 across Docker environments. If Docker access is blocked, pause module review until the runtime checks can run in the agent session. |
-| D-012 | **Approved.** Use uv for backend dependency management and Docker dependency installation. |
-| D-013 | **Approved.** V2-B uses versioned SQL and a read-only module API. Opening requires an explicit team-size range. Deadline and entry cap are optional. |
-| D-014 | **Approved.** Put participant cards on the real registration page. During open registration, a CNIC or B-form number alone can retrieve full read-only card details. This supersedes masking in D-002. Storage protection and rate limits still apply. |
-| D-015 | **Approved.** Accept semesters 1–8 for students. Keep the nonstudent option and the Junior CP limit of semesters 1–4. |
-| D-016 | **Approved.** Show pricing on the real registration page. An invalid code shows an error and clears the field. Equal savings produce the same total. Every registration bill stays positive. |
-| D-017 | **Approved.** Add transfer details and a receipt preview to registration in V2-E. Validate the image without saving it. Write the receipt to private storage only with final submission in V2-F. |
-| D-018 | **Approved.** Each captain can lead one active entry per module and can join other rosters as a teammate. Save amount mismatches as pending and flag them. Configure transfer instructions and organizer contact for the real form. |
-| D-019 | **Production access superseded by D-023.** Run a separate local admin app, use SSH to reach production PostgreSQL, store its DB password in the OS keychain, and pair the browser with a private per-launch link. Give the public API a restricted DB role. Future receipt review will use private SSH access. |
-| D-020 | **Approved.** Require team sizes and a positive fee before opening. Lock team size and semester rules while active entries exist. Discount definitions stay fixed after creation. Disable and replace a code when an offer changes. |
-| D-021 | **Approved.** Deploy the backend Compose stack on the organizer’s Docker server. Keep the existing app on host port 80 and give FastAPI a separate, available loopback host port. D-022 extends this to the frontend and Caddy. |
-| D-022 | **Approved.** Deploy the frontend as a Docker image on the same server and use the existing Caddy setup for HTTPS. Serve frontend and API under one public hostname and preserve the existing application. |
-| D-023 | **Approved.** Run the private admin as an always-running Docker service on the organizer’s server. Reach the admin HTTP port through SSH, pair with a one-time link, use a mounted database secret and read receipts from a read-only volume. Keep the keychain launcher for local development. |
-| D-024 | **Approved.** Fix participant details without changing CNIC. Flag affected rosters if academic corrections make them ineligible. Keep original receipts. Correct or resolve payment flags before confirmation and block confirmed payment edits that introduce a mismatch or reused reference. Reversal and cancellation require an audit reason. |
-| D-025 | **Approved.** Share filters across registration reporting, dashboard analytics and CSV. The regular CSV has one row per registration. Defer the full-CNIC export. |
-| D-026 | **Approved.** Prepare the deployment branch for review before touching the server. The existing Caddy container shares a Docker network with the frontend and API. Supply the production hostname later. Keep PostgreSQL and admin off the proxy network. |
-
-## Workstream split
-
-### D-001 V2 workstream split
-
-**Approved.** Use the [workstream split and module checklists](todo.md#v2-registration) to build and review the public flow, data, finance, admin and reporting work independently where their contracts permit.
-
-### Decisions to prepare
-
-- Define API contracts and database constraints before implementing the workstreams that share them.
-- Confirm launch inputs for fees, deadlines, caps, FCIT domains, payment instructions, support contact and production SSH access. Keep credentials out of this log.
-- Confirm the public PUCON hostname and how Caddy reaches the Docker upstreams before V2 deployment.
+- D-001 · Approved. Use independent V2 workstreams where their interfaces allow.
+- D-002 · Approved. Account-free registration with the first participant as captain. D-014 supersedes masking.
+- D-003 · Approved. Fixed fee, larger of captain’s FCIT or code savings, manual transfer and receipt.
+- D-004 · Approved. Configurable rules and capacity, Quiz teams of three, Junior CP semesters 1–4, and no drafts or slot holds.
+- D-005 · Superseded. Google admin sign-in replaced by D-019. Offline reversal follow-up remains. Full-CNIC export deferred by D-025.
+- D-006 · Superseded hosting. Original Pages, Workers and Supabase plan replaced by D-009 and D-022. Organization SMTP on port 465 remains planned.
+- D-007 · Approved with D-010 timing. Submission email to captain, confirmation email to all participants, and delivery retries. Payment gateway, participant status and additional roles belong to V3.
+- D-008 · Approved. Separate module branches, incremental commits, test handoff, and organizer approval before merge.
+- D-009 · Approved. Docker Compose, local and test PostgreSQL, and private receipt storage. D-022 supersedes Pages hosting.
+- D-010 · Approved. V2 saves registrations and confirms payments. Email delivery and verification move to V3-D.
+- D-011 · Approved. Python 3.13 and PostgreSQL 17. Runtime checks are a module review gate.
+- D-012 · Approved. uv for backend dependencies and image installation.
+- D-013 · Approved. Versioned rules and read-only availability API. Team-size range required to open. Cap and deadline optional.
+- D-014 · Approved. During open registration, a matching CNIC or B-form number returns full read-only card details in the real form. New cards need no email verification. Storage protection and rate limits apply.
+- D-015 · Approved. Semesters 1–8 and nonstudent status. Junior CP remains restricted to semesters 1–4.
+- D-016 · Approved. Live pricing in the registration form. Invalid codes clear with an error. Bills stay positive.
+- D-017 · Approved. Preview and validate transfer receipts before storing them on final submission.
+- D-018 · Approved. One active captain entry per module, with teammate participation elsewhere allowed. Amount mismatches stay pending and flagged.
+- D-019 · Approved. Restricted public database role and private admin with keychain and one-time browser links. D-023 supersedes the proposed production database tunnel.
+- D-020 · Approved. Positive fee and team sizes before opening. Active entries lock roster rules. Disable and replace codes to change their value.
+- D-021 · Superseded port arrangement. Docker server deployment preserves the existing app on port 80. D-022 and D-026 route the API through Caddy.
+- D-022 · Approved. Run frontend and API in Docker under one HTTPS hostname through the existing Caddy server.
+- D-023 · Approved. Run private admin in Docker with an SSH HTTP tunnel, a mounted database secret and read-only receipts. Keep local keychain launch.
+- D-024 · Approved. Correct participant details but keep CNIC, original bill and original receipt. Flag ineligible rosters. Resolve payment flags before confirmation and audit reasons for cancellation or reversal.
+- D-025 · Approved. Share filters across list, analytics and one-row-per-registration CSV. Defer full-CNIC export.
+- D-026 · Approved. Review deployment branch before server changes. Caddy alone shares the public services’ proxy network. Hostname to be confirmed.
+- D-027 · Approved. Consolidate Docker configuration, retire Pages files and unused website assets, and keep concise requirements, runbook, checklist, decision and schema records.

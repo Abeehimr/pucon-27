@@ -1,240 +1,97 @@
-# V1 tasks
+# PUCON checklist
 
-- [x] Confirm page scope, module names and pending-content policy.
-- [x] Record product and technical requirements.
-- [x] Implement static generator and shared navigation.
-- [x] Build homepage and 17 module pages.
-- [x] Build registration, timeline and highlights pages.
-- [x] Integrate brand artwork, typography and motion.
-- [x] Add Cloudflare static hosting configuration.
-- [x] Verify static build, 21 routes, module links and local assets.
-- [ ] Verify desktop/mobile rendering, direct HTTP navigation, keyboard focus and reduced motion in a browser. Sandbox blocks local server sockets and Chromium.
-- [ ] Verify Cloudflare deployment and response headers on the hosted site.
+## V1 site
 
-## Visual redesign
-
-- [x] Centered orbital hero with scalable vector artwork.
-- [x] Illustrated module lineup and hybrid typography.
-- [x] Refreshed detail pages, highlights and footer.
-- [x] Add pause control and reduced-motion styles.
-- [x] Verify static build, unique illustrations and routes.
-- [ ] Review desktop/mobile screenshots against recording and measure animation FPS on real hardware.
-
-## Art direction and motion redesign
-
-- [x] Generate and export 17 competition and three supporting page emblems using Figma.
-- [x] Inspect all 20 exported artwork assets as a contact sheet.
-- [x] Implement kinetic hero with multiple paths, depth, pointer movement and colored trails.
-- [x] Animate Bayer-dithered pixel fields in hero and visible artwork panels.
-- [x] Add editorial card sizes, category filters and scroll-responsive right rail.
-- [x] Add section entrances, hover interactions and global motion pause.
-- [x] Validate shader syntax, build output, asset links, filtering and motion control handlers.
-- [x] Add hero opening sequence, scroll acceleration, responsive emblem tilt and revised scroll ruler.
-- [x] Verify scroll progress, acceleration and orbital spacing with simulated frames.
-- [x] Add a large interactive official hero logo, slower opening and remove duplicate scroll navigation labels.
-- [x] Remove per-card canvas and framebuffer copies; use composited desktop textures and static mobile artwork.
-- [x] Optimize image payload with verified lossless WebP, throttle hero shader and stop animation when offscreen.
-- [x] Normalize fine-dither module banners and adopt profile-style card layouts.
-- [x] Generate, export and inspect 17 unique Figma technical banner illustrations.
-- [ ] Review full-page browser screenshots and measure animation FPS; local HTTP server blocked by sandbox permissions.
-
-## Future content
-
-- [ ] Confirm event date and schedule.
-- [ ] Confirm module rules, fees, eligibility and prizes.
-- [x] Build ten-panel comic-style Highlights grid using a shared temporary illustration.
-- [x] Replace highlights placeholders with all 17 supplied event photos.
-- [ ] Confirm production domain and deploy.
+- [x] Ship home, 17 module pages, Highlights, Event Timeline and Registration.
+- [x] Add brand artwork, responsive navigation, illustrations and motion controls.
+- [ ] Confirm event date, schedule, rules and prizes.
 
 ## V2 registration
 
-The workstream split was approved in [D-001](decisions.md#d-001-v2-workstream-split). Dependencies below describe integration. Workstreams can be developed and tested against approved contracts and fixtures while their prerequisites are in progress.
-
-### Workflow for each V2 module
-
-1. Review the module scope and prerequisites with the user. Record new decisions in [decisions.md](decisions.md) and get explicit approval before adopting them.
-2. Create a dedicated branch from the integration branch for the module, such as `v2/a-hosting-foundation`. Use approved contracts and fixtures if the module can be built before its integration prerequisites land.
-3. Commit each completed checklist point as it is finished. Include any related schema documentation with its migration.
-4. Run the module checks and provide the branch name, commit IDs, setup and test steps, and any required test credentials or configuration through appropriate private channels. Provide a preview when the module needs one and report what was verified.
-5. Wait for the user's explicit approval of that module before merging its branch into the integration branch. Record any feedback and commit fixes on the same module branch for review.
-
-The current integration branch is named `master` in this checkout. Confirm the target before any merge if it changes.
-
-### V2 planning
-
-- [x] Document the agreed product scope and technical baseline.
-- [x] Create [decisions.md](decisions.md) and the [schema.md](schema.md) scaffold.
-- [x] Get approval for the workstream split in D-001.
-- [x] Record Docker hosting and the move of email notifications to V3-D.
+- [x] Agree scope and decisions.
+- [ ] For each open workstream, commit in its own branch, hand off tests and merge after organizer approval.
 
 ### V2-A · Docker and API foundation
 
-- [ ] Scaffold FastAPI, add its Dockerfile and verify the health endpoint in Docker.
-- [ ] Add development Compose with local PostgreSQL and verify API connectivity.
-- [x] Add isolated test Compose configuration with its own database and receipt volumes.
-- [x] Add production Compose configuration using the same API image, persistent volumes and runtime secrets.
-- [ ] Verify private receipt volume access and cleanup, persistence across restarts and isolation when resetting test data.
-- [x] Document build, start, test and image update commands.
-
-The remaining checks require a working Docker daemon. Their implementation is on the module branch and runtime verification is pending.
+- [x] Set up FastAPI, uv and local PostgreSQL in Docker.
+- [ ] Recheck receipt and data persistence and fixture isolation with `./scripts/check-docker.sh`.
 
 ### V2-B · Module rules and availability
 
-Requires V2-A for integration.
-
-- [x] Add the module settings migration and update schema.md.
-- [x] Seed the 17 existing module slugs as closed.
-- [x] Set and validate team size and semester rules, including Quiz and Junior CP.
-- [x] Evaluate availability from opening status, deadline and capacity.
-- [x] Add the read-only module settings API.
-- [x] Test eligible and ineligible entries and open, closed, expired and full modules using rule fixtures.
-- [ ] Run the PostgreSQL migration and API check with `./scripts/check-module-settings.sh`.
+- [x] Seed closed modules and implement eligibility, deadlines and capacity.
+- [ ] Run `./scripts/check-module-settings.sh`.
 
 ### V2-C · Participant cards
 
-Requires V2-A and V2-B for integration.
-
-- [x] Add the participant card migration and update schema.md.
-- [x] Validate card fields and normalize CNIC and B-form numbers.
-- [x] Store IDs securely and implement full read-only lookup for an open module with rate limiting.
-- [x] Add automated checks for new-card validation, formatted ID matching, and read-only card responses.
-- [ ] Run the isolated PostgreSQL participant-card checks with `./scripts/check-participant-cards.sh`.
-- [x] Add module selection and the participant card step to the real registration page.
-- [ ] Verify the real registration page with synthetic cards in the isolated local stack.
+- [x] Add protected card storage, CNIC lookup and read-only reuse on the registration page.
+- [ ] Run `./scripts/check-participant-cards.sh` and verify synthetic cards in the browser.
 
 ### V2-D · Pricing and discounts
 
-Requires V2-A, V2-B and V2-C for integration.
+- [x] Add module fees, FCIT discounts, codes and live pricing.
+- [ ] Verify live pricing and invalid codes in the browser.
 
-- [x] Add fee and discount storage and update schema.md.
-- [x] Calculate the fixed entry fee and captain’s FCIT discount on the server.
-- [x] Validate the discount code and apply the larger eligible saving.
-- [x] Show and refresh the bill on the real registration page.
-- [x] Test percentage and fixed discounts, disabled codes and positive final totals with fixtures.
-- [ ] Verify the live bill and invalid-code behavior in the isolated Docker and browser test stack.
+### V2-E · Private receipts
 
-### V2-E · Private receipt storage
-
-Requires V2-A for integration.
-
-- [x] Add the private-volume storage helper for final submission.
-- [x] Validate receipt image format and size without storing uploads.
-- [x] Add transfer fields, resize, validation and receipt preview to the real registration page.
-- [x] Add the cleanup helper for V2-F to call when submission fails.
-- [x] Test supported and invalid images, byte and pixel limits, storage permissions and cleanup.
-- [ ] Run `./scripts/check-receipts.sh` and verify the upload flow on the real registration page.
+- [x] Validate and preview receipts and store them privately on submission.
+- [ ] Run `./scripts/check-receipts.sh` and check the browser upload and preview.
 
 ### V2-F · Registration submission
 
-Requires V2-B through V2-E for integration.
+- [x] Save pending entries, cards, rosters, bills and payment evidence with duplicate, retry and capacity checks.
+- [ ] Run `./scripts/check-registrations.sh` and submit a complete test entry in the browser.
 
-- [x] Add registration, roster and payment migrations and update schema.md.
-- [x] Validate participant cards, the roster and the quoted bill against current rules.
-- [x] Save pending entries, new cards, bill and payment evidence in one database transaction.
-- [x] Enforce the roster and capacity rules under concurrent submissions.
-- [x] Add checks for duplicate rosters, overlapping teams, safe retries, rollback and concurrent capacity.
-- [x] Connect the real registration page to submission and pending confirmation.
-- [ ] Run `./scripts/check-registrations.sh` and verify a complete entry in the browser.
+### V2-G · Public registration redesign
 
-### V2-G · Public registration frontend
-
-V2-F is approved for merge. The current registration design still needs a separate redesign and user review when requested.
-
-Requires V2-B through V2-F for integration. Develop against approved fixtures while those modules are in progress.
-
-- [ ] Build module selection, module-page links and the closed state.
-- [ ] Extend the V2-C participant card step for complete rosters and carry it into payment review.
-- [ ] Show the bill and collect transfer details and a readable receipt preview.
-- [ ] Polish the existing confirmation layout for the registration ID, pending status and support details.
-- [ ] Test the three-step flow on mobile and desktop, including validation errors.
+- [ ] Deferred. Polish the existing module, roster, payment and confirmation screens and verify all states on mobile and desktop.
 
 ### V2-H · Local admin and audit
 
-Requires V2-A for integration.
+- [x] Add restricted database roles, keychain launch, private sessions and audit records.
+- [ ] Run `./scripts/check-local-admin.sh` and verify keychain launch.
 
-- [x] Add restricted runtime roles and the audit migration. Update schema.md.
-- [x] Connect registration to the narrow public operations and separate production credentials.
-- [x] Add a standalone local admin app with a system keychain and one-time browser session.
-- [x] Document development and SSH tunnel access and add a privilege-isolation test.
-- [ ] Verify the restricted API and admin audit in Docker and test local keychain launch on the organizer's computer.
+### V2-I · Admin settings
 
-### V2-I · Admin module and discount settings
+- [x] Add organizer controls for module rules, fees, availability and discount codes.
+- [ ] Verify public pricing and availability reflect saved admin settings.
 
-Requires V2-B, V2-D and V2-H for integration.
+### V2-J · Registration and payment admin
 
-- [x] Add settings permissions, fixed-rule constraints and settings audit records.
-- [x] Add admin controls for module rules, availability, deadlines and caps.
-- [x] Add admin controls for fees, FCIT discounts and discount codes.
-- [x] Add authorization, validation, audit, and public availability and pricing checks.
-- [ ] Run the isolated Docker checks and verify the local admin controls in the browser.
+- [x] Add private review, receipt access, corrections, confirmation, cancellation and reversal.
+- [ ] Verify payment review and receipt access through the server’s SSH tunnel.
 
-### V2-J · Admin registration and payment management
+### V2-L · Analytics and export
 
-Requires V2-E, V2-F and V2-H for integration.
-
-- [x] Run the production admin in a private Docker service with an SSH tunnel and one-time browser links.
-- [x] Build registration details, duplicate transfer review and authenticated receipt viewing on a read-only mount.
-- [x] Add participant card, payment, roster and captain corrections with original bills and receipts preserved.
-- [x] Add payment confirmation, reversal and cancellation with audit records.
-- [x] Add isolated integration checks for session, receipts, statuses and corrections.
-- [ ] Run the Docker integration checks and verify the admin app through the server’s SSH tunnel.
-
-### V2-L · Analytics, filters and exports
-
-Requires V2-F and V2-H for integration.
-
-- [x] Build the searchable, paginated list with shared filters.
-- [x] Show filtered participation, capacity, status, financial, discount and institution metrics and trends.
-- [x] Add one-row-per-registration CSV with the same filters.
-- [x] Add tests for shared filters, totals, authenticated downloads and CSV content.
-- [ ] Run the isolated Docker checks and verify filters and downloads in the admin browser.
+- [x] Add shared reporting filters, charts, pagination and standard CSV.
+- [ ] Verify filters and CSV in the browser and the Docker release check.
 
 ### V2-M · Integration and launch
 
-V2-G design work remains deferred by the organizer. V2-K moved to V3-D.
-
-- [x] Build instructions and container definitions for the static frontend, FastAPI, PostgreSQL and private admin.
-- [x] Add the Caddy site snippet, trusted proxy configuration and shared network wiring.
-- [x] Add a disposable HTTPS verification script and document secrets, migrations, backups and rollback.
-- [ ] Run the Docker release check with real containers and review public routes, mobile layout and accessibility.
-- [ ] Confirm the PUCON hostname and DNS. Configure the shared proxy network and exact Caddy IP on the server while preserving the existing app.
-- [ ] Configure the production roles, runtime credentials, module rules, fees, FCIT domains, payment instructions and support contact.
-- [ ] Deploy with registration closed. Verify Caddy HTTPS, the existing app, and shared admin and public database settings.
-- [ ] Get launch approval and verify registration opens for the intended modules.
+- [x] Prepare Caddy, production containers and a release test.
+- [ ] Run `./scripts/check-production.sh`, review mobile and accessibility, and approve the release branch.
+- [ ] Confirm the hostname and DNS. Configure Caddy networking, credentials, payment and contact details, fees and module rules.
+- [ ] Deploy with registration closed. Verify HTTPS, the existing app and shared admin settings.
+- [ ] Approve launch and verify the intended modules open.
 
 ## V3 backlog
 
-Each workstream can ship independently once its V2 dependencies are ready.
+### V3-A · Payment gateway
 
-### V3-A Payment gateway
+- [ ] Approve a provider and test checkout, verified callbacks and manual transfer.
 
-- [ ] Compare provider fees, settlement and onboarding requirements, then select a provider.
-- [ ] Integrate checkout and verified callbacks with V2 billing and confirmation.
-- [ ] Test successful, failed and repeated callbacks, and verify manual transfer still works.
+### V3-B · Participant status
 
-### V3-B Participant status
+- [ ] Approve account-free verification and add a read-only status view for the participant’s own entries.
 
-- [ ] Confirm the account-free verification method and summary fields.
-- [ ] Build the status page and read-only access to the participant’s entries across modules.
-- [ ] Test privacy, expired or invalid verification, and entries in each V2 status.
+### V3-C · Staff roles
 
-### V3-C Admin roles
-
-- [ ] Confirm the staff permission matrix and module lead scope.
-- [ ] Enforce role and module permissions in the API and reflect them in the dashboard.
-- [ ] Test cross-module access denial and verify existing admin access.
+- [ ] Approve a permission matrix and enforce role and module scope across admin operations.
 
 ### V3-D · Email notifications
 
-Requires V2-F and V2-J.
+- [ ] Queue submission and confirmation emails, track delivery, and handle automatic retries and manual resend.
+- [ ] Test with a local inbox and verify delivery through organization SMTP on port 465.
 
-- [ ] Add the delivery queue migration and update schema.md.
-- [ ] Queue the captain’s submission email and each participant’s confirmation email alongside the corresponding state change.
-- [ ] Add a local test inbox to Compose and verify delivery using synthetic recipients.
-- [ ] Record delivery results and implement bounded automatic retries and manual resend.
-- [ ] Verify repeated confirmation does not create duplicate delivery jobs.
-- [ ] Configure organization SMTP over TLS on port 465 and verify production delivery.
+### Deferred admin export
 
-## Deferred admin exports
-
-- [ ] Design and implement a separate audited full-CNIC export when requested.
+- [ ] Add a separate audited full-CNIC export if requested.
