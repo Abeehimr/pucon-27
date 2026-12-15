@@ -179,7 +179,7 @@ function showStep(requested, replace = false) {
   find('#registration-context').textContent = step === 'module' ? '' : moduleLabel();
   if (step === 'module') {
     const selected = moduleForm.elements.module;
-    selected.value = draft.module || new URLSearchParams(location.search).get('module') || '';
+    selected.value = draft.moduleInput || draft.module || new URLSearchParams(location.search).get('module') || '';
     if (!openModules.has(selected.value)) selected.value = '';
   }
   if (step === 'team') showTeam();
@@ -189,6 +189,7 @@ function showStep(requested, replace = false) {
     quoteStatus.textContent = '';
     find('#quote-total').hidden = !quote;
     if (quote) showBill(find('#quote-total'), quote);
+    else if (discount.value === (draft.code ?? '')) priceDiscount(discount.value);
   }
   if (step === 'payment') showPayment();
   save();
@@ -217,6 +218,10 @@ find('#registration-restart').addEventListener('click', () => {
   showStep('module', true);
 });
 
+moduleForm.addEventListener('change', () => {
+  draft.moduleInput = moduleForm.elements.module.value;
+  save();
+});
 moduleForm.addEventListener('submit', event => {
   event.preventDefault();
   const slug = moduleForm.elements.module.value;
@@ -368,9 +373,10 @@ find('#participant-correction').addEventListener('click', async () => {
   const help = find('#participant-help');
   help.hidden = false;
   const contact = find('#participant-support');
-  contact.textContent = 'You can continue with these details. Contact the organizers to update the card against your CNIC.';
+  const guidance = 'You can continue with these details. Contact the organizers to update the card against your CNIC.';
+  contact.textContent = guidance;
   const config = await loadSettings();
-  if (!help.hidden && config?.support_contact) contact.append(' Organizer contact: ' + config.support_contact);
+  if (!help.hidden && config?.support_contact) contact.textContent = guidance + ' Organizer contact: ' + config.support_contact;
 });
 
 discount.addEventListener('input', () => {
@@ -592,8 +598,7 @@ async function start() {
     }
     const module = selectedModule();
     if (draft.module && !module) {
-      draft.module = '';
-      draft.step = 'module';
+      resetDraft();
     } else if (module && (draft.count < module.min_team_size || draft.count > module.max_team_size)) {
       draft.count = module.min_team_size;
       draft.team = undefined;
@@ -601,10 +606,14 @@ async function start() {
       draft.members.length = Math.min(draft.members.length, draft.count);
       invalidateBill();
     }
+    const restoredPayment = draft.step === 'payment';
     const notice = module ? await restoreSavedCards() : '';
     loading = false;
     showStep(draft.step, true);
     if (notice) participantStatus.textContent = notice;
+    if (restoredPayment && step === 'payment') {
+      find('#receipt-status').textContent = 'Choose your receipt again to submit after a refresh.';
+    }
   } catch {
     pageStatus.textContent = 'Could not check registration availability.';
     find('#registration-reload').hidden = false;
