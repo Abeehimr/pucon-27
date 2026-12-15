@@ -5,7 +5,7 @@ const dateTime = new Intl.DateTimeFormat('en-PK', {
 const currency = paisa => money.format(paisa / 100);
 const moduleName = slug => slug.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
 
-export function adminReporting() {
+export function adminReporting(confirmPayment, navigate) {
   const find = selector => document.querySelector(selector);
   const form = find('#report-filters');
   const status = find('#report-status');
@@ -15,6 +15,7 @@ export function adminReporting() {
   const previous = find('#report-prev');
   const next = find('#report-next');
   const pageLabel = find('#report-page');
+  const feedback = find('#report-action-status');
   const csv = find('#report-csv');
   const lists = Object.fromEntries(['modules', 'institutions', 'days', 'discounts']
     .map(name => [name, find('#report-' + name)]));
@@ -25,30 +26,27 @@ export function adminReporting() {
 
   for (let n = 1; n <= 8; n += 1) form.elements.semester.add(new Option(String(n), String(n)));
 
-  function drawList(list, entries, label, magnitude) {
-    list.replaceChildren();
+  function drawTable(body, entries, columns, values) {
+    body.replaceChildren();
     if (!entries.length) {
-      const empty = document.createElement('li');
-      empty.textContent = 'No matching data.';
-      list.append(empty);
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = columns;
+      cell.textContent = 'No matching data.';
       return;
     }
-    const high = magnitude ? Math.max(1, ...entries.map(magnitude)) : 0;
     for (const entry of entries) {
-      const row = document.createElement('li');
-      const text = document.createElement('span');
-      text.textContent = label(entry);
-      row.append(text);
-      if (magnitude) {
-        const bar = document.createElement('meter');
-        bar.min = 0;
-        bar.max = high;
-        bar.value = magnitude(entry);
-        bar.setAttribute('aria-hidden', 'true');
-        row.append(bar);
-      }
-      list.append(row);
+      const row = body.insertRow();
+      for (const value of values(entry)) row.insertCell().textContent = value;
     }
+  }
+
+  function actionLink(path, label) {
+    const link = document.createElement('a');
+    link.href = path;
+    link.dataset.adminLink = '';
+    link.className = 'table-action';
+    link.textContent = label;
+    return link;
   }
 
   function render(report) {
@@ -70,32 +68,59 @@ export function adminReporting() {
     }
 
     table.replaceChildren();
+    if (!report.rows.length) drawTable(table, [], 6);
     for (const row of report.rows) {
-      const item = document.createElement('tr');
-      const name = document.createElement('td');
-      const link = document.createElement('a');
-      link.href = '/registrations/' + row.id;
-      link.dataset.adminLink = '';
-      link.textContent = row.team_name || moduleName(row.module_slug);
-      name.append(link);
-      const subtitle = document.createElement('small');
-      subtitle.textContent = moduleName(row.module_slug);
-      name.append(subtitle);
-      item.append(name);
-      const values = [row.captain_name, row.status, currency(row.payable_paisa), dateTime.format(new Date(row.created_at))];
-      for (const [index, value] of values.entries()) {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        if (index === 1) {
-          const badge = document.createElement('span');
-          badge.className = 'status-chip';
-          badge.dataset.status = row.status;
-          badge.textContent = row.status;
-          cell.replaceChildren(badge);
-        }
-        item.append(cell);
+      const item = table.insertRow();
+      item.className = 'registration-row';
+      const path = '/registrations/' + row.id;
+      item.addEventListener('click', event => {
+        if (!event.target.closest('a, button') && !window.getSelection()?.toString()) navigate(path);
+      });
+      const name = item.insertCell();
+      const label = document.createElement('strong');
+      label.textContent = row.team_name || moduleName(row.module_slug);
+      name.append(label);
+      if (row.team_name) {
+        const subtitle = document.createElement('small');
+        subtitle.textContent = moduleName(row.module_slug);
+        name.append(subtitle);
       }
-      table.append(item);
+
+      item.insertCell().textContent = row.captain_name;
+      const badge = document.createElement('span');
+      badge.className = 'status-chip';
+      badge.dataset.status = row.status;
+      badge.textContent = row.status;
+      item.insertCell().append(badge);
+      item.insertCell().textContent = currency(row.payable_paisa);
+      item.insertCell().textContent = dateTime.format(new Date(row.created_at));
+
+      const actions = document.createElement('div');
+      actions.className = 'table-actions';
+      actions.append(actionLink(path, 'Details'), actionLink(path + '?receipt=1', 'Receipt'));
+      if (row.status === 'pending' && !row.amount_mismatch && !row.reference_reused) {
+        const confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'table-action';
+        confirm.textContent = 'Confirm payment';
+        confirm.addEventListener('click', async () => {
+          if (!window.confirm('Confirm payment for ' + label.textContent + '?')) return;
+          confirm.disabled = true;
+          feedback.textContent = 'Confirming payment…';
+          try {
+            await confirmPayment(row.id);
+            await reload();
+            feedback.textContent = 'Payment confirmed.';
+          } catch (error) {
+            feedback.textContent = error.message;
+            await reload();
+          } finally {
+            confirm.disabled = false;
+          }
+        });
+        actions.append(confirm);
+      }
+      item.insertCell().append(actions);
     }
     const pages = Math.max(1, Math.ceil(stats.entries / report.page_size));
     pageLabel.textContent = `Page ${report.page} of ${pages}`;
@@ -108,13 +133,12 @@ export function adminReporting() {
     modules.replaceChildren(new Option('All modules', ''), ...report.modules.map(item =>
       new Option(moduleName(item.slug), item.slug)));
     modules.value = chosenModule;
-    drawList(lists.modules, report.modules.filter(item => !chosenModule || item.slug === chosenModule),
-      item => `${moduleName(item.slug)} · ${item.entries} matching · ${item.active_entries}${item.entry_cap === null ? '' : ` / ${item.entry_cap}`} active`);
-    drawList(lists.institutions, report.institutions,
-      row => `${row.institution} · ${row.participants}`, row => row.participants);
-    drawList(lists.days, report.days, row => `${row.day} · ${row.entries}`, row => row.entries);
-    drawList(lists.discounts, report.discounts,
-      row => `${{fcit: 'FCIT', code: 'Code', none: 'None'}[row.source]} · ${row.entries} · ${currency(row.saving_paisa)}`);
+    drawTable(lists.modules, report.modules.filter(item => !chosenModule || item.slug === chosenModule), 4,
+      item => [moduleName(item.slug), item.entries, item.active_entries, item.entry_cap ?? 'Unlimited']);
+    drawTable(lists.institutions, report.institutions, 2, row => [row.institution, row.participants]);
+    drawTable(lists.days, report.days, 2, row => [row.day, row.entries]);
+    drawTable(lists.discounts, report.discounts, 3,
+      row => [{fcit: 'FCIT', code: 'Code', none: 'None'}[row.source], row.entries, currency(row.saving_paisa)]);
     content.hidden = false;
     summary.hidden = view !== 'analytics';
     const count = [...selected].length;
@@ -175,6 +199,8 @@ export function adminReporting() {
       find('#report-analytics').hidden = view !== 'analytics';
       find('#report-list').hidden = view !== 'registrations';
       find('#registration-search').hidden = view !== 'registrations';
+      feedback.hidden = view !== 'registrations';
+      feedback.textContent = '';
       reload();
     },
   };

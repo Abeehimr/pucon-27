@@ -15,6 +15,7 @@ FILTERED = """
 WITH filtered AS (
     SELECT r.id, r.module_slug, r.team_name, r.status, r.created_at, r.fee_paisa,
            r.saving_paisa, r.payable_paisa, r.amount_paisa, r.discount_source,
+           r.amount_mismatch, r.reference_reused,
            captain.full_name AS captain_name, captain.email AS captain_email
     FROM public.admin_registration_details r
     JOIN public.admin_cards captain ON captain.id = r.captain_id

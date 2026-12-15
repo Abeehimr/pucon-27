@@ -40,26 +40,25 @@ async function loadAudit() {
   };
   events.replaceChildren();
   for (const event of data.events) {
-    const row = document.createElement('li');
+    const row = events.insertRow();
     const time = document.createElement('time');
     time.dateTime = event.occurred_at;
     time.textContent = new Date(event.occurred_at).toLocaleString('en-PK', {timeZone: 'Asia/Karachi'});
-    const summary = document.createElement('span');
-    const target = event.resource_key ? ' · ' + event.resource_key : '';
-    summary.textContent = event.actor + ' ' + (labels[event.action] ?? event.action) + target;
-    row.append(time, summary);
-    events.append(row);
+    row.insertCell().append(time);
+    row.insertCell().textContent = event.actor;
+    row.insertCell().textContent = labels[event.action] ?? event.action;
+    row.insertCell().textContent = event.resource_key ?? '—';
   }
-  if (!events.children.length) {
-    const row = document.createElement('li');
-    row.textContent = 'No audit events yet.';
-    events.append(row);
+  if (!events.rows.length) {
+    const cell = events.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.textContent = 'No audit events yet.';
   }
 }
 
 const settings = adminSettings(() => {});
 const registrations = adminRegistrations();
-const reporting = adminReporting();
+const reporting = adminReporting(registrations.confirm, navigate);
 
 function closeMenu() {
   menu.setAttribute('aria-expanded', 'false');
@@ -88,13 +87,13 @@ function showPage() {
   heading.focus();
   window.scrollTo(0, 0);
   if (reportPage) reporting.show(page);
-  else if (page === 'entry') registrations.open(id);
+  else if (page === 'entry') registrations.open(id, new URLSearchParams(location.search).has('receipt'));
   else if (page === 'modules' || page === 'discounts') settings.load(page);
   else if (page === 'audit') loadAudit().catch(error => { status.textContent = error.message; });
 }
 
 function navigate(path) {
-  if (location.pathname === path) return;
+  if (location.pathname + location.search === path) return;
   history.pushState(null, '', path);
   showPage();
 }
@@ -103,7 +102,7 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a[data-admin-link]');
   if (!active || !link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  navigate(link.pathname);
+  navigate(link.pathname + link.search);
 });
 
 window.addEventListener('popstate', showPage);

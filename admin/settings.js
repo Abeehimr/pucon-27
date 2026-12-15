@@ -87,12 +87,13 @@ export function adminSettings(onSaved) {
     const discounts = await apiRequest('/discounts');
     discountList.replaceChildren();
     for (const item of discounts) {
-      const row = document.createElement('li');
-      const label = document.createElement('span');
+      const row = discountList.insertRow();
       const value = displayDecimal(item.value);
       const saving = item.kind === 'percentage' ? `${value}%` : `PKR ${value}`;
-      label.textContent = `${item.code} · ${saving} · ${item.enabled ? 'Active' : 'Disabled'}`;
-      row.append(label);
+      row.insertCell().textContent = item.code;
+      row.insertCell().textContent = saving;
+      row.insertCell().textContent = item.enabled ? 'Active' : 'Disabled';
+      const actions = row.insertCell();
       if (item.enabled) {
         const disable = document.createElement('button');
         disable.type = 'button';
@@ -111,9 +112,13 @@ export function adminSettings(onSaved) {
             disable.disabled = false;
           }
         });
-        row.append(disable);
+        actions.append(disable);
       }
-      discountList.append(row);
+    }
+    if (!discounts.length) {
+      const cell = discountList.insertRow().insertCell();
+      cell.colSpan = 4;
+      cell.textContent = 'No discount codes yet.';
     }
     discountFields.disabled = false;
   }

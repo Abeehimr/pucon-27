@@ -46,6 +46,7 @@ export function adminRegistrations() {
     receipt.removeAttribute('src');
     find('#registration-members').replaceChildren();
     results.replaceChildren();
+    results.closest('.report-table-wrap').hidden = true;
     correction.reset();
     correction.hidden = true;
     for (const panel of actions.querySelectorAll('details')) panel.open = false;
@@ -79,57 +80,37 @@ export function adminRegistrations() {
       data.roster_ineligible && 'An existing roster member is outside the module’s semester range.',
       data.review_bill && 'Captain or email-domain changes may affect discount eligibility. The submitted bill is preserved.',
     ].filter(Boolean)) {
-      const item = document.createElement('li');
-      item.textContent = flag;
-      list.append(item);
-    }
-
-    list.hidden = !list.children.length;
-    payment.elements.reference.value = data.transfer_reference;
-    payment.elements.sender.value = data.sender_name;
-    payment.elements.amount.value = (data.amount_paisa / 100).toFixed(2);
-    roster.elements.team.value = data.team_name ?? '';
-    roster.elements.members.value = data.members.map(member => member.id).join(', ');
-    transition.elements.reason.value = '';
-    confirm.hidden = data.status !== 'pending';
-    confirm.disabled = data.amount_mismatch || data.reference_reused;
-    transition.querySelector('[value="reverse"]').disabled = data.status !== 'confirmed';
-    actions.hidden = data.status === 'cancelled';
-    const members = find('#registration-members');
-    members.replaceChildren();
-    for (const member of data.members) {
-      const item = document.createElement('li');
-      const label = document.createElement('div');
-      const name = document.createElement('strong');
-      name.textContent = member.full_name + (member.position === 0 ? ' · Captain' : '');
-      const contact = document.createElement('small');
-      contact.textContent = [member.email, member.phone, member.semester === null ? 'Nonstudent'
-        : 'Semester ' + member.semester, '#' + member.id].join(' · ');
-      label.append(name, contact);
-      item.append(label);
+      const row = members.insertRow();
+      row.insertCell().textContent = member.full_name + (member.position === 0 ? ' · Captain' : '');
+      row.insertCell().textContent = member.email;
+      row.insertCell().textContent = member.phone;
+      row.insertCell().textContent = member.semester ?? 'Nonstudent';
+      const participantId = row.insertCell();
+      participantId.className = 'participant-uuid';
+      participantId.textContent = member.id;
+      const actions = row.insertCell();
       if (data.status !== 'cancelled') {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'secondary';
+        button.className = 'table-action';
         button.textContent = 'Correct card';
         button.addEventListener('click', () => {
           editingCard = member.id;
           for (const name of ['full_name', 'email', 'phone', 'semester', 'institution', 'degree']) {
             correction.elements[name].value = member[name] ?? '';
           }
-          find('#card-correction-label').textContent = `Correct participant card #${member.id}`;
+          find('#card-correction-label').textContent = 'Correct card for ' + member.full_name;
           correction.hidden = false;
           correction.elements.full_name.focus();
         });
-        item.append(' ', button);
+        actions.append(button);
       }
-      members.append(item);
     }
     detailPanel.hidden = false;
     title.focus();
   }
 
-  async function open(id) {
+  async function open(id, showReceipt = false) {
     if (!uuid.test(id)) { status.textContent = 'Enter a valid registration ID.'; return; }
     clear();
     const current = selection;
@@ -141,6 +122,7 @@ export function adminRegistrations() {
       receiptStatus.textContent = '';
       render(data);
       status.textContent = '';
+      if (showReceipt) viewReceipt();
     } catch (error) {
       if (current === selection) status.textContent = error.message;
     }
@@ -167,15 +149,16 @@ export function adminRegistrations() {
   }
 
   confirm.addEventListener('click', () => {
-    mutate(path => request(path + '/status', 'POST', {operation: 'confirm', reason: null}), 'Payment confirmed.');
+    mutate(path => confirmPayment(path.slice(1)), 'Payment confirmed.');
   });
-  find('#view-receipt').addEventListener('click', () => {
+  function viewReceipt() {
     if (!opened) return;
     receiptStatus.textContent = 'Loading receipt…';
     receipt.onload = () => { receipt.hidden = false; receiptStatus.textContent = ''; };
     receipt.onerror = () => { receipt.hidden = true; receiptStatus.textContent = 'Receipt unavailable in this session.'; };
-    receipt.src = `/api/registrations/${opened.id}/receipt`;
-  });
+    receipt.src = '/api/registrations/' + opened.id + '/receipt';
+  }
+  find('#view-receipt').addEventListener('click', viewReceipt);
 
   payment.addEventListener('submit', event => {
     event.preventDefault();
@@ -208,12 +191,12 @@ export function adminRegistrations() {
     event.preventDefault();
     const input = roster.elements;
     const members = input.members.value.split(',').map(value => value.trim());
-    if (members.some(value => !/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))) {
-      status.textContent = 'Enter card IDs separated by commas, with the captain first.';
+    if (members.some(value => !uuid.test(value))) {
+      status.textContent = 'Enter participant UUIDs separated by commas, with the captain first.';
       return;
     }
     mutate(path => request(path + '/roster', 'PUT', {
-      team_name: input.team.value.trim() || null, members: members.map(Number),
+      team_name: input.team.value.trim() || null, members,
     }), 'Roster saved.');
   });
 
@@ -224,12 +207,16 @@ export function adminRegistrations() {
       const matches = await request('/cards?q=' + encodeURIComponent(cardSearch.elements.query.value.trim()));
       if (current !== selection) return;
       results.replaceChildren();
+      results.closest('.report-table-wrap').hidden = !matches.length;
       for (const card of matches) {
-        const row = document.createElement('li');
-        row.textContent = `#${card.id} · ${card.full_name} · ${card.email}`;
-        results.append(row);
+        const row = results.insertRow();
+        row.insertCell().textContent = card.full_name;
+        row.insertCell().textContent = card.email;
+        const participantId = row.insertCell();
+        participantId.className = 'participant-uuid';
+        participantId.textContent = card.id;
       }
-      if (!matches.length) status.textContent = 'No matching cards.';
+      status.textContent = matches.length ? '' : 'No matching cards.';
     } catch (error) {
       if (current === selection) status.textContent = error.message;
     }
@@ -245,5 +232,9 @@ export function adminRegistrations() {
     mutate(() => request('/cards/' + editingCard, 'PUT', fields), 'Participant card corrected.');
   });
 
-  return {open, clear};
+  function confirmPayment(id) {
+    return request('/' + id + '/status', 'POST', {operation: 'confirm', reason: null});
+  }
+
+  return {open, clear, confirm: confirmPayment};
 }

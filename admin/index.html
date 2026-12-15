@@ -57,13 +57,46 @@
               <button class="secondary" type="submit">Open registration</button>
               <p id="registration-search-status" role="status"></p>
             </form>
+        <p id="report-action-status" role="status" hidden></p>
         <p id="report-status" role="status"></p>
         <div id="report-content" hidden>
           <div id="report-analytics" class="report-charts">
-            <section><h3>Module capacity</h3><ul id="report-modules"></ul></section>
-            <section><h3>Institutions</h3><ul id="report-institutions"></ul></section>
-            <section><h3>Registrations by day (PKT)</h3><ul id="report-days"></ul></section>
-            <section><h3>Discounts on active entries</h3><ul id="report-discounts"></ul></section>
+            <section>
+              <div class="report-table-wrap">
+                <table>
+                  <caption>Module capacity</caption>
+                  <thead><tr><th scope="col">Module</th><th scope="col">Matching</th><th scope="col">Active</th><th scope="col">Capacity</th></tr></thead>
+                  <tbody id="report-modules"></tbody>
+                </table>
+              </div>
+            </section>
+            <section>
+              <div class="report-table-wrap">
+                <table>
+                  <caption>Institutions</caption>
+                  <thead><tr><th scope="col">Institution</th><th scope="col">Participants</th></tr></thead>
+                  <tbody id="report-institutions"></tbody>
+                </table>
+              </div>
+            </section>
+            <section>
+              <div class="report-table-wrap">
+                <table>
+                  <caption>Registrations by day (PKT)</caption>
+                  <thead><tr><th scope="col">Date</th><th scope="col">Entries</th></tr></thead>
+                  <tbody id="report-days"></tbody>
+                </table>
+              </div>
+            </section>
+            <section>
+              <div class="report-table-wrap">
+                <table>
+                  <caption>Discounts on active entries</caption>
+                  <thead><tr><th scope="col">Source</th><th scope="col">Entries</th><th scope="col">Savings</th></tr></thead>
+                  <tbody id="report-discounts"></tbody>
+                </table>
+              </div>
+            </section>
           </div>
           <div id="report-list" hidden>
           <div class="report-controls">
@@ -75,7 +108,7 @@
           <div class="report-table-wrap">
             <table>
               <caption>Matching registrations</caption>
-              <thead><tr><th scope="col">Registration</th><th scope="col">Captain</th><th scope="col">Status</th><th scope="col">Billed</th><th scope="col">Created (PKT)</th></tr></thead>
+              <thead><tr><th scope="col">Registration</th><th scope="col">Captain</th><th scope="col">Status</th><th scope="col">Billed</th><th scope="col">Created (PKT)</th><th scope="col">Actions</th></tr></thead>
               <tbody id="report-rows"></tbody>
             </table>
           </div>
@@ -95,8 +128,13 @@
           </div>
           <p id="receipt-feedback" role="status"></p>
           <img id="admin-receipt" hidden alt="Original transfer receipt">
-          <h3>Participants</h3>
-          <ul id="registration-members"></ul>
+          <div class="report-table-wrap">
+            <table>
+              <caption>Participants</caption>
+              <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Semester</th><th scope="col">Participant ID</th><th scope="col">Actions</th></tr></thead>
+              <tbody id="registration-members"></tbody>
+            </table>
+          </div>
           <div id="registration-actions">
             <details class="edit-panel"><summary>Edit transfer details</summary>
             <form id="payment-correction">
@@ -124,14 +162,20 @@
               <fieldset>
                 <p>Use participant card IDs in roster order, with the captain first. A team name is required for modules that allow teams.</p>
                 <label>Team name <input name="team" maxlength="120"></label>
-                <label>Participant card IDs <input name="members" required></label>
+                <label>Participant UUIDs <input name="members" required></label>
                 <button type="submit">Save roster</button>
               </fieldset>
             </form>
             <form id="card-search">
-              <label>Find existing cards by name or email <input name="query" minlength="2" maxlength="120" required></label>
+              <label>Find participant cards by name, email or UUID <input name="query" minlength="2" maxlength="120" required></label>
               <button type="submit" class="secondary">Find cards</button>
-              <ul id="card-results"></ul>
+              <div class="report-table-wrap">
+                <table>
+                  <caption>Matching participant cards</caption>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Participant ID</th></tr></thead>
+                  <tbody id="card-results"></tbody>
+                </table>
+              </div>
             </form>
             </details>
             <form id="card-correction" class="edit-panel" hidden>
@@ -197,11 +241,22 @@
           </fieldset>
         </form>
         <p id="discount-feedback" role="status"></p>
-        <ul id="discount-list"></ul>
+        <div class="report-table-wrap">
+          <table>
+            <caption>Discount codes</caption>
+            <thead><tr><th scope="col">Code</th><th scope="col">Value</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody id="discount-list"></tbody>
+          </table>
+        </div>
       </section>
       <section id="audit" data-admin-page hidden>
-        <h2 class="sr-only">Recent events in Pakistan time</h2>
-        <ul id="events"></ul>
+        <div class="report-table-wrap">
+          <table>
+            <caption>Recent events (PKT)</caption>
+            <thead><tr><th scope="col">Time</th><th scope="col">Organizer</th><th scope="col">Action</th><th scope="col">Resource ID</th></tr></thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
       </section>
     </div>
   </main>
