@@ -1,7 +1,9 @@
+import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
+from pathlib import Path
 
 import asyncpg
 from fastapi import FastAPI, HTTPException, Request
@@ -16,15 +18,47 @@ from participant_cards import router as participant_router
 from pricing_api import router as pricing_router
 from receipt_api import router as receipt_router
 from registration_api import router as registration_router
+from receipts import remove_receipt
 
 logger = logging.getLogger(__name__)
+
+
+async def clean_deleted_receipts(pool, directory: Path):
+    while True:
+        try:
+            async with pool.acquire() as connection:
+                references = await connection.fetch("SELECT pucon_api.pending_receipt_deletions() AS reference")
+                for row in references:
+                    reference = row["reference"]
+                    try:
+                        remove_receipt(directory, reference)
+                    except (OSError, ValueError):
+                        logger.warning("Could not remove a queued receipt")
+                        continue
+                    await connection.execute("SELECT pucon_api.finish_receipt_deletion($1)", reference)
+        except asyncpg.UndefinedFunctionError:
+            # The development API can start ahead of its migrations.
+            pass
+        except (asyncpg.PostgresError, OSError, TimeoutError):
+            logger.warning("Queued receipt cleanup could not reach the database")
+        await asyncio.sleep(20)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with asyncpg.create_pool(min_size=0, max_size=5, timeout=5, command_timeout=5) as pool:
         app.state.database = pool
-        yield
+        directory = os.getenv("PUCON_RECEIPT_DIR")
+        if not directory:
+            yield
+            return
+        cleanup = asyncio.create_task(clean_deleted_receipts(pool, Path(directory)))
+        try:
+            yield
+        finally:
+            cleanup.cancel()
+            with suppress(asyncio.CancelledError):
+                await cleanup
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)

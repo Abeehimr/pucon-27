@@ -63,6 +63,9 @@ BEGIN
     IF has_table_privilege(current_user, 'public.admin_registration_details', 'SELECT')
         OR has_function_privilege(current_user, 'pucon_api.correct_payment(uuid,text,text,integer)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.change_registration_status(uuid,text,text)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.apply_registration_status(uuid,text,text)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.registrations_for_card(bytea)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.delete_cancelled_registration(uuid,text)', 'EXECUTE')
     THEN RAISE EXCEPTION 'Public role has registration management access';
     END IF;
 END
@@ -96,6 +99,33 @@ SQL
 launch_link=$("${compose[@]}" exec -T admin python local_admin.py --launch-link)
 [[ "$launch_link" == *'#token='* ]]
 "${compose[@]}" exec -T -e "FIXTURE_LAUNCH_TOKEN=${launch_link##*#token=}" admin python - < scripts/test-registration-admin.py
+"${exec_owner[@]}" python - <<'PYTHON'
+import asyncio
+import os
+from pathlib import Path
+
+import asyncpg
+
+
+async def check_deletion():
+    connection = await asyncpg.connect(timeout=5)
+    try:
+        receipt_count = await connection.fetchval("SELECT count(*) FROM registration_payments")
+        directory = Path(os.environ["PUCON_RECEIPT_DIR"])
+        key = await connection.fetchval("SELECT idempotency_key FROM deleted_registration_retries")
+        assert key and await connection.fetchval("SELECT status FROM pucon_api.find_registration($1)", key) == "deleted"
+        for _ in range(30):
+            if not await connection.fetchval("SELECT EXISTS (SELECT FROM receipt_deletion_queue)"):
+                assert len(list(directory.iterdir())) == receipt_count
+                return
+            await asyncio.sleep(1)
+        raise AssertionError("Deleted receipt is still queued")
+    finally:
+        await connection.close()
+
+
+asyncio.run(check_deletion())
+PYTHON
 # Change a closed module through the actual admin role, then read it through Caddy.
 "${compose[@]}" exec -T -e PGPASSWORD=fixture-admin-not-for-production db psql -v ON_ERROR_STOP=1 \
     -h 127.0.0.1 -U pucon_admin -d pucon_cards_test -c \

@@ -13,6 +13,26 @@ async function request(path, method = 'GET', body) {
   throw new Error(Array.isArray(errors) ? errors.map(error => error.msg).join(' ') : errors || 'Registration request failed.');
 }
 
+const participantFields = ['full_name', 'email', 'phone', 'semester', 'institution', 'degree'];
+
+function fillCard(form, member) {
+  for (const name of participantFields) form.elements[name].value = member[name] ?? '';
+}
+
+function cardInput(form) {
+  const fields = Object.fromEntries(participantFields.map(name => [name, form.elements[name].value.trim() || null]));
+  if (fields.semester !== null) fields.semester = Number(fields.semester);
+  return fields;
+}
+
+function saveCard(id, form) {
+  return request('/cards/' + id, 'PUT', cardInput(form));
+}
+
+function addSemesters(form) {
+  for (let n = 1; n <= 8; n += 1) form.elements.semester.add(new Option(String(n), String(n)));
+}
+
 export function adminRegistrations() {
   const find = selector => document.querySelector(selector);
   const status = find('#registration-admin-status');
@@ -33,7 +53,7 @@ export function adminRegistrations() {
   let selection = 0;
   let busy = false;
 
-  for (let n = 1; n <= 8; n += 1) correction.elements.semester.add(new Option(String(n), String(n)));
+  addSemesters(correction);
 
   function clear() {
     selection += 1;
@@ -116,9 +136,7 @@ export function adminRegistrations() {
         button.textContent = 'Correct card';
         button.addEventListener('click', () => {
           editingCard = member.id;
-          for (const name of ['full_name', 'email', 'phone', 'semester', 'institution', 'degree']) {
-            correction.elements[name].value = member[name] ?? '';
-          }
+          fillCard(correction, member);
           find('#card-correction-label').textContent = 'Correct card for ' + member.full_name;
           correction.hidden = false;
           correction.elements.full_name.focus();
@@ -245,16 +263,134 @@ export function adminRegistrations() {
   correction.addEventListener('submit', event => {
     event.preventDefault();
     if (!editingCard) return;
-    const input = correction.elements;
-    const fields = Object.fromEntries(['full_name', 'email', 'phone', 'institution', 'degree']
-      .map(name => [name, input[name].value.trim() || null]));
-    fields.semester = input.semester.value ? Number(input.semester.value) : null;
-    mutate(() => request('/cards/' + editingCard, 'PUT', fields), 'Participant card corrected.');
+    const id = editingCard;
+    mutate(() => saveCard(id, correction), 'Participant card corrected.');
   });
 
   function confirmPayment(id) {
     return request('/' + id + '/status', 'POST', {operation: 'confirm', reason: null});
   }
 
-  return {open, clear, confirm: confirmPayment};
+  return {open, clear};
+}
+
+
+export function adminParticipants() {
+  const find = selector => document.querySelector(selector);
+  const search = find('#participant-search');
+  const listStatus = find('#participant-list-status');
+  const table = find('#participant-list-rows');
+  const previous = find('#participant-list-prev');
+  const next = find('#participant-list-next');
+  const detail = find('#participant-detail-content');
+  const detailStatus = find('#participant-detail-status');
+  const history = find('#participant-entry-rows');
+  const edit = find('#participant-edit');
+  let query = '';
+  let page = 1;
+  let opened;
+  let requestNumber = 0;
+  addSemesters(edit);
+
+  async function fetchParticipants(path) {
+    const response = await fetch('/api/participants' + path);
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not load participants.');
+    return data;
+  }
+
+  function appendLink(cell, path, label) {
+    const link = document.createElement('a');
+    link.href = path;
+    link.dataset.adminLink = '';
+    link.textContent = label;
+    cell.append(link);
+  }
+
+  async function list() {
+    const number = ++requestNumber;
+    listStatus.textContent = 'Loading participant cards…';
+    previous.disabled = next.disabled = true;
+    table.replaceChildren();
+    try {
+      const data = await fetchParticipants('?' + new URLSearchParams({q: query, page}));
+      if (number !== requestNumber) return;
+      const pages = Math.max(1, Math.ceil(data.total / data.page_size));
+      if (page > pages) { page = pages; return list(); }
+      listStatus.textContent = data.total ? data.total + ' participant cards' : 'No matching participant cards.';
+      find('#participant-list-page').textContent = 'Page ' + page + ' of ' + pages;
+      previous.disabled = page <= 1;
+      next.disabled = page >= pages;
+      for (const member of data.rows) {
+        const row = table.insertRow();
+        appendLink(row.insertCell(), '/participants/' + member.id, member.full_name);
+        row.insertCell().textContent = member.email;
+        row.insertCell().textContent = member.phone;
+        row.insertCell().textContent = member.semester ?? 'Nonstudent';
+        const id = row.insertCell();
+        id.className = 'participant-uuid';
+        id.textContent = member.id;
+        row.insertCell().textContent = member.registration_count;
+      }
+    } catch (error) {
+      if (number === requestNumber) listStatus.textContent = error.message;
+    }
+  }
+
+  async function open(id) {
+    const number = ++requestNumber;
+    opened = undefined;
+    detail.hidden = true;
+    detailStatus.textContent = 'Loading participant…';
+    try {
+      const {card, registrations} = await fetchParticipants('/' + id);
+      if (number !== requestNumber) return;
+      opened = card.id;
+      find('#participant-detail-name').textContent = card.full_name;
+      find('#participant-detail-uuid').textContent = card.id;
+      fillCard(edit, card);
+      find('#participant-entry-count').textContent = registrations.length + ' linked registrations';
+      history.replaceChildren();
+      for (const entry of registrations) {
+        const row = history.insertRow();
+        appendLink(row.insertCell(), '/registrations/' + entry.id, entry.team_name || entry.module_slug.replaceAll('-', ' '));
+        row.insertCell().textContent = entry.position === 0 ? 'Captain' : 'Participant';
+        row.insertCell().textContent = entry.status;
+        row.insertCell().textContent = new Date(entry.created_at).toLocaleString('en-PK', {timeZone: 'Asia/Karachi'});
+      }
+      detail.hidden = false;
+      detailStatus.textContent = '';
+    } catch (error) {
+      if (number === requestNumber) detailStatus.textContent = error.message;
+    }
+  }
+
+  search.addEventListener('submit', event => {
+    event.preventDefault();
+    query = search.elements.q.value.trim();
+    page = 1;
+    list();
+  });
+  previous.addEventListener('click', () => { if (page > 1) { page -= 1; list(); } });
+  next.addEventListener('click', () => { page += 1; list(); });
+  edit.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!opened) return;
+    const id = opened;
+    const fields = edit.querySelector('fieldset');
+    fields.disabled = true;
+    detailStatus.textContent = 'Saving participant…';
+    try {
+      await saveCard(id, edit);
+      if (opened === id) {
+        await open(id);
+        if (opened === id) detailStatus.textContent = 'Participant card corrected.';
+      }
+    } catch (error) {
+      if (opened === id) detailStatus.textContent = error.message;
+    } finally {
+      fields.disabled = false;
+    }
+  });
+  return {list, open, clear() { requestNumber += 1; opened = undefined; }};
 }

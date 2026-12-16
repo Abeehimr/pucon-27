@@ -35,6 +35,8 @@ def expect(code, *args):
 
 expect(401, "/api/registrations")
 expect(401, "/api/reporting")
+expect(401, "/api/participants")
+expect(401, "/api/reporting/search", "POST", {"q": "00000-0000000-1"})
 expect(401, "/api/reporting/registrations.csv")
 token = os.environ["FIXTURE_LAUNCH_TOKEN"]
 expect(403, "/api/session", "POST", {"token": token}, "https://foreign.invalid")
@@ -100,6 +102,32 @@ assert len(records) == 1 and records[0]["registration_id"] == original["id"]
 assert records[0]["team_name"] == "'=2+2" and records[0]["billed_pkr"] == "900.00"
 assert not {"id_number", "encrypted_id", "receipt_reference"}.intersection(records[0])
 print("Filtered dashboard and CSV agree on Pakistan-time boundaries, counts and CSV field exclusions.")
+# Both the table and Select all matching use the same private POST search.
+by_cnic = {"q": "00000-0000000-1", "module": "quiz-competition"}
+report = expect(200, "/api/reporting/search", "POST", by_cnic | {"page_size": 10})
+assert report["page_size"] == 10
+assert [row["id"] for row in report["rows"]] == [original["id"]]
+assert expect(200, "/api/reporting/registration-ids", "POST", by_cnic)["ids"] == [original["id"]]
+assert b"00000-0000000-1" not in expect(200, "/api/reporting/registrations.csv", "POST", by_cnic)
+card_detail = expect(200, f"/api/participants/{card['id']}")
+assert card_detail["card"]["full_name"] == "Corrected participant"
+assert original["id"] in {row["id"] for row in card_detail["registrations"]}
+
+# A blocked item does not roll back an eligible payment in the same batch.
+bulk = {"operation": "confirm", "ids": [original["id"], entry["id"]]}
+results = expect(200, "/api/registrations/bulk-status", "POST", bulk)["results"]
+assert [row["updated"] for row in results] == [True, False]
+assert results[1]["reason"]
+assert not expect(200, "/api/registrations/bulk-status", "POST", bulk)["results"][0]["updated"]
+deletion = {"confirmation": "DELETE", "reason": "Fixture fake payment"}
+expect(409, first + "/delete", "POST", deletion)
+expect(422, path + "/delete", "POST", deletion | {"confirmation": "delete"})
+expect(204, path + "/delete", "POST", deletion)
+expect(404, path)
+expect(404, path + "/receipt")
+assert expect(200, f"/api/participants/{card['id']}")["card"]["id"] == card["id"]
+assert any(row["action"] == "registration_deleted" and row["resource_key"] == entry["id"]
+           for row in expect(200, "/api/dashboard")["events"])
 expect(204, "/api/logout", "POST")
 expect(401, first + "/receipt")
 print("Private admin login, receipts, payment review, roster, corrections and audit checks passed.")

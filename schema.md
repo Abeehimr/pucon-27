@@ -15,6 +15,8 @@
 
 - `011` assigns each participant card a stable UUID for admin lookup, edits and roster changes. Existing internal relationships and registration digests are preserved.
 
+- `012` adds exact-CNIC lookup, audited bulk state changes and permanent deletion of cancelled registrations. Deleted submission keys prevent retrying a deleted entry. A private queue tracks receipt cleanup.
+
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.

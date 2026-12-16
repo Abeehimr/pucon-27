@@ -19,7 +19,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 import uvicorn
 
 from settings import settings_router
-from registrations import registrations_router
+from registrations import participants_router, registrations_router
 from reporting import reporting_router
 
 ASSETS = Path(__file__).parent
@@ -96,6 +96,8 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
 
     @app.get("/audit", response_class=HTMLResponse)
     @app.get("/discounts", response_class=HTMLResponse)
+    @app.get("/participants/{card_id:uuid}", response_class=HTMLResponse)
+    @app.get("/participants", response_class=HTMLResponse)
     @app.get("/modules", response_class=HTMLResponse)
     @app.get("/registrations/{entry_id:uuid}", response_class=HTMLResponse)
     @app.get("/registrations", response_class=HTMLResponse)
@@ -177,6 +179,7 @@ def create_app(pool, port: int, launch_token: str = "", *, sessions=None, receip
         return response
 
     app.include_router(settings_router(pool, require_session))
+    app.include_router(participants_router(pool, require_session))
     app.include_router(registrations_router(pool, require_session, receipt_directory))
     app.include_router(reporting_router(pool, require_session))
     return app

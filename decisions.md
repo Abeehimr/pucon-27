@@ -31,3 +31,4 @@ Get organizer approval before adopting a new product, technical, schema or opera
 - D-027 · Approved. Consolidate Docker configuration, retire Pages files and unused website assets, and keep concise requirements, runbook, checklist, decision and schema records.
 
 - D-028 · Approved. Use focused public registration steps and separate admin pages. Restore public form inputs and progress in the same tab, recheck saved cards and pricing, and ask for receipt reselection. Require a team name whenever the module allows teams.
+- D-029 · Approved. Keep cancellation and audit history, allow permanent deletion of cancelled registrations, apply bulk confirmation to eligible entries, and include exact CNIC matching in private registration search.

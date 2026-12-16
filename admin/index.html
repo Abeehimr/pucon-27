@@ -16,6 +16,7 @@
       <nav id="admin-nav" aria-label="Admin pages" hidden>
         <a href="/" data-admin-link data-nav="analytics">Analytics</a>
         <a href="/registrations" data-admin-link data-nav="registrations">Registrations</a>
+        <a href="/participants" data-admin-link data-nav="participants">Participants</a>
         <a href="/modules" data-admin-link data-nav="modules">Modules</a>
         <a href="/discounts" data-admin-link data-nav="discounts">Discount codes</a>
         <a href="/audit" data-admin-link data-nav="audit">Audit</a>
@@ -32,13 +33,19 @@
     <div id="dashboard" hidden>
       <section id="reports" data-admin-page hidden>
         <dl id="report-summary" class="report-summary" hidden></dl>
+        <div id="report-search-box" class="registration-search" hidden>
+          <label>Search registrations
+            <input type="search" name="q" form="report-filters" maxlength="120" autocomplete="off"
+              placeholder="Module, team, participant, CNIC or transaction reference">
+          </label>
+          <button type="submit" form="report-filters">Search</button>
+        </div>
         <details class="filter-panel">
           <summary><span>Filters</span><span id="filter-count"></span></summary>
         <form id="report-filters">
           <fieldset>
             <legend class="sr-only">Report filters</legend>
             <div class="fields">
-              <label>Search <input name="q" maxlength="120" placeholder="Team, ID, captain or email"></label>
               <label>Module <select name="module"><option value="">All modules</option></select></label>
               <label>Status <select name="status"><option value="">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></label>
               <label>From (PKT) <input name="since" type="date"></label>
@@ -52,12 +59,10 @@
           </fieldset>
         </form>
         </details>
-            <form id="registration-search" class="registration-search" hidden>
-              <label>Registration ID <input name="id" required maxlength="36" autocomplete="off"></label>
-              <button class="secondary" type="submit">Open registration</button>
-              <p id="registration-search-status" role="status"></p>
-            </form>
-        <p id="report-action-status" role="status" hidden></p>
+        <div id="report-action-feedback" hidden>
+          <p id="report-action-status" role="status" tabindex="-1"></p>
+          <ul id="report-action-results"></ul>
+        </div>
         <p id="report-status" role="status"></p>
         <div id="report-content" hidden>
           <div id="report-analytics" class="report-charts">
@@ -103,12 +108,22 @@
             <button id="report-prev" class="secondary" type="button">Previous</button>
             <span id="report-page"></span>
             <button id="report-next" class="secondary" type="button">Next</button>
-            <a id="report-csv">Download CSV</a>
+            <label>Entries per page
+              <select id="report-page-size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+            </label>
+            <button id="report-csv" class="secondary" type="button">Download CSV</button>
+          </div>
+          <div class="report-controls bulk-controls">
+            <button id="report-select-all" class="secondary" type="button">Select all matching</button>
+            <button id="report-clear-selection" class="secondary" type="button" disabled>Clear selection</button>
+            <span id="report-selection-count" role="status"></span>
+            <button id="report-confirm-selected" type="button" disabled>Confirm selected</button>
+            <button id="report-cancel-selected" class="secondary" type="button" disabled>Cancel selected</button>
           </div>
           <div class="report-table-wrap">
             <table>
               <caption>Matching registrations</caption>
-              <thead><tr><th scope="col">Registration</th><th scope="col">Captain</th><th scope="col">Status</th><th scope="col">Billed</th><th scope="col">Created (PKT)</th><th scope="col">Actions</th></tr></thead>
+              <thead><tr><th scope="col"><input id="report-select-page" type="checkbox" aria-label="Select this page"></th><th scope="col">Registration</th><th scope="col">Captain</th><th scope="col">Status</th><th scope="col">Billed</th><th scope="col">Created (PKT)</th><th scope="col">Actions</th></tr></thead>
               <tbody id="report-rows"></tbody>
             </table>
           </div>
@@ -195,6 +210,52 @@
           </div>
         </div>
       </section>
+      <section id="participants" data-admin-page hidden>
+        <form id="participant-search" class="registration-search">
+          <label>Search participant cards <input type="search" name="q" maxlength="120" autocomplete="off" placeholder="Name, email, phone or UUID"></label>
+          <button type="submit">Search</button>
+        </form>
+        <p id="participant-list-status" role="status"></p>
+        <div class="report-table-wrap">
+          <table><caption>Participant cards</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Semester</th><th scope="col">Participant UUID</th><th scope="col">Registrations</th></tr></thead>
+            <tbody id="participant-list-rows"></tbody>
+          </table>
+        </div>
+        <div class="report-controls">
+          <button id="participant-list-prev" class="secondary" type="button" disabled>Previous</button>
+          <span id="participant-list-page"></span>
+          <button id="participant-list-next" class="secondary" type="button" disabled>Next</button>
+        </div>
+      </section>
+      <section id="participant" data-admin-page hidden>
+        <a class="inline-link" href="/participants" data-admin-link>← All participants</a>
+        <p id="participant-detail-status" role="status"></p>
+        <div id="participant-detail-content" hidden>
+          <h2 id="participant-detail-name"></h2>
+          <p id="participant-detail-uuid" class="participant-uuid"></p>
+          <form id="participant-edit">
+            <fieldset>
+              <legend>Edit participant card</legend>
+              <div class="fields">
+                <label>Full name <input name="full_name" required maxlength="120"></label>
+                <label>Email <input name="email" type="email" required maxlength="254"></label>
+                <label>Phone <input name="phone" type="tel" required maxlength="13"></label>
+                <label>Semester <select name="semester"><option value="">Nonstudent</option></select></label>
+                <label>Institution <input name="institution" maxlength="160"></label>
+                <label>Degree <input name="degree" maxlength="120"></label>
+              </div>
+              <button type="submit">Save participant card</button>
+            </fieldset>
+          </form>
+          <div class="report-table-wrap">
+            <table><caption id="participant-entry-count">Registrations</caption>
+              <thead><tr><th scope="col">Module or team</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Registered (PKT)</th></tr></thead>
+              <tbody id="participant-entry-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
       <section id="modules" data-admin-page hidden>
         <label for="module-selector">Module</label>
         <select id="module-selector" disabled></select>
@@ -259,6 +320,25 @@
         </div>
       </section>
     </div>
+    <dialog id="registration-action-dialog" aria-labelledby="registration-action-heading">
+      <form id="registration-action-form">
+        <h2 id="registration-action-heading"></h2>
+        <p id="registration-action-description"></p>
+        <label id="registration-action-reason" hidden>Reason <textarea name="reason" maxlength="500"></textarea></label>
+        <label id="registration-action-delete" hidden>Type DELETE to confirm <input name="confirmation" autocomplete="off" pattern="DELETE"></label>
+        <p id="registration-action-error" role="alert"></p>
+        <div class="button-row">
+          <button id="registration-action-dismiss" type="button" class="secondary">Go back</button>
+          <button id="registration-action-submit" type="submit">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <template id="registration-icon-details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></template>
+    <template id="registration-icon-receipt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm4 5h6m-6 4h6"/></svg></template>
+    <template id="registration-icon-confirm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></template>
+    <template id="registration-icon-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></template>
+    <template id="registration-icon-delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-14 0 1 14h8l1-14M9 6V3h6v3m-5 4v6m4-6v6"/></svg></template>
+
   </main>
 </body>
 </html>

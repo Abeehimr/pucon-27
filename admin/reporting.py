@@ -1,6 +1,9 @@
 """Private reports and registration CSV built from the same filter."""
 
 import csv
+import hmac
+import os
+import re
 from datetime import date, datetime, time, timedelta
 from io import StringIO
 from typing import Annotated, Literal
@@ -8,6 +11,7 @@ from typing import Annotated, Literal
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from settings import PKT
 
@@ -21,8 +25,19 @@ WITH filtered AS (
     JOIN public.admin_cards captain ON captain.id = r.captain_id
     WHERE ($1::text IS NULL OR strpos(r.id::text, lower($1)) > 0
         OR strpos(lower(coalesce(r.team_name, '')), lower($1)) > 0
-        OR strpos(lower(captain.full_name), lower($1)) > 0
-        OR strpos(lower(captain.email), lower($1)) > 0)
+        OR strpos(replace(r.module_slug, '-', ' '), lower($1)) > 0
+        OR strpos(r.module_slug, lower($1)) > 0
+        OR strpos(lower(r.transfer_reference), lower($1)) > 0
+        OR EXISTS (
+            SELECT FROM public.admin_registration_members m
+            WHERE m.registration_id = r.id AND (
+                strpos(lower(m.full_name), lower($1)) > 0
+                OR strpos(lower(m.email), lower($1)) > 0
+                OR strpos(m.participant_uuid::text, lower($1)) > 0
+                OR strpos(m.phone, CASE WHEN $1 LIKE '03%' THEN '+92' || substr($1, 2) ELSE $1 END) > 0
+            )
+        )
+        OR ($9::bytea IS NOT NULL AND r.id IN (SELECT pucon_api.registrations_for_card($9))))
       AND ($2::text IS NULL OR r.module_slug = $2)
       AND ($3::text IS NULL OR r.status = $3)
       AND ($4::timestamptz IS NULL OR r.created_at >= $4)
@@ -98,6 +113,38 @@ async def filters(
     )
 
 
+PageSize = Literal[10, 25, 50, 100]
+
+
+class ReportSearch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    q: Annotated[str | None, Field(max_length=120)] = None
+    module: Annotated[str | None, Field(max_length=100)] = None
+    status: Literal["pending", "confirmed", "cancelled"] | None = None
+    since: date | None = None
+    until: date | None = None
+    discount: Literal["none", "fcit", "code"] | None = None
+    institution: Annotated[str | None, Field(max_length=160)] = None
+    semester: Annotated[int | None, Field(ge=1, le=8)] = None
+
+
+class ReportPage(ReportSearch):
+    page: Annotated[int, Field(ge=1, le=1_000_000)] = 1
+    page_size: PageSize = 25
+
+
+async def private_filters(search: ReportSearch) -> tuple:
+    arguments = await filters(**search.model_dump(include=set(ReportSearch.model_fields)))
+    query = arguments[0]
+    digest = None
+    if query and re.fullmatch(r"(?:[0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])", query):
+        key = os.getenv("PUCON_CARD_DIGEST_KEY", "")
+        if len(key) < 32:
+            raise HTTPException(503, "CNIC search requires the configured participant lookup key.")
+        digest = hmac.digest(key.encode(), ("participant:" + query.replace("-", "")).encode(), "sha256")
+    return (*arguments, digest)
+
+
 def csv_text(value: str | None) -> str:
     if not value:
         return ""
@@ -124,17 +171,12 @@ def csv_record(registration):
 def reporting_router(pool, require_session) -> APIRouter:
     router = APIRouter(prefix="/api/reporting", dependencies=[Depends(require_session)])
 
-    @router.get("")
-    async def report(
-        arguments: Annotated[tuple, Depends(filters)],
-        page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
-    ):
-        size = 25
+    async def report(arguments, page, size):
         try:
             async with pool.acquire(timeout=5) as connection:
                 async with connection.transaction(isolation="repeatable_read", readonly=True):
                     summary = dict(await connection.fetchrow(FILTERED + SUMMARY, *arguments))
-                    rows = await connection.fetch(FILTERED + ROW_ORDER + " LIMIT $9 OFFSET $10",
+                    rows = await connection.fetch(FILTERED + ROW_ORDER + " LIMIT $10 OFFSET $11",
                                                   *arguments, size, (page - 1) * size)
                     grouped = {}
                     for name, query in (("modules", MODULES), ("institutions", INSTITUTIONS),
@@ -146,8 +188,28 @@ def reporting_router(pool, require_session) -> APIRouter:
             "summary": summary, "rows": [dict(row) for row in rows], "page": page, "page_size": size, **grouped,
         }
 
-    @router.get("/registrations.csv")
-    async def export(arguments: Annotated[tuple, Depends(filters)]):
+    @router.get("")
+    async def read_report(arguments: Annotated[tuple, Depends(filters)],
+                          page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+                          page_size: int = 25):
+        if page_size not in (10, 25, 50, 100):
+            raise HTTPException(422, "Choose 10, 25, 50 or 100 entries per page.")
+        return await report((*arguments, None), page, page_size)
+
+    @router.post("/search")
+    async def search_report(search: ReportPage):
+        return await report(await private_filters(search), search.page, search.page_size)
+
+    @router.post("/registration-ids")
+    async def matching_ids(search: ReportSearch):
+        arguments = await private_filters(search)
+        try:
+            records = await pool.fetch(FILTERED + "SELECT id FROM filtered", *arguments)
+        except (asyncpg.PostgresError, OSError, TimeoutError):
+            raise HTTPException(503, "Could not retrieve matching registrations.") from None
+        return {"ids": [row["id"] for row in records]}
+
+    def export(arguments):
         async def rows():
             output = StringIO()
             writer = csv.writer(output, quoting=csv.QUOTE_ALL)
@@ -168,5 +230,13 @@ def reporting_router(pool, require_session) -> APIRouter:
             "Content-Disposition": 'attachment; filename="pucon-registrations.csv"',
             "Cache-Control": "no-store",
         })
+
+    @router.get("/registrations.csv")
+    async def get_export(arguments: Annotated[tuple, Depends(filters)]):
+        return export((*arguments, None))
+
+    @router.post("/registrations.csv")
+    async def post_export(search: ReportSearch):
+        return export(await private_filters(search))
 
     return router

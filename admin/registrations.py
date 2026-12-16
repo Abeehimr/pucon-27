@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 import asyncpg
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from settings import PositiveInt, StrictInput
@@ -74,6 +74,23 @@ class StatusChange(StrictInput):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)] | None = None
 
 
+class BulkStatus(StrictInput):
+    operation: Literal["confirm", "cancel"]
+    ids: Annotated[list[CardId], Field(min_length=1, max_length=100)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)] | None = None
+
+    @model_validator(mode="after")
+    def require_reason(self):
+        if self.operation == "cancel" and not self.reason:
+            raise ValueError("Enter a reason for cancellation.")
+        return self
+
+
+class PermanentDeletion(StrictInput):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    confirmation: Literal["DELETE"]
+
+
 ERRORS = {
     "PJ001": (404, "Registration not found."),
     "PJ002": (409, "This action is unavailable for the current status."),
@@ -82,6 +99,7 @@ ERRORS = {
     "PJ005": (422, "The roster does not meet the module’s team size or semester rules."),
     "PJ006": (409, "This captain or roster already has an active entry in the module."),
     "PJ007": (404, "Participant card not found."),
+    "PJ009": (409, "Cancel the registration before permanently deleting it."),
     "PJ008": (422, "Enter a team name for this module."),
     "23505": (409, "That captain or roster already has an active entry."),
     "23514": (422, "Check the registration, participant or payment fields."),
@@ -143,6 +161,28 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
             raise HTTPException(404, "Participant card not found.")
         return Response(status_code=204)
 
+    @router.post("/bulk-status")
+    async def apply_bulk(change: BulkStatus):
+        results = []
+        for entry_id in dict.fromkeys(change.ids):
+            try:
+                updated = await database_call(pool.fetchval, """
+                    SELECT pucon_api.apply_registration_status($1, $2, $3)
+                """, entry_id, change.operation, change.reason)
+                reason = None if updated else ("Payment already confirmed." if change.operation == "confirm"
+                                               else "Registration already cancelled.")
+            except HTTPException as exc:
+                updated = False
+                reason = exc.detail
+            results.append({"id": entry_id, "updated": updated, "reason": reason})
+        return {"results": results}
+
+    @router.post("/{entry_id}/delete", status_code=204)
+    async def delete(entry_id: UUID, deletion: PermanentDeletion):
+        await database_call(pool.execute, "SELECT pucon_api.delete_cancelled_registration($1, $2)",
+                            entry_id, deletion.reason)
+        return Response(status_code=204)
+
     @router.get("/{entry_id}")
     async def detail(entry_id: UUID):
         row = await database_call(pool.fetchrow, "SELECT * FROM public.admin_registration_details WHERE id = $1", entry_id)
@@ -192,5 +232,47 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
         await database_call(pool.execute, "SELECT pucon_api.change_registration_status($1,$2,$3)",
                             entry_id, change.operation, change.reason)
         return Response(status_code=204)
+
+    return router
+
+
+def participants_router(pool, require_session) -> APIRouter:
+    router = APIRouter(prefix="/api/participants", dependencies=[Depends(require_session)])
+
+    @router.get("")
+    async def list_cards(q: Annotated[str, Query(max_length=120)] = "",
+                         page: Annotated[int, Query(ge=1, le=1_000_000)] = 1):
+        size = 25
+        arguments = (q.strip().lower(),)
+        match = """WHERE $1 = '' OR strpos(lower(c.full_name), $1) > 0 OR strpos(lower(c.email), $1) > 0
+                   OR strpos(c.phone, $1) > 0 OR strpos(c.participant_uuid::text, $1) > 0"""
+        total = await database_call(pool.fetchval, "SELECT count(*) FROM public.admin_cards c " + match, *arguments)
+        rows = await database_call(pool.fetch, """
+            SELECT p.*, (SELECT count(*) FROM public.admin_registration_members m
+                         WHERE m.id = p.internal_id) AS registration_count
+            FROM (
+                SELECT c.id AS internal_id, c.participant_uuid AS id, c.full_name, c.email, c.phone, c.semester
+                FROM public.admin_cards c """ + match + """
+                ORDER BY c.full_name, c.participant_uuid LIMIT $2 OFFSET $3
+            ) p ORDER BY p.full_name, p.id
+        """, *arguments, size, (page - 1) * size)
+        return {"rows": [{key: value for key, value in row.items() if key != "internal_id"} for row in rows],
+                "total": total, "page": page, "page_size": size}
+
+    @router.get("/{card_id}")
+    async def card_detail(card_id: UUID):
+        card = await database_call(pool.fetchrow, """
+            SELECT participant_uuid AS id, full_name, email, phone, semester, institution, degree
+            FROM public.admin_cards WHERE participant_uuid = $1
+        """, card_id)
+        if not card:
+            raise HTTPException(404, "Participant card not found.")
+        entries = await database_call(pool.fetch, """
+            SELECT r.id, r.module_slug, r.team_name, r.status, r.created_at, m.position
+            FROM public.admin_registration_members m
+            JOIN public.admin_registration_details r ON r.id = m.registration_id
+            WHERE m.participant_uuid = $1 ORDER BY r.created_at DESC, r.id
+        """, card_id)
+        return {"card": dict(card), "registrations": [dict(row) for row in entries]}
 
     return router

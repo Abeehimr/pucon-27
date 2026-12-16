@@ -1,5 +1,5 @@
 import {adminReporting} from './reporting.js';
-import {adminRegistrations} from './registrations.js';
+import {adminParticipants, adminRegistrations} from './registrations.js';
 import {adminSettings} from './settings.js';
 
 const find = selector => document.querySelector(selector);
@@ -13,7 +13,7 @@ const session = find('#session');
 const nav = find('#admin-nav');
 const menu = find('#menu-toggle');
 const titles = {analytics: 'Analytics', registrations: 'Registrations', entry: 'Registration detail',
-  modules: 'Modules', discounts: 'Discount codes', audit: 'Audit log'};
+  participants: 'Participants', participant: 'Participant detail', modules: 'Modules', discounts: 'Discount codes', audit: 'Audit log'};
 let active = false;
 let current;
 let auditRequest = 0;
@@ -37,6 +37,7 @@ async function loadAudit() {
     payment_confirmed: 'confirmed payment',
     payment_reversed: 'reversed confirmation',
     registration_cancelled: 'cancelled a registration',
+    registration_deleted: 'permanently deleted a registration',
   };
   events.replaceChildren();
   for (const event of data.events) {
@@ -58,7 +59,8 @@ async function loadAudit() {
 
 const settings = adminSettings(() => {});
 const registrations = adminRegistrations();
-const reporting = adminReporting(registrations.confirm, navigate);
+const participants = adminParticipants();
+const reporting = adminReporting(navigate);
 
 function closeMenu() {
   menu.setAttribute('aria-expanded', 'false');
@@ -68,16 +70,18 @@ function closeMenu() {
 function showPage() {
   if (!active) return;
   const [, section, id] = location.pathname.split('/');
-  const page = section === 'registrations' && id ? 'entry' : section || 'analytics';
+  const page = id ? {registrations: 'entry', participants: 'participant'}[section] : section || 'analytics';
   if (!Object.hasOwn(titles, page)) return;
   if (current === 'entry') registrations.clear();
+  if (current === 'participant' || current === 'participants') participants.clear();
   current = page;
   closeMenu();
   status.textContent = '';
   heading.textContent = titles[page];
   document.title = titles[page] + ' | PUCON Admin';
+  const navPage = {entry: 'registrations', participant: 'participants'}[page] ?? page;
   for (const link of nav.querySelectorAll('[data-nav]')) {
-    if (link.dataset.nav === (page === 'entry' ? 'registrations' : page)) link.setAttribute('aria-current', 'page');
+    if (link.dataset.nav === navPage) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   const reportPage = page === 'analytics' || page === 'registrations';
@@ -88,6 +92,8 @@ function showPage() {
   window.scrollTo(0, 0);
   if (reportPage) reporting.show(page);
   else if (page === 'entry') registrations.open(id, new URLSearchParams(location.search).has('receipt'));
+  else if (page === 'participants') participants.list();
+  else if (page === 'participant') participants.open(id);
   else if (page === 'modules' || page === 'discounts') settings.load(page);
   else if (page === 'audit') loadAudit().catch(error => { status.textContent = error.message; });
 }
@@ -116,19 +122,6 @@ nav.addEventListener('keydown', event => {
     closeMenu();
     menu.focus();
   }
-});
-
-const search = find('#registration-search');
-search.addEventListener('submit', event => {
-  event.preventDefault();
-  const id = search.elements.id.value.trim();
-  const feedback = find('#registration-search-status');
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
-    feedback.textContent = 'Enter a valid registration ID.';
-    return;
-  }
-  feedback.textContent = '';
-  navigate('/registrations/' + id);
 });
 
 async function load() {

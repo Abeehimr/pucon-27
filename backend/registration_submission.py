@@ -71,6 +71,8 @@ async def get_result(connection, key: UUID, digest: bytes, support: str) -> Regi
     row = await connection.fetchrow("SELECT * FROM pucon_api.find_registration($1)", key)
     if row is None:
         return None
+    if row["status"] == "deleted":
+        raise RegistrationError("registration_deleted", "This registration was removed. Contact the organizers.")
     fields = dict(row)
     fields["registration_id"] = UUID(str(fields["registration_id"]))
     if not hmac.compare_digest(fields.pop("request_digest"), digest):

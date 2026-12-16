@@ -15,11 +15,11 @@ npm run preview:local
 
 Open http://127.0.0.1:4173/. The API health check is http://127.0.0.1:8000/health. `docker compose down` keeps local data.
 
-For browser testing, run `./scripts/start-local.sh`. It starts both apps on the same fixture database, rebuilds the public preview, runs migrations and seeds an empty database. The first launch prompts you to set an admin database password. The admin launcher opens a one-time link and stores the database password in the OS keychain.
+Run `./scripts/start-local.sh` for both apps on the same fixture database. The script builds the preview, applies migrations, and prints a one-time admin link. Copy that link into your browser. Admin can open stored receipts from the shared read-only volume.
 
 Open http://127.0.0.1:4173/registration/, select Quiz Competition and use synthetic ID `00000-0000000-1` for the captain. Enter two more synthetic participants and a test receipt. A refresh restores entered details and asks for the receipt again.
 
-Press Ctrl+C and rerun the script to restart both apps with the same data. Use `./scripts/start-local.sh --replace-password` to change the fixture admin password. The local launcher can review entry and payment fields. To view stored receipt images, use the containerized admin with its read-only receipt mount.
+Press Ctrl+C and rerun the script to restart both apps with the same data. Cancel a fake registration before permanently deleting it. Deletion removes its payment and roster, retains audit events and participant cards, and queues its receipt for the API to remove.
 
 ### Local admin
 
@@ -32,7 +32,7 @@ local_admin_db exec db psql -v ON_ERROR_STOP=1 -U pucon -d pucon \
 uv run --no-project --with-requirements admin/requirements.txt python admin/local_admin.py --db-port 55432
 ```
 
-Unlock the OS keychain and enter the admin database password at first launch. Admin opens on Analytics. Use Registrations to confirm eligible payments, open receipts, review an entry or export filtered results. Use participant UUIDs in roster edits and card searches. Modules, Discount codes and Audit each have their own page. Use `--replace-password` to change a stored password.
+Unlock the OS keychain and enter the admin database password at first launch. Admin opens on Analytics. Use Registrations to confirm eligible payments, open receipts, review an entry or export filtered results. Search for CNICs using the full number in Registrations. The host-only admin needs the same `PUCON_CARD_DIGEST_KEY` as the API for CNIC search. Use the Participants tab for card edits and registration history. Modules, Discount codes and Audit each have their own page. Use `--replace-password` to change a stored password.
 
 ## Deploy PUCON on the Docker server with Caddy
 

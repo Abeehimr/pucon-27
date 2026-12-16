@@ -44,28 +44,10 @@ services:
       POSTGRES_PASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
 
   admin:
-    build: ./admin
-    depends_on:
-      db:
-        condition: service_healthy
+    profiles: !reset []
     restart: unless-stopped
-    environment:
-      PGDATABASE: ${PUCON_ADMIN_DB_NAME:-pucon}
-      PUCON_ADMIN_PORT: ${PUCON_ADMIN_PORT:-8765}
-      PUCON_ADMIN_DB_PASSWORD_FILE: /run/secrets/pucon_admin_db_password
-    secrets:
-      - pucon_admin_db_password
-    ports:
-      - "127.0.0.1:${PUCON_ADMIN_PORT:-8765}:8765"
     networks:
       - admin-db
-    healthcheck:
-      test: ["CMD", "python", "-c", "import os; from urllib.request import Request, urlopen; urlopen(Request('http://127.0.0.1:8765/', headers={'Host': '127.0.0.1:' + os.environ['PUCON_ADMIN_PORT']}), timeout=2).close()"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    volumes:
-      - receipts:/receipts:ro
 
 networks:
   proxy:

@@ -65,7 +65,7 @@ class ReportingPool(FixturePool):
         return {"entries": 26}
 
     async def fetch(self, query, *args):
-        if "LIMIT $9 OFFSET $10" in query:
+        if "LIMIT $10 OFFSET $11" in query:
             self.list_parameters = args
             return [self.row]
         return []
