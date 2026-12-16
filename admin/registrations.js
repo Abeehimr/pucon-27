@@ -275,7 +275,7 @@ export function adminRegistrations() {
 }
 
 
-export function adminParticipants() {
+export function adminParticipants(navigate) {
   const find = selector => document.querySelector(selector);
   const search = find('#participant-search');
   const listStatus = find('#participant-list-status');
@@ -292,8 +292,8 @@ export function adminParticipants() {
   let requestNumber = 0;
   addSemesters(edit);
 
-  async function fetchParticipants(path) {
-    const response = await fetch('/api/participants' + path);
+  async function fetchParticipants(path, options) {
+    const response = await fetch('/api/participants' + path, options);
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not load participants.');
     return data;
@@ -313,7 +313,10 @@ export function adminParticipants() {
     previous.disabled = next.disabled = true;
     table.replaceChildren();
     try {
-      const data = await fetchParticipants('?' + new URLSearchParams({q: query, page}));
+      const data = await fetchParticipants('/search', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({q: query, page}),
+      });
       if (number !== requestNumber) return;
       const pages = Math.max(1, Math.ceil(data.total / data.page_size));
       if (page > pages) { page = pages; return list(); }
@@ -323,7 +326,12 @@ export function adminParticipants() {
       next.disabled = page >= pages;
       for (const member of data.rows) {
         const row = table.insertRow();
-        appendLink(row.insertCell(), '/participants/' + member.id, member.full_name);
+        const path = '/participants/' + member.id;
+        row.className = 'registration-row';
+        row.addEventListener('click', event => {
+          if (!event.target.closest('a, button, input') && !window.getSelection()?.toString()) navigate(path);
+        });
+        appendLink(row.insertCell(), path, member.full_name);
         row.insertCell().textContent = member.email;
         row.insertCell().textContent = member.phone;
         row.insertCell().textContent = member.semester ?? 'Nonstudent';

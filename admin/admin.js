@@ -62,7 +62,7 @@ async function loadAudit(expiredLinkMessage) {
 
 const settings = adminSettings(() => {});
 const registrations = adminRegistrations();
-const participants = adminParticipants();
+const participants = adminParticipants(navigate);
 const reporting = adminReporting(navigate);
 
 function closeMenu() {

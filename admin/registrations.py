@@ -1,5 +1,6 @@
 """Read and manage registrations from the authenticated admin app."""
 
+import hmac
 import os
 from pathlib import Path
 import re
@@ -86,6 +87,11 @@ class BulkStatus(StrictInput):
         return self
 
 
+class ParticipantSearch(StrictInput):
+    q: Annotated[str, Field(max_length=120)] = ""
+    page: Annotated[int, Field(ge=1, le=1_000_000)] = 1
+
+
 class PermanentDeletion(StrictInput):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     confirmation: Literal["DELETE"]
@@ -104,6 +110,15 @@ ERRORS = {
     "23505": (409, "That captain or roster already has an active entry."),
     "23514": (422, "Check the registration, participant or payment fields."),
 }
+
+
+def participant_digest(query: str | None) -> bytes | None:
+    if not query or not re.fullmatch(r"(?:[0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])", query):
+        return None
+    key = os.getenv("PUCON_CARD_DIGEST_KEY", "")
+    if len(key) < 32:
+        raise HTTPException(503, "CNIC search requires the configured participant lookup key.")
+    return hmac.digest(key.encode(), ("participant:" + query.replace("-", "")).encode(), "sha256")
 
 
 async def database_call(query, sql, *args):
@@ -239,13 +254,15 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
 def participants_router(pool, require_session) -> APIRouter:
     router = APIRouter(prefix="/api/participants", dependencies=[Depends(require_session)])
 
-    @router.get("")
-    async def list_cards(q: Annotated[str, Query(max_length=120)] = "",
-                         page: Annotated[int, Query(ge=1, le=1_000_000)] = 1):
+    async def list_cards(query: str, page: int, digest: bytes | None):
         size = 25
-        arguments = (q.strip().lower(),)
-        match = """WHERE $1 = '' OR strpos(lower(c.full_name), $1) > 0 OR strpos(lower(c.email), $1) > 0
-                   OR strpos(c.phone, $1) > 0 OR strpos(c.participant_uuid::text, $1) > 0"""
+        arguments = (query.lower(), digest)
+        match = """
+            WHERE ($2::bytea IS NULL AND (
+                $1 = '' OR strpos(lower(c.full_name), $1) > 0 OR strpos(lower(c.email), $1) > 0
+                OR strpos(c.phone, $1) > 0 OR strpos(c.participant_uuid::text, $1) > 0
+            )) OR c.participant_uuid = pucon_api.participant_uuid_for_digest($2)
+        """
         total = await database_call(pool.fetchval, "SELECT count(*) FROM public.admin_cards c " + match, *arguments)
         rows = await database_call(pool.fetch, """
             SELECT p.*, (SELECT count(*) FROM public.admin_registration_members m
@@ -253,11 +270,22 @@ def participants_router(pool, require_session) -> APIRouter:
             FROM (
                 SELECT c.id AS internal_id, c.participant_uuid AS id, c.full_name, c.email, c.phone, c.semester
                 FROM public.admin_cards c """ + match + """
-                ORDER BY c.full_name, c.participant_uuid LIMIT $2 OFFSET $3
+                ORDER BY c.full_name, c.participant_uuid LIMIT $3 OFFSET $4
             ) p ORDER BY p.full_name, p.id
         """, *arguments, size, (page - 1) * size)
         return {"rows": [{key: value for key, value in row.items() if key != "internal_id"} for row in rows],
                 "total": total, "page": page, "page_size": size}
+
+    @router.get("")
+    async def read_cards(q: Annotated[str, Query(max_length=120)] = "",
+                         page: Annotated[int, Query(ge=1, le=1_000_000)] = 1):
+        return await list_cards(q.strip(), page, None)
+
+    @router.post("/search")
+    async def search_participants(search: ParticipantSearch):
+        query = search.q.strip()
+        digest = participant_digest(query)
+        return await list_cards("" if digest else query, search.page, digest)
 
     @router.get("/{card_id}")
     async def card_detail(card_id: UUID):

@@ -17,6 +17,8 @@
 
 - `012` adds exact-CNIC lookup, audited bulk state changes and permanent deletion of cancelled registrations. Deleted submission keys prevent retrying a deleted entry. A private queue tracks receipt cleanup.
 
+- `013` adds admin-only participant UUID lookup by exact CNIC digest, including cards without a registration.
+
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.

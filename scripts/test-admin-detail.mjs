@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import {adminRegistrations} from '../admin/registrations.js';
+import {adminParticipants, adminRegistrations} from '../admin/registrations.js';
 
 function element() {
   const children = [];
   return {
     children,
+    listeners: {},
     get rows() { return children; },
     classList: {remove() {}},
     setAttribute() {},
@@ -13,7 +14,7 @@ function element() {
     replaceChildren() { children.length = 0; },
     insertRow() { const row = element(); children.push(row); return row; },
     insertCell() { const cell = element(); children.push(cell); return cell; },
-    addEventListener() {},
+    addEventListener(type, handler) { this.listeners[type] = handler; },
     focus() {},
     removeAttribute() {},
     reset() {},
@@ -93,3 +94,26 @@ await windowListeners.get('hashchange')();
 assert.equal(find('#status').textContent, '');
 assert.deepEqual(offeredTokens, ['old', 'fresh', 'old']);
 console.log('Admin accepts a fresh launch link in the same tab and preserves an active session when an old link is reused.');
+
+const searched = [];
+const visited = [];
+window.getSelection = () => null;
+globalThis.fetch = async (path, options) => {
+  assert.equal(path, '/api/participants/search');
+  assert.equal(options.method, 'POST');
+  searched.push(JSON.parse(options.body));
+  return {ok: true, json: async () => ({total: 1, page_size: 25, rows: [{...member, registration_count: 1}]})};
+};
+adminParticipants(path => visited.push(path));
+const search = find('#participant-search');
+search.elements.q.value = '00000-0000000-1';
+search.listeners.submit({preventDefault() {}});
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(searched, [{q: '00000-0000000-1', page: 1}]);
+const participantRow = find('#participant-list-rows').rows[0];
+const participantPath = '/participants/' + member.id;
+assert.equal(participantRow.children[0].children[0].href, participantPath);
+participantRow.listeners.click({target: {closest() { return null; }}});
+participantRow.listeners.click({target: {closest() { return {}; }}});
+assert.deepEqual(visited, [participantPath]);
+console.log('Participant CNIC search uses POST and row clicks open the participant detail.');

@@ -65,6 +65,7 @@ BEGIN
         OR has_function_privilege(current_user, 'pucon_api.change_registration_status(uuid,text,text)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.apply_registration_status(uuid,text,text)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.registrations_for_card(bytea)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.participant_uuid_for_digest(bytea)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.delete_cancelled_registration(uuid,text)', 'EXECUTE')
     THEN RAISE EXCEPTION 'Public role has registration management access';
     END IF;

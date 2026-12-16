@@ -1,9 +1,6 @@
 """Private reports and registration CSV built from the same filter."""
 
 import csv
-import hmac
-import os
-import re
 from datetime import date, datetime, time, timedelta
 from io import StringIO
 from typing import Annotated, Literal
@@ -13,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from registrations import participant_digest
 from settings import PKT
 
 FILTERED = """
@@ -135,14 +133,7 @@ class ReportPage(ReportSearch):
 
 async def private_filters(search: ReportSearch) -> tuple:
     arguments = await filters(**search.model_dump(include=set(ReportSearch.model_fields)))
-    query = arguments[0]
-    digest = None
-    if query and re.fullmatch(r"(?:[0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])", query):
-        key = os.getenv("PUCON_CARD_DIGEST_KEY", "")
-        if len(key) < 32:
-            raise HTTPException(503, "CNIC search requires the configured participant lookup key.")
-        digest = hmac.digest(key.encode(), ("participant:" + query.replace("-", "")).encode(), "sha256")
-    return (*arguments, digest)
+    return (*arguments, participant_digest(arguments[0]))
 
 
 def csv_text(value: str | None) -> str:

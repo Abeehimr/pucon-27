@@ -36,6 +36,7 @@ def expect(code, *args):
 expect(401, "/api/registrations")
 expect(401, "/api/reporting")
 expect(401, "/api/participants")
+expect(401, "/api/participants/search", "POST", {"q": "00000-0000000-1"})
 expect(401, "/api/reporting/search", "POST", {"q": "00000-0000000-1"})
 expect(401, "/api/reporting/registrations.csv")
 token = os.environ["FIXTURE_LAUNCH_TOKEN"]
@@ -112,6 +113,15 @@ assert b"00000-0000000-1" not in expect(200, "/api/reporting/registrations.csv",
 card_detail = expect(200, f"/api/participants/{card['id']}")
 assert card_detail["card"]["full_name"] == "Corrected participant"
 assert original["id"] in {row["id"] for row in card_detail["registrations"]}
+
+captain = original["members"][0]
+for query in ("00000-0000000-1", "0000000000001", captain["email"]):
+    cards = expect(200, "/api/participants/search", "POST", {"q": query})["rows"]
+    assert [row["id"] for row in cards] == [captain["id"]]
+    assert "id_digest" not in cards[0] and "encrypted_id" not in cards[0]
+name_results = expect(200, "/api/participants/search", "POST", {"q": captain["full_name"]})
+assert captain["id"] in {row["id"] for row in name_results["rows"]}
+assert expect(200, "/api/participants/search", "POST", {"q": "99999-9999999-9"})["total"] == 0
 
 # A blocked item does not roll back an eligible payment in the same batch.
 bulk = {"operation": "confirm", "ids": [original["id"], entry["id"]]}
