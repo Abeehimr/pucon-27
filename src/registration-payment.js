@@ -25,6 +25,12 @@ async function prepareReceipt(file) {
   }
 }
 
+export function showNotice(element, message, tone = 'info') {
+  element.dataset.notice = tone;
+  if (element.hasAttribute('role')) element.setAttribute('role', tone === 'error' ? 'alert' : 'status');
+  element.textContent = message;
+}
+
 export function registrationPayment(origin) {
   const section = document.querySelector('#registration-payment');
   const picker = document.querySelector('#transfer-receipt');
@@ -54,12 +60,12 @@ export function registrationPayment(origin) {
     const type = file.type || extensionTypes[file.name.split('.').pop().toLowerCase()];
     if (!allowed.has(type)) {
       picker.value = '';
-      status.textContent = 'Choose a JPG, PNG, or WebP image.';
+      showNotice(status, 'Choose a JPG, PNG, or WebP image.', 'error');
       return;
     }
     const request = new AbortController();
     pending = request;
-    status.textContent = 'Checking the receipt image…';
+    showNotice(status, 'Checking the receipt image…');
     try {
       const prepared = await prepareReceipt(file);
       if (pending !== request) return;
@@ -80,14 +86,14 @@ export function registrationPayment(origin) {
       objectUrl = URL.createObjectURL(receipt);
       image.src = objectUrl;
       preview.hidden = false;
-      status.textContent = prepared !== file
+      showNotice(status, prepared !== file
         ? 'Image resized and checked. Make sure the transfer details are readable.'
-        : 'Receipt image checked. Make sure the transfer details are readable.';
+        : 'Receipt image checked. Make sure the transfer details are readable.', 'success');
     } catch (error) {
       if (pending === request) {
         picker.value = '';
-        status.textContent = error instanceof Error && error.name === 'Error'
-          ? error.message : 'Could not read or check this receipt. Try another image.';
+        showNotice(status, error instanceof Error && error.name === 'Error'
+          ? error.message : 'Could not read or check this receipt. Try another image.', 'error');
       }
     } finally {
       if (pending === request) pending = undefined;
@@ -97,7 +103,7 @@ export function registrationPayment(origin) {
   remove.addEventListener('click', () => {
     clearReceipt();
     picker.value = '';
-    status.textContent = 'Receipt removed.';
+    showNotice(status, 'Receipt removed.', 'warning');
     picker.focus();
   });
 

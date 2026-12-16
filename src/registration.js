@@ -1,4 +1,4 @@
-import {registrationPayment} from './registration-payment.js';
+import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
 import {fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
 
@@ -292,13 +292,13 @@ lookupForm.addEventListener('submit', async event => {
   event.preventDefault();
   const id = idInput.value.trim();
   if (isDuplicate(id)) {
-    participantStatus.textContent = 'This participant is already on your roster.';
+    showNotice(participantStatus, 'This participant is already on your roster.', 'error');
     return;
   }
   lookupRequest?.abort();
   const request = new AbortController();
   lookupRequest = request;
-  participantStatus.textContent = 'Checking for a saved card…';
+  showNotice(participantStatus, 'Checking for a saved card…');
   find('#participant-card').hidden = true;
   try {
     const card = await lookup(id, request.signal);
@@ -316,13 +316,13 @@ lookupForm.addEventListener('submit', async event => {
     person.signature = signature;
     if (card) checkedCards.set(normalizeId(id), card);
     else checkedCards.delete(normalizeId(id));
-    participantStatus.textContent = card ? '' : 'Enter details to create a participant card.';
+    showNotice(participantStatus, card ? '' : 'Enter details to create a participant card.');
     showParticipant();
     if (!card) inputs[0].focus();
     else find('#participant-confirm').focus();
     save();
   } catch (error) {
-    if (lookupRequest === request) participantStatus.textContent = error.message || 'Could not look up this participant.';
+    if (lookupRequest === request) showNotice(participantStatus, error.message || 'Could not look up this participant.', 'error');
   } finally {
     if (lookupRequest === request) lookupRequest = undefined;
   }
@@ -331,8 +331,8 @@ lookupForm.addEventListener('submit', async event => {
 function finishParticipant(semesterValue) {
   if (!eligible(semesterValue)) {
     const module = selectedModule();
-    participantStatus.textContent = 'This module requires semesters ' + module.min_semester + '–' + module.max_semester
-      + '. Contact organizers if the saved semester needs correction.';
+    showNotice(participantStatus, 'This module requires semesters ' + module.min_semester + '–' + module.max_semester
+      + '. Contact organizers if the saved semester needs correction.', 'error');
     return;
   }
   member().complete = true;
@@ -359,7 +359,7 @@ newForm.addEventListener('submit', event => {
     member().details = details;
     finishParticipant(details.semester);
   } catch (error) {
-    participantStatus.textContent = error.message;
+    showNotice(participantStatus, error.message, 'error');
   }
 });
 
@@ -390,18 +390,19 @@ discount.addEventListener('input', () => {
 
 async function loadQuote(code, status) {
   const request = ++quoteRequest;
-  status.textContent = 'Checking the fee…';
+  showNotice(status, 'Checking the fee…');
   try {
     const result = await registrationQuote(origin, draft.module, draft.members[0], code);
     if (request !== quoteRequest) return false;
     quote = result;
     draft.code = result.code_status === 'unavailable' ? '' : code;
     draft.discountInput = code;
-    status.textContent = result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or skip.'
-      : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '';
+    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or skip.'
+      : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '',
+    result.code_status === 'unavailable' ? 'warning' : 'info');
     return true;
   } catch (error) {
-    if (request === quoteRequest) status.textContent = error.message || 'Could not load the fee. Try again.';
+    if (request === quoteRequest) showNotice(status, error.message || 'Could not load the fee. Try again.', 'error');
     return false;
   }
 }
@@ -456,20 +457,20 @@ async function showPayment() {
   find('#payment-summary').textContent = [moduleLabel(), draft.team, draft.count + (draft.count === 1 ? ' participant' : ' participants')]
     .filter(Boolean).join(' · ');
   transferInputs.forEach((input, index) => { input.value = draft.transfer?.[index] ?? ''; });
-  instructions.textContent = 'Loading payment instructions…';
+  showNotice(instructions, 'Loading payment instructions…');
   if (!quote && !await loadQuote(draft.code ?? '', note)) {
-    if (step === 'payment' && visit === paymentVisit) instructions.textContent = 'Go back to the fee step to refresh your bill before paying.';
+    if (step === 'payment' && visit === paymentVisit) showNotice(instructions, 'Go back to the fee step to refresh your bill before paying.', 'warning');
     return;
   }
   if (step !== 'payment' || visit !== paymentVisit) return;
   showBill(bill, quote);
   if (quote.code_status === 'unavailable') {
-    note.textContent = 'Your discount code is no longer available. Review the updated total before paying.';
+    showNotice(note, 'Your discount code is no longer available. Review the updated total before paying.', 'warning');
     save();
   }
   const config = await loadSettings();
   if (step !== 'payment' || visit !== paymentVisit) return;
-  instructions.textContent = config?.configured ? config.instructions : 'Payment instructions are unavailable. Wait before sending a transfer.';
+  showNotice(instructions, config?.configured ? config.instructions : 'Payment instructions are unavailable. Wait before sending a transfer.', config?.configured ? 'info' : 'warning');
   find('#payment-support').textContent = config?.support_contact ? 'Organizer contact: ' + config.support_contact : '';
   submit.disabled = !config?.configured;
 }
@@ -484,6 +485,7 @@ function showConfirmation(result) {
   title.textContent = 'Registration received';
   find('#confirmation-reference').textContent = 'Registration ID: ' + result.registration_id;
   find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + ' participant(s)'].filter(Boolean).join(' · ');
+  find('#confirmation-payment').dataset.notice = result.amount_mismatch || result.duplicate_reference ? 'warning' : 'info';
   find('#confirmation-payment').textContent = 'Payment pending review. Due ' + money.format(result.payable_paisa / 100)
     + ' · Paid ' + money.format(result.amount_paid_paisa / 100) + '.'
     + (result.amount_mismatch ? ' The amount paid differs from the quoted fee.' : '')
@@ -519,7 +521,7 @@ submit.addEventListener('click', async () => {
     const body = new FormData();
     body.set('entry', entry);
     body.set('receipt', evidence.receipt, 'receipt');
-    note.textContent = 'Submitting registration…';
+    showNotice(note, 'Submitting registration…');
     const response = await fetch(origin + '/api/registrations', {
       method: 'POST', headers: {'Idempotency-Key': draft.attempt.key}, body, cache: 'no-store',
     });
@@ -535,7 +537,9 @@ submit.addEventListener('click', async () => {
     }
     showConfirmation(result);
   } catch (error) {
-    note.textContent = error instanceof TypeError ? 'Could not confirm registration. Retry with the same details and receipt.' : error.message;
+    fields.inert = false;
+    showNotice(note, error instanceof TypeError ? 'Could not confirm registration. Retry with the same details and receipt.' : error.message, 'error');
+    note.focus();
   } finally {
     submitting = false;
     fields.inert = false;
@@ -574,28 +578,25 @@ async function start() {
     const response = await fetch(origin + '/api/modules', {cache: 'no-store'});
     if (!response.ok) throw new Error();
     const modules = new Map((await response.json()).map(module => [module.slug, module]));
-    const unavailable = find('#unavailable-modules');
     for (const choice of moduleChoices) {
       const module = modules.get(choice.dataset.module);
-      const available = module?.availability === 'open';
-      choice.hidden = !available;
+      const availability = module?.availability ?? 'closed';
+      const available = availability === 'open';
+      choice.dataset.availability = availability;
       choice.querySelector('input').disabled = !available;
+      const status = choice.querySelector('small');
       if (available) {
         openModules.set(module.slug, module);
-        choice.querySelector('small').textContent = module.min_team_size === module.max_team_size
+        const size = module.min_team_size === module.max_team_size
           ? (module.max_team_size === 1 ? 'Solo entry' : module.max_team_size + ' participants')
           : module.min_team_size + '–' + module.max_team_size + ' participants';
+        status.textContent = 'Open · ' + size;
       } else {
-        const row = document.createElement('li');
-        row.textContent = choice.querySelector('strong').textContent + ' · ' + ({expired: 'Deadline passed', full: 'Full'}[module?.availability] ?? 'Closed');
-        unavailable.querySelector('ul').append(row);
+        status.textContent = {expired: 'Deadline passed', full: 'Full'}[availability] ?? 'Closed';
       }
     }
-    unavailable.hidden = !unavailable.querySelector('li');
-    if (!openModules.size) {
-      pageStatus.textContent = 'Registration is not open yet.';
-      return;
-    }
+    moduleForm.querySelector('button[type="submit"]').disabled = !openModules.size;
+    find('#module-availability-notice').textContent = openModules.size ? '' : 'Registration is not open for any module right now.';
     const module = selectedModule();
     if (draft.module && !module) {
       draft.step = 'module';
@@ -610,12 +611,12 @@ async function start() {
     const notice = module ? await restoreSavedCards() : '';
     loading = false;
     showStep(draft.step, true);
-    if (notice) participantStatus.textContent = notice;
+    if (notice) showNotice(participantStatus, notice, 'warning');
     if (restoredPayment && step === 'payment') {
-      find('#receipt-status').textContent = 'Choose your receipt again to submit after a refresh.';
+      showNotice(find('#receipt-status'), 'Choose your receipt again to submit after a refresh.', 'warning');
     }
   } catch {
-    pageStatus.textContent = 'Could not check registration availability.';
+    showNotice(pageStatus, 'Could not check registration availability.', 'error');
     find('#registration-reload').hidden = false;
   } finally {
     loading = false;

@@ -8,7 +8,7 @@
       <progress id="registration-progress-bar" value="1" max="1"></progress>
     </div>
   </div>
-  <p id="registration-status" role="status">Checking module availability…</p>
+  <p id="registration-status" data-notice="info" role="status">Checking module availability…</p>
   <div id="registration-links" class="registration-actions">
     <a class="button secondary" href="/#modules">Explore modules</a>
     <a class="back" href="/timeline/">Event timeline</a>
@@ -16,11 +16,11 @@
   </div>
   <div id="registration-fields" hidden>
     <form id="registration-module" data-step="module">
+      <p id="module-availability-notice" class="registration-notice" data-notice="warning" role="status"></p>
       <fieldset>
-        <legend>Open modules <span class="required-mark" aria-hidden="true">*</span></legend>
-        <div id="open-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
+        <legend>Competition modules <span class="required-mark" aria-hidden="true">*</span></legend>
+        <div id="registration-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
       </fieldset>
-      <details id="unavailable-modules" hidden><summary>Unavailable modules</summary><ul></ul></details>
       <button class="button" type="submit">Continue</button>
     </form>
     <form id="registration-roster" data-step="team" hidden>
@@ -37,7 +37,7 @@
         </label>
         <button class="button secondary" type="submit">Continue</button>
       </form>
-      <p id="participant-status" role="status"></p>
+      <p id="participant-status" data-notice="info" role="status"></p>
       <div id="participant-card" hidden>
         <div id="participant-saved" hidden>
           <h2>Saved details</h2>
@@ -46,7 +46,7 @@
             <button id="participant-confirm" class="button" type="button">Confirm details</button>
             <button id="participant-correction" class="button secondary" type="button">Details need correction</button>
           </div>
-          <div id="participant-help" class="registration-notice" hidden>
+          <div id="participant-help" class="registration-notice" data-notice="warning" hidden>
             <p id="participant-support"></p>
             <button id="participant-continue-saved" class="button" type="button">Continue with saved details</button>
           </div>
@@ -72,15 +72,16 @@
           <button id="quote-skip" class="button secondary" type="button">Skip code</button>
         </div>
       </form>
-      <p id="quote-status" role="status"></p>
+      <p id="quote-status" data-notice="info" role="status"></p>
       <dl id="quote-total" class="registration-bill" hidden></dl>
       <button id="quote-continue" class="button" type="button" disabled>Continue to payment</button>
     </section>
     <section id="registration-payment" data-step="payment" hidden>
+      <p id="registration-submit-status" data-notice="info" role="status" tabindex="-1"></p>
       <p id="payment-summary" class="registration-summary"></p>
       <dl id="payment-bill" class="registration-bill"></dl>
-      <p id="payment-instructions"></p>
-      <p id="payment-support"></p>
+      <p id="payment-instructions" data-notice="info"></p>
+      <p id="payment-support" data-notice="info"></p>
       <div class="registration-grid">
         <label for="transfer-reference"><span>Transaction reference/ID <span class="required-mark" aria-hidden="true">*</span></span>
           <input id="transfer-reference" maxlength="128" autocomplete="off" required>
@@ -94,21 +95,20 @@
       </div>
       <label for="transfer-receipt"><span>Transfer receipt <span class="required-mark" aria-hidden="true">*</span></span></label>
       <input id="transfer-receipt" type="file" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="receipt-help">
-      <p id="receipt-help">Choose a readable JPG, PNG, or WebP under 1 MB. Larger images are resized on this device.</p>
-      <p id="receipt-status" role="status"></p>
+      <p id="receipt-help" data-notice="info">Choose a readable JPG, PNG, or WebP under 1 MB. Larger images are resized on this device.</p>
+      <p id="receipt-status" data-notice="info" role="status"></p>
       <figure id="receipt-preview" hidden>
         <img id="receipt-image" alt="Preview of the selected transfer receipt">
         <figcaption><button id="receipt-remove" class="button secondary" type="button">Remove receipt</button></figcaption>
       </figure>
       <button id="registration-submit" class="button" type="button" disabled>Submit registration</button>
-      <p id="registration-submit-status" role="status"></p>
     </section>
   </div>
   <section id="registration-confirmation" data-step="done" hidden>
     <p id="confirmation-reference"></p>
     <p id="confirmation-summary"></p>
-    <p id="confirmation-payment"></p>
-    <p id="confirmation-support"></p>
+    <p id="confirmation-payment" data-notice="info"></p>
+    <p id="confirmation-support" data-notice="info"></p>
     <p><a class="back" href="/#modules">Explore other modules ↗</a></p>
   </section>
   <div id="registration-navigation" class="registration-actions" hidden>

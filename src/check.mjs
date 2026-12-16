@@ -4,6 +4,15 @@ import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
 import { firstIncomplete, registrationSteps } from './registration-roster.js';
+import { showNotice } from './registration-payment.js';
+
+const notice = {
+  dataset: {}, attributes: {role: 'status'}, hasAttribute(name) { return name in this.attributes; },
+  setAttribute(name, value) { this.attributes[name] = value; },
+};
+showNotice(notice, 'This roster is already registered for the module.', 'error');
+assert.equal(notice.attributes.role, 'alert');
+assert.equal(notice.dataset.notice, 'error');
 
 assert.deepEqual(registrationSteps({max_team_size: 1}, 1), ['module', 'participant-1', 'discount', 'payment']);
 const quiz = {max_team_size: 3};
@@ -57,6 +66,8 @@ for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration',
   assert.match(html, /class="page-heading(?: |")/);
   if (slug === 'registration' && html.includes('data-registration-api=')) {
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
+    assert.equal([...html.matchAll(/class="registration-module" data-module=/g)].length, modules.length);
+    assert.match(html, /id="registration-submit-status"[^>]*tabindex="-1"/);
   } else {
     assert.ok(html.includes(status));
     assert.ok(html.includes('/assets/banner-illustrations/' + slug + '.svg'));

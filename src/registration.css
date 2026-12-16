@@ -62,3 +62,57 @@
 }
 
 .registration-page .required-mark { color: var(--color-accent-lime); }
+
+.registration-page { max-width: 1080px; }
+.registration-heading {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(24px, 5vw, 52px);
+  background: var(--color-surface-terminal);
+  border: var(--border-hairline);
+}
+.registration-heading::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(90deg, var(--color-surface-terminal), transparent),
+    url("/assets/dithered/aurora-poster-dithered.webp") right center / cover;
+  opacity: .28;
+  clip-path: var(--clip-chamfer-tr);
+}
+.registration-heading h1 { font-family: var(--font-display); font-size: clamp(22px, 4.1vw, 40px); line-height: 1.4; }
+.registration-kicker, #registration-step-label, .registration-module small { font-family: var(--font-mono); }
+#registration-context { min-height: 1em; }
+#registration-context:empty { display: none; }
+.registration-page [data-step]:not([data-step="module"]) { max-width: 780px; }
+.registration-page .registration-module { min-height: 100px; border-inline-start-width: 3px; }
+.registration-module:has(:checked), .registration-module:focus-within { background: var(--color-surface-elevated); }
+.registration-module[data-availability="open"] small { color: var(--color-accent-lime); }
+.registration-module:has(:disabled) { cursor: default; border-color: var(--line); background: var(--color-canvas-obsidian); }
+.registration-module:has(:disabled) img { filter: saturate(.3); opacity: .65; }
+.registration-module:has(:disabled) strong { color: var(--color-ink-secondary); }
+.registration-page [data-notice]:empty { display: none; }
+.registration-page [data-notice]:not(:empty) {
+  --notice-accent: var(--color-spectrum-cyan);
+  color: var(--color-signal-white);
+  background: color-mix(in srgb, var(--color-surface-terminal), var(--notice-accent) 8%);
+  border: 1px solid color-mix(in srgb, var(--notice-accent), transparent 50%);
+  border-inline-start: 4px solid var(--notice-accent);
+  padding: 13px 16px;
+}
+.registration-page [data-notice="error"]:not(:empty) { --notice-accent: #ff9999; font-weight: 700; }
+.registration-page [data-notice="warning"]:not(:empty) { --notice-accent: var(--color-spectrum-gold); }
+.registration-page [data-notice="success"]:not(:empty) { --notice-accent: var(--color-accent-lime); }
+#registration-submit-status { scroll-margin-top: calc(var(--header-height, 68px) + 18px); }
+#module-availability-notice { margin-bottom: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .registration-page [data-step]:not([hidden]) { animation: registration-enter .22s var(--ease-expo-out) both; }
+  .registration-module { transition: background-color .2s, border-color .2s, transform .2s; }
+  .registration-module[data-availability="open"]:hover { transform: translateY(-2px); }
+  @keyframes registration-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
