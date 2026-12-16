@@ -34,35 +34,54 @@ uv run --no-project --with-requirements admin/requirements.txt python admin/loca
 
 Unlock the OS keychain and enter the admin database password at first launch. Admin opens on Analytics. Use Registrations to confirm eligible payments, open receipts, review an entry or export filtered results. Search for CNICs using the full number in Registrations. The host-only admin needs the same `PUCON_CARD_DIGEST_KEY` as the API for CNIC search. Use the Participants tab for card edits and registration history. Modules, Discount codes and Audit each have their own page. Use `--replace-password` to change a stored password.
 
-## Deploy PUCON on the Docker server with Caddy
+## Production deploy on fydp
 
-1. Create a dedicated Docker network and add the existing Caddy container to it with a fixed IP. Keep its current networks, sites and ports. PUCON routes to `pucon-frontend:8080` and `pucon-api:8000`.
-2. Copy [deploy/production.env.example](deploy/production.env.example) to `.env.production` and run `chmod 600 .env.production`. Fill in the hostname, tags, proxy network and exact Caddy IP, runtime secrets, FCIT domains, transfer instructions and support contact. Use a separate admin password file readable by container UID 10001. Rebuild the frontend if the hostname changes.
-3. Build, start PostgreSQL and migrate using the owner credentials.
+Production releases run as the Compose project `pucon-production` under `~/Documents/pucon-27`. Create `shared/.env.production` on fydp from [the production example](deploy/production.env.example) and set its mode to 600. Keep the original card keys and database passwords in that file. The app derives its admin password mount from it. Deployment sends committed source from local `master` over SSH.
+
+With `PUCON_API_HOST` empty, the first install binds the static preview to port 18080 by default. Allow incoming traffic to the chosen preview port if it is needed from another machine. The first install checks the port and initial volumes.
 
 ```bash
-prod() { docker compose --env-file .env.production -f compose.yaml -f compose.prod.yaml "$@"; }
-prod config --quiet
-prod build --pull frontend api admin
-prod up -d --wait db
-prod run --rm --no-deps api python -m migrate --owner pucon
+./scripts/deploy-production.sh --initialize
+./scripts/deploy-production.sh
 ```
 
-On first install, open `prod exec db psql -v ON_ERROR_STOP=1 -U pucon -d pucon`. Run `ALTER ROLE pucon_public LOGIN;` and `ALTER ROLE pucon_admin LOGIN;`. Set each role’s distinct password with `\password pucon_public` and `\password pucon_admin`, matching the API credential and admin secret file. Then run `prod up -d --no-build --wait`.
+Use the first command once, or to resume a failed first install before a release has been marked current. Use the second for upgrades. Upgrades build images, save a paired pre-deploy backup, apply pending migrations using the PostgreSQL owner, and verify the site before switching `current`. If health checks fail, use the printed backup ID and inspect the release. A failed database migration can leave earlier migrations applied, so recover deliberately before reopening registration.
 
-4. Set DNS, import [deploy/pucon.Caddyfile](deploy/pucon.Caddyfile) into the existing Caddy configuration, and set `PUCON_SITE_ADDRESS` in Caddy to the hostname. Validate the full configuration before reloading. Verify HTTPS, the existing app, public routes, closed registration and shared admin settings.
+### Connect the existing FOASIS Caddy
 
-### Production admin
+Use [the FOASIS patch](deploy/foasis-caddy.patch) in the separate FYP repository. It gives the tracked Caddyfile a persistent site import, mounts that directory in production, adds a dedicated bridge, and updates its config check. Create the server directory outside both release trees and prepare the bridge before the first FOASIS release carrying the patch.
 
-From your computer, run `ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 <ssh-user>@<server>`. On the server, run `prod exec admin python local_admin.py --launch-link` and open the printed link within five minutes. If changing ports, use the configured port on both ends of the forward. Keep admin off Caddy and PostgreSQL off host ports.
+```bash
+install -d -m 755 "$HOME/.config/caddy/sites-enabled"
+docker network create --subnet 172.29.240.0/24 pucon-proxy
+```
 
-### Backup and rollback
+Check first that this subnet and address are available. The patch places FOASIS Caddy at `172.29.240.2` and preserves its existing network and TLS volumes. Recreating Caddy during a FOASIS deploy can briefly interrupt both sites. The patch leaves the dev stack on its existing local network.
 
-Pause writes and back up the database with `pg_dump -Fc`, the receipts with their permissions, and the card keys. Verify restoration in an isolated stack before production upgrades. Record previous image tags and Caddy configuration. To roll back compatible changes, restore those tags and use `prod up -d --no-build --wait`. For incompatible migrations, restore the paired database and receipts separately and verify before switching traffic.
+When `pucon.pucit.edu.pk` resolves to fydp, copy [pucon.Caddyfile](deploy/pucon.Caddyfile) to `~/.config/caddy/sites-enabled/pucon.caddy`. Set `PUCON_API_HOST=pucon.pucit.edu.pk`, `PUCON_PROXY_NETWORK=pucon-proxy`, and `PUCON_TRUSTED_PROXY_IP=172.29.240.2` in the production env. Validate and reload FOASIS Caddy from its full Caddyfile using the FOASIS runbook. Redeploy PUCON, which removes the preview listener and uses the shared Docker bridge. Check both HTTPS hostnames before opening registrations. FOASIS uses the TLS challenge on port 443 and keeps port 80 closed.
+
+For admin, forward the loopback port over SSH. With the default 8765, run `ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 ibarheem@fydp.pucit.edu.pk`. From the server, issue a link with `~/Documents/pucon-27/current/scripts/production-db.sh admin-link`. Open it within five minutes.
+
+### Backup and restore on fydp
+
+```bash
+cd ~/Documents/pucon-27/current
+./scripts/production-db.sh install-cron
+./scripts/production-db.sh backup
+./scripts/production-db.sh list
+./scripts/production-db.sh logs
+./scripts/production-db.sh status
+./scripts/production-db.sh restore BACKUP_ID
+./scripts/production-db.sh promote RESTORE_ID
+```
+
+Cron checks Pakistan time and takes one successful paired backup during the 03:00 hour. PostgreSQL and receipts are captured while the API and admin writers are paused. Completed backups older than 168 hours are pruned after a successful backup. `list` shows backup IDs and `logs` shows the recent private maintenance log.
+
+`restore` validates and restores the archive into separate volumes. `promote` requires typing `PROMOTE`, backs up the current data, and checks the restored pair before marking it active. The previous volumes stay available and the pre-promotion backup can be restored with the same commands. Keep the original production env available for any recovery.
 
 ## Checks
 
 - Frontend: `PUCON_API_ORIGIN=https://pucon.fixture.invalid npm run build && npm test`.
 - Backend: `python3 -m unittest discover -s backend`. Admin: `uv run --no-project --with-requirements admin/requirements.txt python -m unittest discover -s admin`.
-- Docker: `./scripts/check-production.sh` exercises Caddy HTTPS, registration, reporting and admin. The other `scripts/check-*.sh` commands run component checks with disposable databases and volumes.
+- Docker: `./scripts/check-production.sh` exercises Caddy HTTPS, registration, reporting and admin. `./scripts/check-production-operations.sh` exercises the preview, fresh deployment, repeat deploy, backup, retention and paired restore. The other `scripts/check-*.sh` commands run component checks with disposable databases and volumes.
 - Dependencies: update the backend pins with `uv pip compile --python-version 3.13 --python-platform linux backend/requirements.in -o backend/requirements.txt`, then rebuild and retest.

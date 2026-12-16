@@ -75,9 +75,11 @@
 ### V2-M · Integration and launch
 
 - [x] Prepare Caddy, production containers and a release test.
+- [x] Add reviewed-source deployment, paired backups, cron installation and staged recovery.
 - [ ] Run `./scripts/check-production.sh`, review mobile and accessibility, and approve the release branch.
+- [ ] Run `./scripts/check-production-operations.sh` to verify a fresh install, upgrade, backup and restore before promoting to local `master`.
 - [ ] Confirm the hostname and DNS. Configure Caddy networking, credentials, payment and contact details, fees and module rules.
-- [ ] Deploy with registration closed. Verify HTTPS, the existing app and shared admin settings.
+- [ ] Deploy with registration closed and install cron. Verify HTTPS, the existing app and shared admin settings.
 - [ ] Approve launch and verify the intended modules open.
 
 ## V3 backlog
