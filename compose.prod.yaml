@@ -7,7 +7,7 @@ services:
       context: .
       dockerfile: Dockerfile.frontend
       args:
-        PUCON_API_HOST: ${PUCON_API_HOST:?Set PUCON_API_HOST to the public PUCON hostname}
+        PUCON_API_HOST: ${PUCON_API_HOST:-}
     restart: unless-stopped
     networks:
       proxy:
@@ -30,10 +30,10 @@ services:
         aliases:
           - pucon-api
     environment:
-      PUCON_TRUSTED_PROXY_IP: ${PUCON_TRUSTED_PROXY_IP:?Set PUCON_TRUSTED_PROXY_IP to the Caddy network address}
+      PUCON_TRUSTED_PROXY_IP: ${PUCON_TRUSTED_PROXY_IP:-}
       PGUSER: pucon_public
       PGPASSWORD: ${PUCON_PUBLIC_DB_PASSWORD:?Set PUCON_PUBLIC_DB_PASSWORD}
-      PUCON_ALLOWED_HOSTS: "127.0.0.1,${PUCON_API_HOST:?Set PUCON_API_HOST to the HTTPS API hostname}"
+      PUCON_ALLOWED_HOSTS: "127.0.0.1,${PUCON_API_HOST:-localhost}"
 
   db:
     restart: unless-stopped
@@ -44,6 +44,7 @@ services:
       POSTGRES_PASSWORD: ${PUCON_DB_PASSWORD:?Set PUCON_DB_PASSWORD}
 
   admin:
+    image: ${PUCON_ADMIN_IMAGE:-pucon-production-admin}
     profiles: !reset []
     restart: unless-stopped
     networks:
@@ -52,8 +53,14 @@ services:
 networks:
   proxy:
     external: true
-    name: ${PUCON_PROXY_NETWORK:?Set PUCON_PROXY_NETWORK to the network shared with Caddy}
+    name: ${PUCON_PROXY_NETWORK:-pucon-proxy}
   admin-db: {}
+
+volumes:
+  postgres:
+    name: ${PUCON_POSTGRES_VOLUME:-${COMPOSE_PROJECT_NAME}_postgres}
+  receipts:
+    name: ${PUCON_RECEIPTS_VOLUME:-${COMPOSE_PROJECT_NAME}_receipts}
 
 secrets:
   pucon_admin_db_password:

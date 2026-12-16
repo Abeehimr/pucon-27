@@ -24,9 +24,28 @@ services:
   admin:
     ports: !reset []
 YAML
-# The fixture uses its own Caddy CA, not public DNS or ACME.
-sed '/^{$PUCON_SITE_ADDRESS} {/a\    tls internal' deploy/pucon.Caddyfile > "$run_dir/Caddyfile"
-chmod 0444 "$run_dir/Caddyfile"
+# The fixture models a shared Caddyfile that imports PUCON's separate site.
+mkdir "$run_dir/sites-enabled"
+chmod 0755 "$run_dir/sites-enabled"
+cat > "$run_dir/Caddyfile" <<'CADDY'
+other.fixture.invalid {
+    tls internal
+    respond "FOASIS fixture"
+}
+import /etc/caddy/sites-enabled/*.caddy
+CADDY
+python3 - "$run_dir/sites-enabled/pucon.caddy" "$PUCON_API_HOST" <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+site = Path("deploy/pucon.Caddyfile").read_text()
+site = site.replace("https://pucon.pucit.edu.pk", sys.argv[2])
+site, replaced = re.subn(r"    tls \{.*?\n    \}", "    tls internal", site, count=1, flags=re.S)
+assert replaced == 1
+Path(sys.argv[1]).write_text(site)
+PYTHON
+chmod 0444 "$run_dir/Caddyfile" "$run_dir/sites-enabled/pucon.caddy"
 compose=(docker compose --env-file scripts/fixtures.env -p "$project" -f compose.yaml -f compose.test.yaml -f compose.prod.yaml -f "$run_dir/no-admin-port.yaml")
 
 cleanup() {
@@ -40,17 +59,21 @@ cleanup() {
     docker network rm "$PUCON_PROXY_NETWORK" >/dev/null 2>&1 || true
     docker image rm "$PUCON_FRONTEND_IMAGE" "$PUCON_API_IMAGE" >/dev/null 2>&1 || true
     rm -f -- "$run_dir/admin-password" "$run_dir/no-admin-port.yaml" "$run_dir/Caddyfile" "$run_dir/root.crt"
-    rmdir "$run_dir" || true
+    rm -f -- "$run_dir/sites-enabled/pucon.caddy"
+    rmdir "$run_dir/sites-enabled" "$run_dir" || true
     return "$status"
 }
 trap cleanup EXIT
 
 docker network create "$PUCON_PROXY_NETWORK" >/dev/null
 docker run -d --name "$caddy" --network "$PUCON_PROXY_NETWORK" --network-alias "$PUCON_API_HOST" \
-    -e "PUCON_SITE_ADDRESS=$PUCON_API_HOST" \
-    -v "$run_dir/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
+    -v "$run_dir/Caddyfile:/etc/caddy/Caddyfile:ro" \
+    -v "$run_dir/sites-enabled:/etc/caddy/sites-enabled:ro" caddy:2-alpine >/dev/null
 export PUCON_TRUSTED_PROXY_IP=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$PUCON_PROXY_NETWORK\").IPAddress}}" "$caddy")
 docker exec "$caddy" caddy validate --config /etc/caddy/Caddyfile
+docker restart "$caddy" >/dev/null
+docker exec "$caddy" caddy adapt --config /etc/caddy/Caddyfile |
+    python3 -c 'import json,sys; config=json.load(sys.stdin); assert all(host in json.dumps(config) for host in sys.argv[1:])' other.fixture.invalid "$PUCON_API_HOST"
 "${compose[@]}" up -d --wait db
 "${compose[@]}" build api frontend admin
 "${compose[@]}" run --rm --no-deps -e PGUSER=pucon -e "PGPASSWORD=$PUCON_DB_PASSWORD" api python -m migrate
