@@ -5,6 +5,9 @@ function element() {
   const children = [];
   return {
     children,
+    get rows() { return children; },
+    classList: {remove() {}},
+    setAttribute() {},
     dataset: {},
     append(...items) { children.push(...items); },
     replaceChildren() { children.length = 0; },
@@ -17,7 +20,7 @@ function element() {
     querySelectorAll() { return []; },
     querySelector() { return reverse; },
     closest() { return element(); },
-    elements: new Proxy({}, {get(target, key) { return target[key] ??= {add() {}}; }}),
+    elements: new Proxy({}, {get(target, key) { return target[key] ??= {add() {}, addEventListener() {}}; }}),
   };
 }
 
@@ -28,7 +31,7 @@ function find(selector) {
   return elements.get(selector);
 }
 
-globalThis.document = {querySelector: find, createElement: element};
+globalThis.document = {querySelector: find, createElement: element, addEventListener() {}};
 globalThis.Option = class {};
 const id = '00000000-0000-4000-8000-000000000001';
 const member = {id: '00000000-0000-4000-8000-000000000002', position: 0, full_name: 'Fixture Captain'};
@@ -55,3 +58,38 @@ assert.equal(find('#confirm-payment').disabled, true);
 assert.equal(find('#registration-members').children.length, 1);
 assert.equal(find('#admin-receipt').src, '/api/registrations/' + id + '/receipt');
 console.log('Admin detail renders participant UUIDs and payment controls with and without flags.');
+
+const windowListeners = new Map();
+globalThis.window = {addEventListener(type, callback) { windowListeners.set(type, callback); }, scrollTo() {}};
+globalThis.location = {pathname: '/audit', search: '', hash: '#token=old'};
+globalThis.history = {replaceState() { location.hash = ''; }};
+let hasSession = false;
+const offeredTokens = [];
+globalThis.fetch = async (path, options) => {
+  if (path === '/api/session') {
+    const {token} = JSON.parse(options.body);
+    offeredTokens.push(token);
+    if (token === 'fresh') {
+      hasSession = true;
+      return {ok: true, status: 204};
+    }
+    return {ok: false, status: 401};
+  }
+  assert.equal(path, '/api/dashboard');
+  return hasSession
+    ? {ok: true, status: 200, json: async () => ({actor: 'fixture', database: 'fixture', events: []})}
+    : {ok: false, status: 401, json: async () => ({detail: 'Open the private launch link to connect.'})};
+};
+
+await import('../admin/admin.js');
+await new Promise(resolve => setImmediate(resolve));
+assert.match(find('#status').textContent, /Open a fresh admin link/);
+location.hash = '#token=fresh';
+await windowListeners.get('hashchange')();
+assert.equal(find('#dashboard').hidden, false);
+assert.equal(location.hash, '');
+location.hash = '#token=old';
+await windowListeners.get('hashchange')();
+assert.equal(find('#status').textContent, '');
+assert.deepEqual(offeredTokens, ['old', 'fresh', 'old']);
+console.log('Admin accepts a fresh launch link in the same tab and preserves an active session when an old link is reused.');

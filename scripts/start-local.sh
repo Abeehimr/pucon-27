@@ -2,9 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+compose=(docker compose --env-file scripts/fixtures.env -p pucon-cards-test -f compose.yaml --profile local-admin)
 case "${1:-}" in
+    --admin-link)
+        exec "${compose[@]}" exec -T admin python local_admin.py --launch-link ;;
     -h|--help)
-        printf 'Usage: %s\nRun the public preview and private admin until Ctrl+C.\n' "$0"
+        printf 'Usage: %s [--admin-link]\nWithout options, start both apps until Ctrl+C. Use --admin-link for a fresh link while they are running.\n' "$0"
         exit 0 ;;
     ''|--replace-password) ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
@@ -22,7 +25,6 @@ admin_password=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
 printf '%s\n' "$admin_password" > "$PUCON_ADMIN_DB_PASSWORD_FILE"
 chmod 0444 "$PUCON_ADMIN_DB_PASSWORD_FILE"
 
-compose=(docker compose --env-file scripts/fixtures.env -p pucon-cards-test -f compose.yaml --profile local-admin)
 cleanup() {
     "${compose[@]}" stop admin >/dev/null 2>&1 || true
     rm -f -- "$PUCON_ADMIN_DB_PASSWORD_FILE"

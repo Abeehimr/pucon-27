@@ -17,13 +17,16 @@ const titles = {analytics: 'Analytics', registrations: 'Registrations', entry: '
 let active = false;
 let current;
 let auditRequest = 0;
+let launchRequest = 0;
 
-async function loadAudit() {
+async function loadAudit(expiredLinkMessage) {
   const request = ++auditRequest;
   const response = await fetch('/api/dashboard');
   const data = await response.json();
   if (request !== auditRequest) return;
-  if (!response.ok) throw new Error(data.detail || 'Could not open local admin.');
+  if (!response.ok) {
+    throw new Error((response.status === 401 && expiredLinkMessage) || data.detail || 'Could not open local admin.');
+  }
   connection.textContent = 'Connected · ' + data.database;
   connection.title = data.actor;
   const labels = {
@@ -124,18 +127,27 @@ nav.addEventListener('keydown', event => {
   }
 });
 
+function launchToken() {
+  return new URLSearchParams(location.hash.slice(1)).get('token');
+}
+
 async function load() {
+  const request = ++launchRequest;
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('token');
+    const token = launchToken();
+    let expiredLinkMessage;
     if (token) {
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', location.pathname + location.search);
       const opened = await fetch('/api/session', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({token}),
       });
-      if (!opened.ok) throw new Error((await opened.json()).detail);
+      if (request !== launchRequest) return;
+      if (opened.status === 401) expiredLinkMessage = 'Launch link expired or already used. Open a fresh admin link.';
+      else if (!opened.ok) throw new Error((await opened.json()).detail);
     }
-    await loadAudit();
+    await loadAudit(expiredLinkMessage);
+    if (request !== launchRequest) return;
     active = true;
     dashboard.hidden = false;
     session.hidden = false;
@@ -143,9 +155,13 @@ async function load() {
     menu.hidden = false;
     showPage();
   } catch (error) {
-    status.textContent = error.message || 'Could not open local admin.';
+    if (request === launchRequest) status.textContent = error.message || 'Could not open local admin.';
   }
 }
+
+window.addEventListener('hashchange', () => {
+  if (launchToken()) return load();
+});
 
 lock.addEventListener('click', async () => {
   lock.disabled = true;
@@ -154,6 +170,7 @@ lock.addEventListener('click', async () => {
     if (!response.ok) throw new Error();
     // Drop the page and its private in-memory data after locking.
     active = false;
+    launchRequest += 1;
     auditRequest += 1;
     dashboard.replaceChildren();
     dashboard.hidden = true;

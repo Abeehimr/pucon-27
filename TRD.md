@@ -15,7 +15,7 @@ npm run preview:local
 
 Open http://127.0.0.1:4173/. The API health check is http://127.0.0.1:8000/health. `docker compose down` keeps local data.
 
-Run `./scripts/start-local.sh` for both apps on the same fixture database. The script builds the preview, applies migrations, and prints a one-time admin link. Copy that link into your browser. Admin can open stored receipts from the shared read-only volume.
+Run `./scripts/start-local.sh` for both apps on the same fixture database. The script builds the preview, applies migrations, and prints a one-time admin link. Copy that link into your browser. To get another link while both apps are running, run `./scripts/start-local.sh --admin-link`. Admin can open stored receipts from the shared read-only volume.
 
 Open http://127.0.0.1:4173/registration/, select Quiz Competition and use synthetic ID `00000-0000000-1` for the captain. Enter two more synthetic participants and a test receipt. A refresh restores entered details and asks for the receipt again.
 
