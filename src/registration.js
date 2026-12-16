@@ -185,7 +185,7 @@ function showStep(requested, replace = false) {
   if (step === 'team') showTeam();
   if (step === 'discount') {
     discount.value = draft.discountInput ?? draft.code ?? '';
-    quoteContinue.disabled = !quote;
+    quoteContinue.disabled = !quote || quote.code_status === 'unavailable';
     quoteStatus.textContent = '';
     find('#quote-total').hidden = !quote;
     if (quote) showBill(find('#quote-total'), quote);
@@ -386,6 +386,7 @@ discount.addEventListener('input', () => {
   quoteContinue.disabled = true;
   quoteStatus.textContent = '';
   save();
+  if (!discount.value.trim()) priceDiscount('');
 });
 
 async function loadQuote(code, status) {
@@ -397,7 +398,7 @@ async function loadQuote(code, status) {
     quote = result;
     draft.code = result.code_status === 'unavailable' ? '' : code;
     draft.discountInput = code;
-    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or skip.'
+    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or clear the field to continue.'
       : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '',
     result.code_status === 'unavailable' ? 'warning' : 'info');
     return true;
@@ -422,7 +423,6 @@ find('#quote-form').addEventListener('submit', event => {
   event.preventDefault();
   priceDiscount(discount.value.trim());
 });
-find('#quote-skip').addEventListener('click', () => priceDiscount(''));
 quoteContinue.addEventListener('click', () => {
   if (!quote || quote.code_status === 'unavailable') return;
   draft.discountReady = true;

@@ -1,4 +1,4 @@
-.registration-page { max-width: 830px; padding-block: clamp(36px, 7vw, 84px); }
+.registration-page { max-width: 1080px; padding-block: clamp(36px, 7vw, 84px); }
 .registration-page [hidden] { display: none !important; }
 .registration-heading { margin-bottom: 32px; }
 .registration-heading h1 { font-size: clamp(36px, 7vw, 68px); scroll-margin-top: 96px; }
@@ -63,24 +63,6 @@
 
 .registration-page .required-mark { color: var(--color-accent-lime); }
 
-.registration-page { max-width: 1080px; }
-.registration-heading {
-  position: relative;
-  isolation: isolate;
-  padding: clamp(24px, 5vw, 52px);
-  background: var(--color-surface-terminal);
-  border: var(--border-hairline);
-}
-.registration-heading::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: "";
-  background: linear-gradient(90deg, var(--color-surface-terminal), transparent),
-    url("/assets/dithered/aurora-poster-dithered.webp") right center / cover;
-  opacity: .28;
-  clip-path: var(--clip-chamfer-tr);
-}
 .registration-heading h1 { font-family: var(--font-display); font-size: clamp(22px, 4.1vw, 40px); line-height: 1.4; }
 .registration-kicker, #registration-step-label, .registration-module small { font-family: var(--font-mono); }
 #registration-context { min-height: 1em; }
