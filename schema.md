@@ -19,6 +19,7 @@
 
 - `013` adds admin-only participant UUID lookup by exact CNIC digest, including cards without a registration.
 - `014` adds `registration_mail`, which queues notices on submission and payment confirmation and supports admin-triggered rejection and retry. `pucon_mail` can read and update the queue and read the captain address through a restricted view.
+- `015` allows the existing `registration_deleted` audit event so cancelled entries can be permanently deleted.
 
 ## Data and access
 
