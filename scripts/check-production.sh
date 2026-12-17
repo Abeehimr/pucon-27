@@ -11,6 +11,7 @@ export PUCON_PROXY_NETWORK="$project-edge"
 export PUCON_API_HOST=pucon.fixture.invalid
 export PUCON_API_IMAGE="$project-api:fixture"
 export PUCON_FRONTEND_IMAGE="$project-frontend:fixture"
+export PUCON_ADMIN_IMAGE="$project-admin:fixture"
 export PUCON_DB_PASSWORD=fixture-owner-not-for-production
 export PUCON_PUBLIC_DB_PASSWORD=fixture-public-not-for-production
 export PUCON_ADMIN_DB_NAME=pucon_cards_test
@@ -57,7 +58,7 @@ cleanup() {
     "${compose[@]}" down --volumes --rmi local || true
     docker rm -fv "$caddy" >/dev/null 2>&1 || true
     docker network rm "$PUCON_PROXY_NETWORK" >/dev/null 2>&1 || true
-    docker image rm "$PUCON_FRONTEND_IMAGE" "$PUCON_API_IMAGE" >/dev/null 2>&1 || true
+    docker image rm "$PUCON_FRONTEND_IMAGE" "$PUCON_API_IMAGE" "$PUCON_ADMIN_IMAGE" >/dev/null 2>&1 || true
     rm -f -- "$run_dir/admin-password" "$run_dir/no-admin-port.yaml" "$run_dir/Caddyfile" "$run_dir/root.crt"
     rm -f -- "$run_dir/sites-enabled/pucon.caddy"
     rmdir "$run_dir/sites-enabled" "$run_dir" || true

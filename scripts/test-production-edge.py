@@ -40,8 +40,14 @@ assert b"Page not found" in fetch("/never-a-page/")[2]
 status, _, response = fetch("/api/modules")
 modules = json.loads(response)
 assert status == 200 and len(modules) == 17 and all(row["availability"] == "closed" for row in modules)
-assert fetch("/api/receipts/validate", bytes(1_000_001), {"Content-Type": "image/png"})[0] == 413
-assert fetch("/api/registrations", bytes(1_250_001), {"Content-Type": "multipart/form-data"})[0] == 413
+# Wait for the edge's response before transmitting a body it can reject from the headers.
+for path, size, content_type in (
+    ("/api/receipts/validate", 1_000_001, "image/png"),
+    ("/api/registrations", 1_250_001, "multipart/form-data"),
+):
+    assert fetch(path, b"", {
+        "Content-Type": content_type, "Content-Length": str(size), "Expect": "100-continue",
+    })[0] == 413, path
 
 spoofed_ip = "192.0.2.23"
 lookup = json.dumps(dict(module_slug="quiz-competition", id_number="0000000000001")).encode()
