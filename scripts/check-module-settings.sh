@@ -61,8 +61,15 @@ async def verify():
         else:
             raise AssertionError("A module without team sizes could open")
 
-        await connection.execute("UPDATE module_settings SET is_open = true, fee_paisa = 100000 WHERE slug = $1", "quiz-competition")
-        assert modules()["quiz-competition"]["availability"] == "open"
+        await connection.execute("SET ROLE pucon_admin")
+        await connection.execute("""
+            SELECT pucon_api.update_module_settings('quiz-competition', true, 2, 4, NULL, NULL,
+                                                    NULL, NULL, 100000, NULL, NULL)
+        """)
+        await connection.execute("RESET ROLE")
+        quiz = modules()["quiz-competition"]
+        assert quiz["availability"] == "open"
+        assert (quiz["min_team_size"], quiz["max_team_size"]) == (2, 4)
         await connection.execute("UPDATE module_settings SET deadline_at = $1 WHERE slug = $2",
                                  datetime(2000, 1, 1, tzinfo=UTC), "quiz-competition")
         assert modules()["quiz-competition"]["availability"] == "expired"

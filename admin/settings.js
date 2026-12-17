@@ -58,12 +58,10 @@ export function adminSettings(onSaved) {
       form.elements[name].value = item[name] ?? '';
       form.elements[name].disabled = false;
     }
-    const fixedTeam = item.slug === 'quiz-competition';
     const fixedSemesters = item.slug === 'junior-competitive-programming';
-    for (const name of ['min_team_size', 'max_team_size']) form.elements[name].disabled = active > 0 || fixedTeam;
+    for (const name of ['min_team_size', 'max_team_size']) form.elements[name].disabled = active > 0;
     for (const name of ['min_semester', 'max_semester']) form.elements[name].disabled = active > 0 || fixedSemesters;
     rosterLock.textContent = active > 0 ? 'Team size and semester rules are locked while this module has active entries.'
-      : fixedTeam ? 'Quiz requires exactly three participants.'
       : fixedSemesters ? 'Junior Competitive Programming is limited to semesters 1–4.' : '';
     form.elements.deadline_pkt.value = item.deadline_pkt ?? '';
     form.elements.is_open.checked = item.is_open;
