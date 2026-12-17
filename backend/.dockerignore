@@ -14,3 +14,4 @@
 !registration_submission.py
 !registration_api.py
 !serve_production.py
+!mail_worker.py

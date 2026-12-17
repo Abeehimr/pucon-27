@@ -13,7 +13,7 @@ env_file="$shared/.env.production"
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 usage() {
-    printf '%s\n' 'Usage: production-db.sh backup|list|logs|status|restore BACKUP|promote RESTORE|install-cron|admin-link'
+    printf '%s\n' 'Usage: production-db.sh backup|list|logs|status|restore BACKUP|promote RESTORE|install-cron|admin-link|test-mail EMAIL|resume-mail'
 }
 [[ $project == pucon-production || $project =~ ^pucon-production-test-[a-f0-9]{8}$ ]] || fail 'Invalid production project.'
 valid_id() { [[ $1 =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]{8}$ ]]; }
@@ -38,11 +38,12 @@ case "$action" in
         printf 'Production release: %s\n' "$(readlink "$root/current" 2>/dev/null || printf 'not yet deployed')"
         printf 'Latest successful backup: %s\n' "$(list_backups | sort | tail -n 1)"
         printf 'Maintenance log: %s\n' "$log"
+        if [[ -f $shared/mail-paused ]]; then printf 'Mail delivery is paused after a restore operation.\n'; fi
         if [[ -f $log ]]; then tail -n 3 "$log"; fi
         exit 0 ;;
     scheduled)
         [[ $(TZ=Asia/Karachi date +%H) == 03 ]] || exit 0 ;;
-    backup|restore|promote|install-cron|apply-release|admin-link) ;;
+    backup|restore|promote|install-cron|apply-release|admin-link|test-mail|resume-mail) ;;
     *) usage >&2; exit 2 ;;
 esac
 
@@ -73,11 +74,13 @@ fi
 [[ $(stat -c %a "$env_file") == 600 || $(stat -c %a "$env_file") == 400 ]] ||
     fail 'Set .env.production permissions to 600.'
 export PUCON_ADMIN_DB_PASSWORD_FILE="$shared/admin-db-password"
+export PUCON_MAIL_DB_PASSWORD_FILE="$shared/mail-db-password"
+export PUCON_SMTP_PASSWORD_FILE="$shared/smtp-password"
 export COMPOSE_PROJECT_NAME="$project"
 release=''
 preview=false
 compose_base() {
-    docker compose -p "$project" --env-file "$env_file" --env-file "$release/runtime.env" \
+    docker compose -p "$project" --profile mail --env-file "$env_file" --env-file "$release/runtime.env" \
         -f "$release/compose.yaml" -f "$release/compose.prod.yaml" "$@"
 }
 compose() {
@@ -143,15 +146,15 @@ credentials() {
     admin_db=$(config_environment PUCON_ADMIN_DB_NAME)
     [[ ${db_name:-pucon} == pucon && ${admin_db:-pucon} == pucon ]] || fail 'The production database name is pucon.'
 }
-admin_secret() {
+write_secret() {
     local temporary
-    temporary=$(mktemp "$shared/.admin-password-XXXXXXXX")
-    printf '%s\n' "$admin_password" > "$temporary"
+    temporary=$(mktemp "$shared/.password-XXXXXXXX")
+    printf '%s\n' "$2" > "$temporary"
     chmod 0444 "$temporary"
-    mv -f "$temporary" "$PUCON_ADMIN_DB_PASSWORD_FILE"
+    mv -f "$temporary" "$1"
 }
 psql_db() {
-    compose exec -T db sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 "$@"' sh "$@"
+    compose exec -T -e PUCON_MAIL_DB_PASSWORD db sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 "$@"' sh "$@"
 }
 provision_roles() {
     # PostgreSQL quotes passwords before evaluating the role DDL.
@@ -159,7 +162,7 @@ provision_roles() {
 \getenv api_password PUCON_PUBLIC_DB_PASSWORD
 \getenv admin_password PUCON_ADMIN_DB_PASSWORD
 SELECT format('CREATE ROLE %I NOLOGIN', role_name)
-FROM (VALUES ('pucon_public'), ('pucon_admin')) AS roles(role_name)
+FROM (VALUES ('pucon_public'), ('pucon_admin'), ('pucon_mail')) AS roles(role_name)
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = role_name) \gexec
 SELECT format('ALTER ROLE pucon_public LOGIN PASSWORD %L', :'api_password') \gexec
 SELECT format('ALTER ROLE pucon_admin LOGIN PASSWORD %L', :'admin_password') \gexec
@@ -171,6 +174,35 @@ provision_production_roles() {
 }
 run_migrations() {
     PGPASSWORD="$db_password" compose run -T --rm --no-deps -e PGUSER=pucon -e PGPASSWORD api python -m migrate
+}
+
+mail_enabled() {
+    local enabled
+    enabled=$(config_environment PUCON_MAIL_ENABLED)
+    [[ $enabled == true ]]
+}
+
+mail_secrets() {
+    local mail_db_password=$1 smtp_password
+    smtp_password=$(config_environment PUCON_SMTP_PASSWORD)
+    [[ ${#mail_db_password} -ge 16 &&
+       $mail_db_password != "$db_password" && $mail_db_password != "$public_password" &&
+       $mail_db_password != "$admin_password" && -n $smtp_password && $mail_db_password != "$smtp_password" ]] ||
+        fail 'Set a distinct mail database password and an SMTP app password in .env.production.'
+    write_secret "$PUCON_MAIL_DB_PASSWORD_FILE" "$mail_db_password"
+    write_secret "$PUCON_SMTP_PASSWORD_FILE" "$smtp_password"
+}
+
+start_mail() {
+    local mail_db_password
+    mail_db_password=$(config_environment PUCON_MAIL_DB_PASSWORD)
+    mail_secrets "$mail_db_password"
+    PUCON_MAIL_DB_PASSWORD="$mail_db_password" psql_db <<'SQL'
+\getenv mail_password PUCON_MAIL_DB_PASSWORD
+SELECT format('ALTER ROLE pucon_mail LOGIN PASSWORD %L', :'mail_password') \gexec
+SQL
+    compose run -T --rm --no-deps mail python -m mail_worker --check
+    compose up -d --no-deps --no-build --wait --force-recreate mail
 }
 
 backup_id=''
@@ -231,7 +263,7 @@ take_backup() (
     running=$(compose ps --status running --services)
     local service
     while IFS= read -r service; do
-        if [[ $service == api || $service == admin ]]; then paused+=("$service"); fi
+        if [[ $service == api || $service == admin || $service == mail ]]; then paused+=("$service"); fi
     done <<< "$running"
     if (( ${#paused[@]} )); then compose stop "${paused[@]}" >&2; fi
     compose exec -T db sh -ec 'export PGPASSWORD="$POSTGRES_PASSWORD"; exec pg_dump -h 127.0.0.1 -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$temporary/database.dump"
@@ -312,7 +344,7 @@ PYTHON
     compose config --quiet
     compose build frontend api admin
     if [[ $mode == --initialize ]]; then
-        admin_secret
+        write_secret "$PUCON_ADMIN_DB_PASSWORD_FILE" "$admin_password"
         compose up -d --wait db
         run_migrations
         provision_roles provision_production_roles
@@ -321,7 +353,7 @@ PYTHON
         current_backup=$(take_backup true)
         printf 'Pre-deploy backup: %s\n' "$current_backup"
         select_release "$target"
-        admin_secret
+        write_secret "$PUCON_ADMIN_DB_PASSWORD_FILE" "$admin_password"
         run_migrations
     fi
     if ! compose up -d --no-deps --no-build --wait frontend api admin || ! readiness; then
@@ -335,6 +367,7 @@ PYTHON
     rm -f "$shared/initializing"
     note "Verified and activated $id"
     printf 'Active release: %s\n' "$id"
+    if [[ ! -f $shared/mail-paused ]] && mail_enabled; then start_mail; fi
 }
 
 stage_psql() {
@@ -401,6 +434,7 @@ promote_restore() {
     (load_volumes "$staged/volumes")
     rescue=$(take_backup true)
     printf 'Pre-promotion backup: %s\n' "$rescue"
+    touch "$shared/mail-paused"
     cp "$old_state" "$staged/previous-volumes"
     compose stop frontend api admin db
     local ok=false
@@ -408,6 +442,7 @@ promote_restore() {
         load_volumes "$staged/volumes" &&
         compose up -d --wait db &&
         run_migrations &&
+        psql_db -c "UPDATE public.registration_mail SET state = 'failed', last_error = 'RestoreReview' WHERE state = 'queued'" &&
         compose up -d --no-deps --no-build --wait frontend api admin &&
         readiness
     ); then
@@ -440,6 +475,20 @@ current_release
 case "$action" in
     backup) take_backup ;;
     admin-link) compose exec -T admin python local_admin.py --launch-link ;;
+    test-mail)
+        [[ $# -eq 2 ]] || { usage >&2; exit 2; }
+        credentials
+        mail_db_password=$(config_environment PUCON_MAIL_DB_PASSWORD)
+        mail_secrets "$mail_db_password"
+        compose run -T --rm --no-deps mail python -m mail_worker --test "$2"
+        ;;
+    resume-mail)
+        mail_enabled || fail 'Set PUCON_MAIL_ENABLED=true in .env.production.'
+        credentials
+        start_mail
+        rm -f -- "$shared/mail-paused"
+        note 'Mail delivery resumed'
+        ;;
     scheduled)
         day=$(TZ=Asia/Karachi date +%F)
         if [[ ! -f $shared/latest-cron-day ]] || [[ $(cat "$shared/latest-cron-day") != "$day" ]]; then

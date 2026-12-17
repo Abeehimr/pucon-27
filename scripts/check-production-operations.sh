@@ -99,6 +99,7 @@ prepare "$second"
 "$ops" apply-release "$second"
 [[ $(cat "$root/shared/active-volumes") == "$volumes" ]]
 [[ $(psql_fixture -Atc 'SELECT count(*) FROM registrations') == 1 ]]
+[[ $(psql_fixture -Atc 'SELECT state FROM registration_mail') == queued ]]
 grep -Fq "$second" <(readlink "$root/current")
 count_before=$("$ops" list | wc -l)
 mkdir "$root/docker-fault"
@@ -124,7 +125,23 @@ psql_fixture -c "UPDATE participant_cards SET full_name = 'Changed after backup'
 printf 'PROMOTE\n' | "$ops" promote "$staged"
 [[ $(cat "$root/shared/active-volumes") != "$volumes" ]]
 [[ $(psql_fixture -Atc 'SELECT full_name FROM participant_cards') == 'Fixture Captain' ]]
+[[ -f $root/shared/mail-paused ]]
+[[ $(psql_fixture -Atc "SELECT state FROM registration_mail WHERE last_error = 'RestoreReview'") == failed ]]
 active exec -T api sh -ec 'test -s "$PUCON_RECEIPT_DIR/$1"' sh "$receipt"
+
+cat >> "$root/shared/.env.production" <<'ENV'
+PUCON_MAIL_ENABLED=true
+PUCON_MAIL_DB_PASSWORD=fixture-mail-db-not-for-production
+PUCON_SMTP_FROM_EMAIL=sender@example.invalid
+PUCON_SMTP_FROM_NAME='PUCON Fixture'
+PUCON_SMTP_HOST=127.0.0.1
+PUCON_SMTP_PASSWORD=local-test-only
+PUCON_SUPPORT_CONTACT=support@example.invalid
+ENV
+"$ops" resume-mail
+[[ ! -e $root/shared/mail-paused ]]
+[[ $(active --profile mail ps --status running --services mail) == mail ]]
+[[ $(psql_fixture -Atc 'SELECT state FROM registration_mail') == failed ]]
 
 old=20000101T000000Z-aabbccdd
 mkdir "$root/backups/$old"
@@ -132,6 +149,7 @@ cp "$root/backups/$backup/SHA256SUMS" "$root/backups/$old/"
 touch -d '8 days ago' "$root/backups/$old"
 "$ops" backup >/dev/null
 [[ ! -e $root/backups/$old ]]
+[[ $(active --profile mail ps --status running --services mail) == mail ]]
 "$ops" status
 
 mkdir "$root/bin"

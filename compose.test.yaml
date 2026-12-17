@@ -1,4 +1,8 @@
 services:
+  db:
+    # Disposable fixtures can avoid host disk sync delays without changing production durability.
+    command: ["postgres", "-c", "fsync=off"]
+
   api:
     ports: !reset []
     environment:

@@ -62,6 +62,24 @@ When `pucon.pucit.edu.pk` resolves to fydp, copy [pucon.Caddyfile](deploy/pucon.
 
 For admin, forward the loopback port over SSH. With the default 8765, run `ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 ibarheem@fydp.pucit.edu.pk`. From the server, issue a link with `~/Documents/pucon-27/current/scripts/production-db.sh admin-link`. Open it within five minutes.
 
+### Captain email
+
+Set these values in the server's private `shared/.env.production`. Add the Gmail app password and a distinct random mail database password directly on fydp. The deploy script mounts both passwords as files only in the mail worker.
+
+```dotenv
+PUCON_MAIL_ENABLED=false
+PUCON_MAIL_DB_PASSWORD=
+PUCON_SMTP_HOST=smtp.gmail.com
+PUCON_SMTP_PORT=465
+PUCON_SMTP_FROM_EMAIL=ibraheemkureshi@gmail.com
+PUCON_SMTP_FROM_NAME=PUCON
+PUCON_SMTP_PASSWORD=
+```
+
+From `~/Documents/pucon-27/current`, run `./scripts/production-db.sh test-mail ORGANIZER_EMAIL` and check the inbox. Set `PUCON_MAIL_ENABLED=true` and run `./scripts/production-db.sh resume-mail` to start the worker. Rotate the app password by editing the env file, sending another test, and running `resume-mail` again.
+
+In the admin registration page, expand **Captain emails**. A pending entry offers **Send payment rejection email**. Failed messages can be retried, and **Accepted by SMTP** means the mail server accepted the message.
+
 ### Backup and restore on fydp
 
 ```bash
@@ -75,13 +93,15 @@ cd ~/Documents/pucon-27/current
 ./scripts/production-db.sh promote RESTORE_ID
 ```
 
-Cron checks Pakistan time and takes one successful paired backup during the 03:00 hour. PostgreSQL and receipts are captured while the API and admin writers are paused. Completed backups older than 168 hours are pruned after a successful backup. `list` shows backup IDs and `logs` shows the recent private maintenance log.
+Cron checks Pakistan time and takes one successful paired backup during the 03:00 hour. PostgreSQL and receipts are captured while the API, admin and mail worker are paused. Completed backups older than 168 hours are pruned after a successful backup. `list` shows backup IDs and `logs` shows the recent private maintenance log.
 
 `restore` validates and restores the archive into separate volumes. `promote` requires typing `PROMOTE`, backs up the current data, and checks the restored pair before marking it active. The previous volumes stay available and the pre-promotion backup can be restored with the same commands. Keep the original production env available for any recovery.
+
+After promotion the mail worker stays paused. Previously queued messages show **Review after restore**. Check the sender mailbox before retrying individual messages, then run `./scripts/production-db.sh resume-mail` when ready. SMTP acceptance and the database update are separate, so an interruption between them can also leave a message eligible for retry.
 
 ## Checks
 
 - Frontend: `PUCON_API_ORIGIN=https://pucon.fixture.invalid npm run build && npm test`.
 - Backend: `python3 -m unittest discover -s backend`. Admin: `uv run --no-project --with-requirements admin/requirements.txt python -m unittest discover -s admin`.
-- Docker: `./scripts/check-production.sh` exercises Caddy HTTPS, registration, reporting and admin. `./scripts/check-production-operations.sh` exercises the preview, fresh deployment, repeat deploy, backup, retention and paired restore. The other `scripts/check-*.sh` commands run component checks with disposable databases and volumes.
+- Docker: `./scripts/check-registrations.sh` exercises registration and a local TLS inbox. `./scripts/check-production.sh` exercises Caddy HTTPS, registration, reporting and admin. `./scripts/check-production-operations.sh` exercises upgrades, paired restore and the mail hold.
 - Dependencies: update the backend pins with `uv pip compile --python-version 3.13 --python-platform linux backend/requirements.in -o backend/requirements.txt`, then rebuild and retest.

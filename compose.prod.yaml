@@ -50,6 +50,30 @@ services:
     networks:
       - admin-db
 
+  mail:
+    image: ${PUCON_API_IMAGE:?Set PUCON_API_IMAGE to a release tag}
+    profiles: [mail]
+    command: ["python", "-m", "mail_worker"]
+    restart: unless-stopped
+    stop_grace_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: ${PUCON_DB_NAME:-pucon}
+      PGUSER: pucon_mail
+      PUCON_MAIL_DB_PASSWORD_FILE: /run/secrets/pucon_mail_db_password
+      PUCON_SMTP_PASSWORD_FILE: /run/secrets/pucon_smtp_password
+      PUCON_SMTP_FROM_EMAIL: ${PUCON_SMTP_FROM_EMAIL:-}
+      PUCON_SMTP_FROM_NAME: ${PUCON_SMTP_FROM_NAME:-PUCON}
+      PUCON_SMTP_HOST: ${PUCON_SMTP_HOST:-smtp.gmail.com}
+      PUCON_SMTP_PORT: ${PUCON_SMTP_PORT:-465}
+      PUCON_SUPPORT_CONTACT: ${PUCON_SUPPORT_CONTACT:-}
+    secrets:
+      - pucon_mail_db_password
+      - pucon_smtp_password
+
 networks:
   proxy:
     external: true
@@ -65,3 +89,7 @@ volumes:
 secrets:
   pucon_admin_db_password:
     file: ${PUCON_ADMIN_DB_PASSWORD_FILE:?Set PUCON_ADMIN_DB_PASSWORD_FILE to the mounted secret path}
+  pucon_mail_db_password:
+    file: ${PUCON_MAIL_DB_PASSWORD_FILE:-/dev/null}
+  pucon_smtp_password:
+    file: ${PUCON_SMTP_PASSWORD_FILE:-/dev/null}

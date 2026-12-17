@@ -18,6 +18,7 @@
 - `012` adds exact-CNIC lookup, audited bulk state changes and permanent deletion of cancelled registrations. Deleted submission keys prevent retrying a deleted entry. A private queue tracks receipt cleanup.
 
 - `013` adds admin-only participant UUID lookup by exact CNIC digest, including cards without a registration.
+- `014` adds `registration_mail`, which queues notices on submission and payment confirmation and supports admin-triggered rejection and retry. `pucon_mail` can read and update the queue and read the captain address through a restricted view.
 
 ## Data and access
 
@@ -25,5 +26,3 @@
 - A registration links a module and captain to ordered participant memberships and one payment. It keeps an immutable bill in integer paisa. Active captain and roster indexes prevent duplicates, and an idempotency key protects retries.
 - Payment records store the transfer details and opaque receipt reference. The image lives in the private volume. Keep receipt and database backups paired.
 - `pucon_public` uses bounded registration operations. `pucon_admin` uses private views and audited mutations. The owner applies migrations. Timestamps are stored with time zone and organizer date filters use Pakistan time.
-
-V3-D will add email delivery and retry records.

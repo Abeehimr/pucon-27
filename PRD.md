@@ -13,6 +13,8 @@ PUCON is the FCIT, University of the Punjab computing convention. The responsive
 
 Analytics is the private admin landing page. Dedicated pages support module and discount settings, registration and receipt review, payment confirmation, participant and roster corrections, audit history, and filtered analytics and CSV. Preserve original bills and receipts. Record reasons for reversals and cancellations. The standard CSV has one row per registration and excludes CNIC and receipt references.
 
+Email the captain automatically after submission and payment confirmation. From a pending registration, an organizer can send a standard payment rejection email that asks the captain to contact PUCON support. This leaves the entry pending. Registration review shows email delivery status and allows a failed message to be retried.
+
 ## Release
 
 Keep registration closed until organizers approve launch. Check the public flow on mobile and desktop and verify that admin changes reach public registration. See [todo.md](todo.md) for remaining verification, V3 workstreams and full-CNIC export.

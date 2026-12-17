@@ -98,8 +98,10 @@
 
 ### V3-D · Email notifications
 
-- [ ] Queue submission and confirmation emails, track delivery, and handle automatic retries and manual resend.
-- [ ] Test with a local inbox and verify delivery through organization SMTP on port 465.
+- [x] Queue submission and confirmation emails, add manual rejection and retry, and show delivery status.
+- [x] Configure the sender address and name through the production env and hold restored email jobs for review.
+- [x] Verify all three messages with the local TLS inbox.
+- [ ] Send a test to an organizer-controlled inbox through Gmail on port 465 before enabling the worker on fydp.
 
 ### Deferred admin export
 

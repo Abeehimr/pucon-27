@@ -7,6 +7,7 @@ from email.message import EmailMessage
 import logging
 import os
 from pathlib import Path
+import signal
 import smtplib
 import ssl
 import sys
@@ -118,9 +119,14 @@ async def run(check=False):
         if check:
             await connection.fetchval("SELECT count(*) FROM public.registration_mail WHERE false")
             return
-        while True:
+        stopping = asyncio.Event()
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stopping.set)
+        while not stopping.is_set():
             if not await deliver_one(connection, settings, smtp_password):
-                await asyncio.sleep(2)
+                try:
+                    await asyncio.wait_for(stopping.wait(), timeout=2)
+                except TimeoutError:
+                    pass
     finally:
         await connection.close()
 
@@ -128,7 +134,17 @@ async def run(check=False):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     try:
-        asyncio.run(run("--check" in sys.argv[1:]))
-    except (KeyError, OSError, ValueError, asyncpg.PostgresError) as error:
+        if len(sys.argv) == 3 and sys.argv[1] == "--test":
+            settings = MailSettings.load()
+            email = EmailMessage()
+            email["From"] = settings.sender
+            email["To"] = Address(addr_spec=sys.argv[2])
+            email["Subject"] = "PUCON | SMTP test"
+            email.set_content("PUCON SMTP is configured for registration emails.")
+            send(settings, secret("PUCON_SMTP_PASSWORD_FILE"), email)
+            print("SMTP accepted the test email. Check the destination inbox.")
+        else:
+            asyncio.run(run(sys.argv[1:] == ["--check"]))
+    except (KeyError, OSError, ValueError, asyncpg.PostgresError, smtplib.SMTPException) as error:
         log.error("Mail worker unavailable: %s", type(error).__name__)
         raise SystemExit(1) from None
