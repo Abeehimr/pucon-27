@@ -7,10 +7,11 @@ from email.headerregistry import Address
 from email.parser import BytesParser
 import os
 import ssl
+from unittest.mock import patch
 
 import asyncpg
 
-from mail_worker import MailSettings, deliver_one
+from mail_worker import MailConfigurationError, MailSettings, deliver_one
 
 
 @asynccontextmanager
@@ -63,6 +64,18 @@ async def inbox():
 
 async def verify():
     assert os.environ["PGDATABASE"] == "pucon_cards_test"
+    with patch.dict(os.environ, {
+        "PUCON_SMTP_FROM_NAME": "PUCON Fixture",
+        "PUCON_SMTP_FROM_EMAIL": "sender@example.invalid",
+        "PUCON_SUPPORT_CONTACT": "",
+    }):
+        try:
+            MailSettings.load()
+        except MailConfigurationError as error:
+            assert "PUCON_SUPPORT_CONTACT" in str(error)
+        else:
+            raise AssertionError("Missing support contact was accepted.")
+
     owner = await asyncpg.connect(timeout=5)
     worker = None
     try:

@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
+from email.errors import HeaderParseError
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
@@ -25,6 +26,20 @@ notices = {
 }
 
 
+class MailConfigurationError(ValueError):
+    """A configuration error whose message is safe to print."""
+
+
+def mailbox(value, field, display_name=""):
+    try:
+        address = Address(display_name, addr_spec=value.strip())
+    except (HeaderParseError, ValueError, IndexError):
+        raise MailConfigurationError(f"Set {field} to a valid email address.") from None
+    if not address.username or not address.domain:
+        raise MailConfigurationError(f"Set {field} to a valid email address.")
+    return address
+
+
 @dataclass(frozen=True)
 class MailSettings:
     sender: Address
@@ -34,18 +49,32 @@ class MailSettings:
 
     @classmethod
     def load(cls):
-        sender = Address(os.environ["PUCON_SMTP_FROM_NAME"], addr_spec=os.environ["PUCON_SMTP_FROM_EMAIL"])
-        support = os.environ["PUCON_SUPPORT_CONTACT"].strip()
-        port = int(os.environ.get("PUCON_SMTP_PORT", "465"))
-        if not sender.display_name.strip() or not support or not 1 <= port <= 65535:
-            raise ValueError("Incomplete mail settings")
-        return cls(sender, os.environ.get("PUCON_SMTP_HOST", "smtp.gmail.com"), port, support)
+        name = os.getenv("PUCON_SMTP_FROM_NAME", "").strip()
+        if not name or "\r" in name or "\n" in name:
+            raise MailConfigurationError("Set PUCON_SMTP_FROM_NAME to a single-line sender name.")
+        sender = mailbox(os.getenv("PUCON_SMTP_FROM_EMAIL", ""), "PUCON_SMTP_FROM_EMAIL", name)
+        support = os.getenv("PUCON_SUPPORT_CONTACT", "").strip()
+        if not support:
+            raise MailConfigurationError("Set PUCON_SUPPORT_CONTACT so captains can contact PUCON.")
+        try:
+            port = int(os.getenv("PUCON_SMTP_PORT", "465"))
+        except ValueError:
+            port = 0
+        if not 1 <= port <= 65535:
+            raise MailConfigurationError("Set PUCON_SMTP_PORT to a port between 1 and 65535.")
+        host = os.getenv("PUCON_SMTP_HOST", "smtp.gmail.com").strip()
+        if not host:
+            raise MailConfigurationError("Set PUCON_SMTP_HOST to the SMTP hostname.")
+        return cls(sender, host, port, support)
 
 
 def secret(name):
-    value = Path(os.environ[name]).read_text(encoding="utf-8").rstrip("\r\n")
+    try:
+        value = Path(os.environ[name]).read_text(encoding="utf-8").rstrip("\r\n")
+    except (KeyError, OSError, UnicodeError):
+        raise MailConfigurationError(f"Check the secret mounted at {name}.") from None
     if not value:
-        raise ValueError("Empty mail secret")
+        raise MailConfigurationError(f"The secret mounted at {name} is empty.")
     return value
 
 
@@ -151,7 +180,7 @@ if __name__ == "__main__":
             settings = MailSettings.load()
             email = EmailMessage()
             email["From"] = settings.sender
-            email["To"] = Address(addr_spec=sys.argv[2])
+            email["To"] = mailbox(sys.argv[2], "the test recipient")
             email["Subject"] = "PUCON | SMTP test"
             email["Date"] = formatdate(usegmt=True)
             email["Message-ID"] = make_msgid(domain="pucon.pucit.edu.pk")
@@ -160,6 +189,9 @@ if __name__ == "__main__":
             print("SMTP accepted the test email. Check the destination inbox.")
         else:
             asyncio.run(run(sys.argv[1:] == ["--check"]))
+    except MailConfigurationError as error:
+        log.error("%s", error)
+        raise SystemExit(1) from None
     except (KeyError, OSError, ValueError, asyncpg.PostgresError, smtplib.SMTPException) as error:
         log.error("Mail worker unavailable: %s", type(error).__name__)
         raise SystemExit(1) from None
