@@ -442,7 +442,7 @@ promote_restore() {
         load_volumes "$staged/volumes" &&
         compose up -d --wait db &&
         run_migrations &&
-        psql_db -c "UPDATE public.registration_mail SET state = 'failed', last_error = 'RestoreReview' WHERE state = 'queued'" &&
+        psql_db -c "UPDATE public.registration_mail SET state = 'failed', last_error = 'RestoreReview' WHERE state IN ('queued', 'sending')" &&
         compose up -d --no-deps --no-build --wait frontend api admin &&
         readiness
     ); then

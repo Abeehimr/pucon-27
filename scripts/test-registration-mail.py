@@ -17,6 +17,8 @@ from mail_worker import MailSettings, deliver_one
 async def inbox():
     delivered = []
     responses = [451, 550]
+    sending = asyncio.Event()
+    resume = asyncio.Event()
 
     async def receive(reader, writer):
         async def reply(line):
@@ -40,6 +42,9 @@ async def inbox():
                     payload = bytearray()
                     while (line := await reader.readline()) and line != b".\r\n":
                         payload.extend(line)
+                    if not sending.is_set():
+                        sending.set()
+                        await resume.wait()
                     code = responses.pop(0) if responses else 250
                     if code == 250:
                         delivered.append(BytesParser(policy=policy.default).parsebytes(payload))
@@ -53,7 +58,7 @@ async def inbox():
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(os.environ["SSL_CERT_FILE"])
     async with await asyncio.start_server(receive, "127.0.0.1", 0, ssl=context) as server:
-        yield server.sockets[0].getsockname()[1], delivered
+        yield server.sockets[0].getsockname()[1], delivered, sending, resume
 
 
 async def verify():
@@ -83,10 +88,17 @@ async def verify():
         assert await owner.fetchval("SELECT status FROM registrations WHERE id = $1", rejection) == "pending"
         assert await owner.fetchval("SELECT count(*) FROM registration_mail WHERE registration_id = $1", cancelled) == 1
 
-        async with inbox() as (port, messages):
+        async with inbox() as (port, messages, sending, resume):
             settings = MailSettings(Address("PUCON Fixture", addr_spec="pucon@example.invalid"),
                                     "localhost", port, "support@example.invalid")
-            assert await deliver_one(worker, settings, "fixture")
+            first_send = asyncio.create_task(deliver_one(worker, settings, "fixture"))
+            try:
+                await asyncio.wait_for(sending.wait(), timeout=10)
+                async with owner.transaction():
+                    assert await owner.fetchval("SELECT true FROM registration_mail WHERE state = 'sending' FOR UPDATE NOWAIT")
+            finally:
+                resume.set()
+                assert await first_send
             transient = await owner.fetchrow("SELECT id, state, next_attempt_at FROM registration_mail WHERE attempts = 1")
             assert transient["state"] == "queued" and not messages
             assert transient["next_attempt_at"] > await owner.fetchval("SELECT clock_timestamp()")

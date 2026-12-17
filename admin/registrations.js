@@ -1,7 +1,7 @@
 const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' });
 const amount = paisa => currency.format(paisa / 100);
 const mailKinds = {submitted: 'Registration received', confirmed: 'Payment confirmed', rejected: 'Payment rejection'};
-const mailStates = {queued: 'Queued', accepted: 'Accepted by SMTP', failed: 'Failed', superseded: 'Superseded'};
+const mailStates = {queued: 'Queued', sending: 'Sending', accepted: 'Accepted by SMTP', failed: 'Failed', superseded: 'Superseded'};
 
 async function request(path, method = 'GET', body) {
   const response = await fetch('/api/registrations' + path, {

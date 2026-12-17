@@ -76,8 +76,12 @@ def send(settings, password, email):
 
 
 async def deliver_one(connection, settings, password):
+    # An interrupted send may already have reached SMTP. Leave its retry to an organizer.
+    await connection.execute("""
+        UPDATE public.registration_mail SET state = 'failed', last_error = 'Interrupted'
+        WHERE state = 'sending' AND next_attempt_at <= clock_timestamp()
+    """)
     async with connection.transaction():
-        # Keep the claim and result in one transaction so a second worker cannot claim this job.
         job = await connection.fetchrow("""
             SELECT job.id, job.registration_id, job.kind, job.attempts, recipient.email, recipient.module_slug
             FROM public.registration_mail job
@@ -87,30 +91,37 @@ async def deliver_one(connection, settings, password):
         """)
         if job is None:
             return False
-        try:
-            email = message(settings, job)
-            await asyncio.to_thread(send, settings, password, email)
-        except (smtplib.SMTPException, OSError, ValueError) as error:
-            code = getattr(error, "smtp_code", None)
-            if isinstance(error, smtplib.SMTPRecipientsRefused):
-                code = next(iter(error.recipients.values()))[0]
-            permanent = isinstance(error, (ValueError, ssl.SSLCertVerificationError)) or (code is not None and code >= 500)
-            attempts = job["attempts"]
-            retry = retry_minutes[attempts] if not permanent and attempts < len(retry_minutes) else 0
-            await connection.execute("""
-                UPDATE public.registration_mail
-                SET state = $2, attempts = attempts + 1, last_error = $3,
-                    next_attempt_at = clock_timestamp() + make_interval(mins => $4)
-                WHERE id = $1
-            """, job["id"], "queued" if retry else "failed", type(error).__name__, retry)
-            log.warning("Mail job %s: %s%s", job["id"], type(error).__name__, " (retry queued)" if retry else "")
-        else:
-            await connection.execute("""
-                UPDATE public.registration_mail
-                SET state = 'accepted', attempts = attempts + 1, accepted_at = clock_timestamp(), last_error = NULL
-                WHERE id = $1
-            """, job["id"])
-        return True
+        lease = await connection.fetchval("""
+            UPDATE public.registration_mail
+            SET state = 'sending', attempts = attempts + 1, next_attempt_at = clock_timestamp() + interval '2 minutes'
+            WHERE id = $1
+            RETURNING next_attempt_at
+        """, job["id"])
+
+    try:
+        email = message(settings, job)
+        await asyncio.to_thread(send, settings, password, email)
+    except (smtplib.SMTPException, OSError, ValueError) as error:
+        code = getattr(error, "smtp_code", None)
+        if isinstance(error, smtplib.SMTPRecipientsRefused):
+            code = next(iter(error.recipients.values()))[0]
+        permanent = isinstance(error, (ValueError, ssl.SSLCertVerificationError)) or (code is not None and code >= 500)
+        attempts = job["attempts"]
+        retry = retry_minutes[attempts] if not permanent and attempts < len(retry_minutes) else 0
+        await connection.execute("""
+            UPDATE public.registration_mail
+            SET state = $2, last_error = $3, next_attempt_at = clock_timestamp() + make_interval(mins => $4)
+            WHERE id = $1 AND state = 'sending' AND next_attempt_at = $5
+        """, job["id"], "queued" if retry else "failed", type(error).__name__, retry, lease)
+        log.warning("Mail job %s: %s%s", job["id"], type(error).__name__, " (retry queued)" if retry else "")
+    else:
+        await connection.execute("""
+            UPDATE public.registration_mail
+            SET state = CASE WHEN state = 'sending' THEN 'accepted' ELSE state END,
+                accepted_at = clock_timestamp(), last_error = NULL
+            WHERE id = $1 AND state IN ('sending', 'superseded') AND next_attempt_at = $2
+        """, job["id"], lease)
+    return True
 
 
 async def run(check=False):

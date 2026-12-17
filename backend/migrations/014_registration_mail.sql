@@ -11,7 +11,7 @@ CREATE TABLE public.registration_mail (
     registration_id uuid NOT NULL REFERENCES public.registrations(id) ON DELETE CASCADE,
     captain_id bigint NOT NULL REFERENCES public.participant_cards(id),
     kind text NOT NULL CHECK (kind IN ('submitted', 'confirmed', 'rejected')),
-    state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'accepted', 'failed', 'superseded')),
+    state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'sending', 'accepted', 'failed', 'superseded')),
     attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     next_attempt_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -20,7 +20,7 @@ CREATE TABLE public.registration_mail (
 );
 
 CREATE INDEX registration_mail_entry_idx ON public.registration_mail (registration_id);
-CREATE INDEX registration_mail_ready_idx ON public.registration_mail (next_attempt_at) WHERE state = 'queued';
+CREATE INDEX registration_mail_ready_idx ON public.registration_mail (next_attempt_at) WHERE state IN ('queued', 'sending');
 CREATE UNIQUE INDEX registration_mail_once_idx ON public.registration_mail (registration_id, kind)
     WHERE kind IN ('submitted', 'rejected');
 
@@ -32,7 +32,7 @@ BEGIN
         VALUES (NEW.id, NEW.captain_id, 'submitted');
     ELSIF NEW.status <> OLD.status THEN
         UPDATE public.registration_mail SET state = 'superseded'
-        WHERE registration_id = NEW.id AND state IN ('queued', 'failed')
+        WHERE registration_id = NEW.id AND state IN ('queued', 'sending', 'failed')
             AND (kind = 'confirmed' OR (kind = 'rejected' AND NEW.status <> 'pending'));
         IF NEW.status = 'confirmed' THEN
             INSERT INTO public.registration_mail (registration_id, captain_id, kind)
