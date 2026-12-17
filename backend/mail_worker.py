@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass
 from email.headerregistry import Address
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 import logging
 import os
 from pathlib import Path
@@ -54,6 +55,7 @@ def message(settings, job):
     email["From"] = settings.sender
     email["To"] = Address(addr_spec=job["email"])
     email["Subject"] = f"PUCON | {subject}"
+    email["Date"] = formatdate(usegmt=True)
     email["Message-ID"] = f"<{job['id']}@pucon.pucit.edu.pk>"
     module = job["module_slug"].replace("-", " ").title()
     email.set_content(
@@ -140,6 +142,8 @@ if __name__ == "__main__":
             email["From"] = settings.sender
             email["To"] = Address(addr_spec=sys.argv[2])
             email["Subject"] = "PUCON | SMTP test"
+            email["Date"] = formatdate(usegmt=True)
+            email["Message-ID"] = make_msgid(domain="pucon.pucit.edu.pk")
             email.set_content("PUCON SMTP is configured for registration emails.")
             send(settings, secret("PUCON_SMTP_PASSWORD_FILE"), email)
             print("SMTP accepted the test email. Check the destination inbox.")
