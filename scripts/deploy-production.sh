@@ -23,7 +23,7 @@ suffix=$(python3 -c 'import secrets; print(secrets.token_hex(4))')
 release="${revision:0:12}-$stamp-$suffix"
 bundle=$(mktemp)
 trap 'rm -f -- "$bundle"' EXIT
-git archive --format=tar.gz "$revision" > "$bundle"
+git -c tar.umask=0022 archive --format=tar.gz "$revision" > "$bundle"
 checksum=$(sha256sum "$bundle")
 checksum=${checksum%% *}
 
@@ -41,7 +41,8 @@ trap 'rm -rf -- "$incoming"' EXIT
 cat > "$incoming/release.tar.gz"
 printf '%s  %s\n' "$checksum" "$incoming/release.tar.gz" | sha256sum -c --status
 mkdir "$incoming/source"
-tar -xzf "$incoming/release.tar.gz" -C "$incoming/source" --no-same-owner
+# Docker copies these modes into images that run under unprivileged users.
+tar -xzf "$incoming/release.tar.gz" -C "$incoming/source" --no-same-owner --same-permissions
 printf 'PUCON_API_IMAGE=pucon-api:%s\nPUCON_FRONTEND_IMAGE=pucon-web:%s\nPUCON_ADMIN_IMAGE=pucon-admin:%s\n' \
     "$release" "$release" "$release" > "$incoming/source/runtime.env"
 mv -T --no-clobber "$incoming/source" "$releases/$release"
