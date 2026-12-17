@@ -1,5 +1,7 @@
 const currency = new Intl.NumberFormat('en-PK', { style: 'currency', currency: 'PKR' });
 const amount = paisa => currency.format(paisa / 100);
+const mailKinds = {submitted: 'Registration received', confirmed: 'Payment confirmed', rejected: 'Payment rejection'};
+const mailStates = {queued: 'Queued', accepted: 'Accepted by SMTP', failed: 'Failed', superseded: 'Superseded'};
 
 async function request(path, method = 'GET', body) {
   const response = await fetch('/api/registrations' + path, {
@@ -41,6 +43,7 @@ export function adminRegistrations() {
   const payment = find('#payment-correction');
   const transition = find('#payment-status-form');
   const confirm = find('#confirm-payment');
+  const rejection = find('#send-payment-rejection');
   const roster = find('#roster-correction');
   const cardSearch = find('#card-search');
   const results = find('#card-results');
@@ -117,6 +120,30 @@ export function adminRegistrations() {
     transition.querySelector('[value="reverse"]').disabled = data.status !== 'confirmed';
     actions.hidden = data.status === 'cancelled';
 
+    const emails = find('#registration-mail');
+    emails.replaceChildren();
+    find('#registration-mail-empty').hidden = data.mail.length > 0;
+    emails.closest('.report-table-wrap').hidden = data.mail.length === 0;
+    rejection.hidden = data.status !== 'pending' || data.mail.some(job => job.kind === 'rejected');
+    for (const job of data.mail) {
+      const row = emails.insertRow();
+      row.insertCell().textContent = mailKinds[job.kind];
+      row.insertCell().textContent = job.review_after_restore ? 'Review after restore' : mailStates[job.state];
+      row.insertCell().textContent = job.attempts;
+      const cell = row.insertCell();
+      if (job.state === 'failed') {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'table-action';
+        retry.textContent = 'Retry email';
+        retry.setAttribute('aria-label', 'Retry ' + mailKinds[job.kind] + ' email');
+        retry.addEventListener('click', () => mutate(
+          path => request(path + '/mail/' + job.id + '/retry', 'POST'), 'Email queued for retry.',
+        ));
+        cell.append(retry);
+      }
+    }
+
     const members = find('#registration-members');
     members.replaceChildren();
     for (const member of data.members) {
@@ -188,6 +215,11 @@ export function adminRegistrations() {
 
   confirm.addEventListener('click', () => {
     mutate(path => confirmPayment(path.slice(1)), 'Payment confirmed.');
+  });
+  rejection.addEventListener('click', () => {
+    if (window.confirm('Send the captain a payment rejection email asking them to contact PUCON support?')) {
+      return mutate(path => request(path + '/mail/rejection', 'POST'), 'Payment rejection email queued.');
+    }
   });
   function viewReceipt() {
     if (!opened) return;

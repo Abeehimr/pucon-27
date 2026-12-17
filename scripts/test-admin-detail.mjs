@@ -39,6 +39,7 @@ const member = {id: '00000000-0000-4000-8000-000000000002', position: 0, full_na
 const entry = {
   id, module_slug: 'quiz-competition', status: 'pending', fee_paisa: 90000, payable_paisa: 90000,
   amount_paisa: 90000, transfer_reference: 'TEST-1', sender_name: 'Fixture Sender', members: [member],
+  mail: [{id: member.id, kind: 'submitted', state: 'failed', attempts: 4}],
 };
 globalThis.fetch = async () => ({ok: true, status: 200, json: async () => entry});
 const registration = adminRegistrations();
@@ -50,6 +51,26 @@ assert.equal(find('#registration-flags').hidden, true);
 assert.equal(find('#registration-members').children[0].children[4].textContent, member.id);
 assert.equal(find('#payment-correction').elements.reference.value, 'TEST-1');
 assert.equal(find('#roster-correction').elements.members.value, member.id);
+const emailRow = find('#registration-mail').children[0];
+assert.equal(emailRow.children[1].textContent, 'Failed');
+assert.equal(emailRow.children[3].children[0].textContent, 'Retry email');
+const rejection = find('#send-payment-rejection');
+assert.equal(rejection.hidden, false);
+globalThis.window = {confirm: () => false};
+await rejection.listeners.click();
+assert.equal(entry.mail.length, 1);
+window.confirm = () => true;
+globalThis.fetch = async (path, options) => {
+  if (options.method === 'POST') {
+    assert.equal(path, '/api/registrations/' + id + '/mail/rejection');
+    entry.mail.push({kind: 'rejected', state: 'queued', attempts: 0});
+    return {ok: true, status: 204};
+  }
+  return {ok: true, status: 200, json: async () => entry};
+};
+await rejection.listeners.click();
+assert.equal(rejection.hidden, true);
+assert.equal(find('#registration-mail').children[1].children[1].textContent, 'Queued');
 
 entry.amount_mismatch = true;
 await registration.open(id, true);

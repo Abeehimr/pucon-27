@@ -210,7 +210,24 @@ def registrations_router(pool, require_session, receipt_directory: Path | None) 
             FROM public.admin_registration_members WHERE registration_id = $1 ORDER BY position
         """, entry_id)]
         data["captain_id"] = next((member["id"] for member in data["members"] if member["position"] == 0), None)
+        data["mail"] = [dict(job) for job in await database_call(pool.fetch, """
+            SELECT id, kind, state, attempts, created_at, accepted_at, review_after_restore
+            FROM public.admin_registration_mail WHERE registration_id = $1
+            ORDER BY created_at, id
+        """, entry_id)]
         return data
+
+    @router.post("/{entry_id}/mail/rejection", status_code=204)
+    async def queue_rejection(entry_id: UUID):
+        await database_call(pool.fetchval, "SELECT pucon_api.queue_payment_rejection($1)", entry_id)
+        return Response(status_code=204)
+
+    @router.post("/{entry_id}/mail/{mail_id}/retry", status_code=204)
+    async def retry_mail(entry_id: UUID, mail_id: UUID):
+        retried = await database_call(pool.fetchval, "SELECT pucon_api.retry_registration_mail($1,$2)", entry_id, mail_id)
+        if not retried:
+            raise HTTPException(409, "Only failed emails for this registration can be retried.")
+        return Response(status_code=204)
 
     @router.get("/{entry_id}/receipt")
     async def receipt(entry_id: UUID):

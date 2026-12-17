@@ -143,6 +143,17 @@
           </div>
           <p id="receipt-feedback" role="status"></p>
           <img id="admin-receipt" hidden alt="Original transfer receipt">
+          <details class="edit-panel" id="registration-mail-panel">
+            <summary>Captain emails</summary>
+            <p id="registration-mail-empty">No email activity for this registration.</p>
+            <div class="report-table-wrap">
+              <table>
+                <thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Attempts</th><th scope="col">Actions</th></tr></thead>
+                <tbody id="registration-mail"></tbody>
+              </table>
+            </div>
+            <button id="send-payment-rejection" type="button" class="secondary">Send payment rejection email</button>
+          </details>
           <div class="report-table-wrap">
             <table>
               <caption>Participants</caption>

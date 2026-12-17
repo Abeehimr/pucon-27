@@ -72,7 +72,8 @@ RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_t
 $$;
 
 CREATE VIEW public.admin_registration_mail AS
-SELECT id, registration_id, kind, state, attempts, created_at, accepted_at
+SELECT id, registration_id, kind, state, attempts, created_at, accepted_at,
+       COALESCE(last_error = 'RestoreReview', false) AS review_after_restore
 FROM public.registration_mail;
 
 CREATE VIEW public.registration_mail_recipient AS

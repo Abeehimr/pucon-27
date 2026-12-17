@@ -48,6 +48,13 @@ entries = [expect(200, f"/api/registrations/{row['id']}") for row in recent]
 original = next(row for row in entries if row["transfer_reference"] == "TRANS-1")
 entry = next(row for row in entries if row["amount_mismatch"])
 path = f"/api/registrations/{entry['id']}"
+assert [job["kind"] for job in entry["mail"]] == ["submitted"]
+expect(204, path + "/mail/rejection", "POST")
+expect(204, path + "/mail/rejection", "POST")
+rejected = expect(200, path)
+assert rejected["status"] == "pending"
+rejection_job, = (job for job in rejected["mail"] if job["kind"] == "rejected")
+expect(409, path + f"/mail/{rejection_job['id']}/retry", "POST")
 assert expect(200, path + "/receipt").startswith(b"\x89PNG")
 expect(409, path + "/status", "POST", {"operation": "confirm"})
 payment = dict(transfer_reference="CORRECTED1", sender_name="Corrected sender", amount_paisa=entry["payable_paisa"])
@@ -57,11 +64,16 @@ expect(204, path + "/status", "POST", {"operation": "confirm"})
 expect(409, path + "/payment", "PUT", payment | {"amount_paisa": 1})
 expect(204, path + "/payment", "PUT", payment | {"sender_name": "Valid confirmed correction"})
 assert expect(200, path)["status"] == "confirmed"
+expect(409, path + "/mail/rejection", "POST")
+confirmed_mail = expect(200, path)["mail"]
+assert [job["kind"] for job in confirmed_mail].count("confirmed") == 1
+assert next(job for job in confirmed_mail if job["kind"] == "rejected")["state"] == "superseded"
 expect(422, path + "/status", "POST", {"operation": "reverse"})
 expect(204, path + "/status", "POST", {"operation": "reverse", "reason": "Fixture reversal"})
 assert expect(200, path)["status"] == "pending"
 expect(204, path + "/status", "POST", {"operation": "cancel", "reason": "Fixture cancellation"})
 assert expect(200, path)["status"] == "cancelled"
+assert [job["kind"] for job in expect(200, path)["mail"]].count("rejected") == 1
 
 first = f"/api/registrations/{original['id']}"
 members = original["members"]
@@ -127,6 +139,7 @@ assert expect(200, "/api/participants/search", "POST", {"q": "99999-9999999-9"})
 bulk = {"operation": "confirm", "ids": [original["id"], entry["id"]]}
 results = expect(200, "/api/registrations/bulk-status", "POST", bulk)["results"]
 assert [row["updated"] for row in results] == [True, False]
+assert [job["kind"] for job in expect(200, first)["mail"]].count("confirmed") == 1
 assert results[1]["reason"]
 assert not expect(200, "/api/registrations/bulk-status", "POST", bulk)["results"][0]["updated"]
 deletion = {"confirmation": "DELETE", "reason": "Fixture fake payment"}
