@@ -16,7 +16,7 @@ class RosterTests(unittest.TestCase):
                     count == 3,
                 )
 
-    def test_junior_cp_requires_each_participant_in_range(self):
+    def test_semester_bounds_apply_to_each_participant(self):
         for semesters, eligible in (([1, 4], True), ([1, 5], False), ([4, None], False)):
             with self.subTest(semesters=semesters):
                 self.assertEqual(

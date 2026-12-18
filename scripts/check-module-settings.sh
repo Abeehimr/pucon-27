@@ -66,10 +66,23 @@ async def verify():
             SELECT pucon_api.update_module_settings('quiz-competition', true, 2, 4, NULL, NULL,
                                                     NULL, NULL, 100000, NULL, NULL)
         """)
-        await connection.execute("RESET ROLE")
         quiz = modules()["quiz-competition"]
         assert quiz["availability"] == "open"
         assert (quiz["min_team_size"], quiz["max_team_size"]) == (2, 4)
+        await connection.execute("""
+            SELECT pucon_api.update_module_settings('junior-competitive-programming', true, 1, 2, 2, 6,
+                                                    NULL, NULL, 100000, NULL, NULL)
+        """)
+        junior = modules()["junior-competitive-programming"]
+        assert (junior["min_semester"], junior["max_semester"]) == (2, 6)
+        await connection.execute("""
+            SELECT pucon_api.update_module_settings('junior-competitive-programming', true, 1, 2, NULL, NULL,
+                                                    NULL, NULL, 100000, NULL, NULL)
+        """)
+        junior = modules()["junior-competitive-programming"]
+        assert junior["availability"] == "open"
+        assert junior["min_semester"] is None and junior["max_semester"] is None
+        await connection.execute("RESET ROLE")
         await connection.execute("UPDATE module_settings SET deadline_at = $1 WHERE slug = $2",
                                  datetime(2000, 1, 1, tzinfo=UTC), "quiz-competition")
         assert modules()["quiz-competition"]["availability"] == "expired"

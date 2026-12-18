@@ -21,6 +21,7 @@
 - `014` adds `registration_mail`, which queues notices on submission and payment confirmation and supports admin-triggered rejection and retry. `pucon_mail` can read and update the queue and read the captain address through a restricted view.
 - `015` allows the existing `registration_deleted` audit event so cancelled entries can be permanently deleted.
 - `016` lets organizers edit the Quiz Competition team-size bounds through module settings.
+- `017` lets organizers edit or clear the Junior Competitive Programming semester bounds through module settings.
 
 ## Data and access
 
