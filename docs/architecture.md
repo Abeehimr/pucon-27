@@ -78,7 +78,7 @@ Set `PUCON_API_HOST=pucon.pucit.edu.pk` once DNS and Caddy are ready. The browse
 
 ```mermaid
 flowchart LR
-  Visitor["Visitor browser"] -->|1 · HTTPS 443| Caddy["Shared FOASIS Caddy"]
+  Visitor["Visitor browser"] -->|1 · HTTPS 443| Caddy["Caddy · server-gateway"]
   Caddy -->|2 · HTTP 8080| Site["Nginx · frontend"]
   Caddy -->|3 · HTTP 8000| API["FastAPI · api"]
   Organizer["Organizer browser"] -->|4 · SSH forward| SSH["fydp SSH"]
@@ -94,7 +94,7 @@ flowchart LR
 
 | Edge | How | Why |
 | --- | --- | --- |
-| 1 | HTTPS on `pucon.pucit.edu.pk:443` terminates at shared FOASIS Caddy. | Gives visitors one encrypted entry point for pages and registrations. |
+| 1 | HTTPS on `pucon.pucit.edu.pk:443` terminates at the `caddy` service in the standalone `server-gateway` project. | Gives visitors one encrypted entry point for pages and registrations. |
 | 2 | Caddy sends page and asset requests over `pucon-proxy` to `pucon-frontend:8080`. | Nginx serves the static build. |
 | 3 | Caddy sends `/api/*` over `pucon-proxy` to `pucon-api:8000`. | FastAPI handles registration, and Caddy applies request size limits. |
 | 4 | An SSH local port forward carries admin HTTP traffic to fydp. | Gives the organizer a private, encrypted path to the server. |
@@ -109,13 +109,13 @@ flowchart LR
 
 | Docker network | Members in the PUCON path | Purpose |
 | --- | --- | --- |
-| `pucon-proxy` | Shared FOASIS Caddy, frontend, API | Connects two Compose projects. Caddy uses `172.29.240.2` with the supplied patch. The API trusts forwarded client information from that configured address. |
+| `pucon-proxy` | `server-gateway/caddy`, frontend, API | Connects the standalone gateway with PUCON. The API trusts forwarded client information from Caddy's configured address on this bridge. |
 | `pucon-production_default` | API, PostgreSQL, optional mail worker | Carries API and mail database traffic. |
 | `pucon-production_admin-db` | Admin, PostgreSQL | Gives admin a separate path to the same records. |
 
-Caddy also serves FOASIS through its existing network. The PUCON site file is imported from the shared Caddy site's directory. PostgreSQL and the API have no host-published ports in production.
+Caddy imports the PUCON site file and runs in a separate Compose project. PUCON's deploy verifies its network address and manages only PUCON services. PostgreSQL and the API have no host-published ports in production.
 
-Sources [Production Compose file](../compose.prod.yaml) · [Caddy routes](../deploy/pucon.Caddyfile) · [FOASIS patch](../deploy/foasis-caddy.patch) · [Trusted proxy configuration](../backend/serve_production.py)
+Sources [Production Compose file](../compose.prod.yaml) · [Caddy routes](../deploy/pucon.Caddyfile) · [Trusted proxy configuration](../backend/serve_production.py)
 
 ## Follow one registration
 

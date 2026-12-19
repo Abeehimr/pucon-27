@@ -124,42 +124,31 @@ Start each server section below in `~/Documents/pucon-27/current`. Run `cd ~/Doc
 ssh -N -L 127.0.0.1:18081:127.0.0.1:18080 ibarheem@fydp.pucit.edu.pk
 ```
 
-**Server, once.** Confirm the subnet is free before creating the bridge.
+Follow the shared cutover runbook to attach `server-gateway/caddy` to the existing `pucon-proxy` network and have it import [the PUCON site file](deploy/pucon.Caddyfile).
+
+**Server.** After DNS and the gateway are ready, check that the lookup returns one running container and read its IP on `pucon-proxy`.
 
 ```bash
-install -d -m 755 ~/.config/caddy/sites-enabled
-docker network create --subnet 172.29.240.0/24 pucon-proxy
-```
-
-**Local, once.** Apply the [Caddy patch](deploy/foasis-caddy.patch) in the separate FOASIS checkout, then deploy FOASIS. Recreating Caddy briefly interrupts both sites.
-
-```bash
-git -C ../../CODES/FYP-Collaboration-Platform apply --check "$PWD/deploy/foasis-caddy.patch" &&
-  git -C ../../CODES/FYP-Collaboration-Platform apply "$PWD/deploy/foasis-caddy.patch"
-```
-
-**Server.** Wait for `pucon.pucit.edu.pk` to resolve to this server.
-
-```bash
-install -m 644 deploy/pucon.Caddyfile ~/.config/caddy/sites-enabled/pucon.caddy
-caddy=$(docker ps -q --filter label=com.docker.compose.project=foasis --filter label=com.docker.compose.service=caddy)
-docker exec "$caddy" caddy validate --config /etc/caddy/Caddyfile &&
-  docker exec "$caddy" caddy reload --config /etc/caddy/Caddyfile
+gateway_id=$(docker ps -q --filter label=com.docker.compose.project=server-gateway --filter label=com.docker.compose.service=caddy)
+printf '%s\n' "$gateway_id"
+docker inspect --format '{{with index .NetworkSettings.Networks "pucon-proxy"}}{{.IPAddress}}{{end}}' "$gateway_id"
 nano ../shared/.env.production
 ```
+
+Set `PUCON_TRUSTED_PROXY_IP` to the address printed by `docker inspect`.
 
 ```dotenv
 PUCON_API_HOST=pucon.pucit.edu.pk
 PUCON_PROXY_NETWORK=pucon-proxy
-PUCON_TRUSTED_PROXY_IP=172.29.240.2
+PUCON_TRUSTED_PROXY_IP=
 ```
 
-**Local.** Redeploy and check both sites before opening registration.
+**Local.** Use the deploy step in the shared cutover runbook. The deploy checks the gateway address, then manages the PUCON Compose project.
 
 ```bash
 ./scripts/deploy-production.sh
+curl -fsS https://pucon.pucit.edu.pk/ -o /dev/null
 curl -fsS https://pucon.pucit.edu.pk/api/modules
-curl -fsS https://fydp.pucit.edu.pk/ -o /dev/null
 ```
 
 ## Production admin

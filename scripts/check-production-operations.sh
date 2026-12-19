@@ -166,3 +166,60 @@ PATH="$root/bin:$PATH" "$ops" install-cron
 grep -Fq '/path/to/other-job' "$PUCON_FIXTURE_CRON"
 grep -Fq '/scripts/production-db.sh scheduled' "$PUCON_FIXTURE_CRON"
 printf '%s\n' 'Production preview, repeat deploy, paired restore, retention and cron checks passed.'
+
+# Exercise the real release preflight without selecting any live gateway or building a release.
+cat > "$root/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+case "$1" in
+    ps)
+        [[ $* == 'ps -q --filter label=com.docker.compose.project=server-gateway --filter label=com.docker.compose.service=caddy' ]] ||
+            { printf 'Unexpected gateway lookup: %s\n' "$*" >&2; exit 1; }
+        printf '%s\n' "$PUCON_FIXTURE_GATEWAY_IDS"
+        ;;
+    inspect)
+        [[ $2 == --format && $3 == *'"pucon-proxy"'* && $4 == aaaabbbbcccc ]] ||
+            { printf 'Unexpected gateway inspection: %s\n' "$*" >&2; exit 1; }
+        printf '%s\n' "$PUCON_FIXTURE_GATEWAY_IP"
+        ;;
+    compose)
+        if [[ " $* " == *' build frontend api admin '* ]]; then
+            printf '%s\n' 'Gateway preflight reached the PUCON image build.' >&2
+            exit 42
+        fi
+        exec "$PUCON_FIXTURE_DOCKER" "$@"
+        ;;
+    *) exec "$PUCON_FIXTURE_DOCKER" "$@" ;;
+esac
+DOCKER
+chmod +x "$root/bin/docker"
+https=aaaabbbbcccc-20270101T000000Z-fabc0000
+prepare "$https"
+https_env="$root/releases/$https/runtime.env"
+cp "$https_env" "$root/https-images.env"
+active_before=$(readlink "$root/current")
+backups_before=$("$ops" list)
+volumes_before=$(cat "$root/shared/active-volumes")
+gateway_preflight() {
+    local trusted_ip=$1 gateway_ids=$2 gateway_ip=$3 expected=$4 output
+    cp "$root/https-images.env" "$https_env"
+    printf 'PUCON_API_HOST=pucon.pucit.edu.pk\nPUCON_PROXY_NETWORK=pucon-proxy\nPUCON_TRUSTED_PROXY_IP=%s\n' "$trusted_ip" >> "$https_env"
+    if output=$(PATH="$root/bin:$PATH" PUCON_FIXTURE_GATEWAY_IDS="$gateway_ids" \
+        PUCON_FIXTURE_GATEWAY_IP="$gateway_ip" "$ops" apply-release "$https" 2>&1); then
+        printf 'Gateway fixture unexpectedly deployed.\n%s\n' "$output" >&2
+        return 1
+    fi
+    if [[ $output != *"$expected"* ]]; then
+        printf 'Expected gateway result %s\n%s\n' "$expected" "$output" >&2
+        return 1
+    fi
+    [[ $(readlink "$root/current") == "$active_before" ]]
+    [[ $("$ops" list) == "$backups_before" ]]
+    [[ $(cat "$root/shared/active-volumes") == "$volumes_before" ]]
+}
+gateway_preflight '' aaaabbbbcccc 192.0.2.2 'Set PUCON_TRUSTED_PROXY_IP to the address of server-gateway/caddy'
+gateway_preflight 192.0.2.2 '' '' 'No running server-gateway/caddy container found.'
+gateway_preflight 192.0.2.2 $'aaaabbbbcccc\naaaabbbbdddd' '' 'Expected exactly one running server-gateway/caddy container.'
+gateway_preflight 192.0.2.2 aaaabbbbcccc '' 'server-gateway/caddy has no IP address on pucon-proxy.'
+gateway_preflight 192.0.2.2 aaaabbbbcccc 192.0.2.3 'which does not match PUCON_TRUSTED_PROXY_IP.'
+gateway_preflight 192.0.2.2 aaaabbbbcccc 192.0.2.2 'Gateway preflight reached the PUCON image build.'
+printf '%s\n' 'Standalone gateway deployment preflight checks passed.'
