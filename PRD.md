@@ -6,7 +6,7 @@ PUCON is the FCIT, University of the Punjab computing convention. The responsive
 
 - Use an account-free flow for module selection, team setup, one screen per participant, optional discount and payment. The first participant is the captain. Require a team name whenever the module allows teams, even for one member. Permit one active captain entry per module and allow participants to join other rosters. Reject repeated members and identical rosters regardless of order.
 - Look up reusable cards by a 13-digit CNIC or B-form number during open registration. Show saved name, email, phone and academic details as read-only. Collect those details for new cards and save them on successful submission. Students supply institution, degree and semester 1–8. Organizers handle corrections.
-- Require exactly three participants for Quiz Competition and semesters 1–4 for every Junior Competitive Programming participant. Organizers set team sizes, eligibility, fees, deadlines, caps and availability. Pending and confirmed entries count against capacity. Active entries lock team size and semester rules.
+- Organizers set team sizes and optional semester ranges for each module, along with fees, deadlines, caps and availability. Pending and confirmed entries count against capacity. Active entries lock team size and semester rules.
 - Charge a positive fee per entry after applying the larger of the captain’s FCIT saving and one valid code. Collect transfer reference, sender, amount and a readable JPG, PNG or WebP receipt under 1 MB. Save the entry as pending and show its ID and support details. Registration has no draft or slot hold.
 
 ## Admin

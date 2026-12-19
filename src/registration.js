@@ -130,9 +130,8 @@ function showTeam() {
   if (!teamCount.value) teamCount.value = counts[0];
   teamCount.disabled = counts.length === 1;
   teamName.value = draft.teamInput?.name ?? draft.team ?? '';
-  const guidance = module.slug === 'quiz-competition' ? 'Quiz Competition requires exactly 3 participants.'
-    : counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
-      : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
+  const guidance = counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
+    : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
   find('#roster-rules').textContent = guidance + (module.min_semester === null ? ''
     : ' Each participant must be in semesters ' + module.min_semester + '–' + module.max_semester + '.');
 }

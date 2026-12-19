@@ -56,15 +56,10 @@ export function adminSettings(onSaved) {
     state.textContent = `${availability} · ${active} active ${active === 1 ? 'entry' : 'entries'}`;
     for (const name of integers) {
       form.elements[name].value = item[name] ?? '';
-      form.elements[name].disabled = false;
+      form.elements[name].disabled = active > 0 && name !== 'entry_cap';
     }
-    const fixedTeam = item.slug === 'quiz-competition';
-    const fixedSemesters = item.slug === 'junior-competitive-programming';
-    for (const name of ['min_team_size', 'max_team_size']) form.elements[name].disabled = active > 0 || fixedTeam;
-    for (const name of ['min_semester', 'max_semester']) form.elements[name].disabled = active > 0 || fixedSemesters;
     rosterLock.textContent = active > 0 ? 'Team size and semester rules are locked while this module has active entries.'
-      : fixedTeam ? 'Quiz requires exactly three participants.'
-      : fixedSemesters ? 'Junior Competitive Programming is limited to semesters 1–4.' : '';
+      : 'Leave both semester fields blank to allow any semester and nonstudents.';
     form.elements.deadline_pkt.value = item.deadline_pkt ?? '';
     form.elements.is_open.checked = item.is_open;
     form.elements.fee.value = displayDecimal(item.fee_paisa);

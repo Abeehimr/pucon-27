@@ -5,7 +5,7 @@ from module_rules import availability, roster_is_eligible
 
 
 class RosterTests(unittest.TestCase):
-    def test_quiz_requires_three(self):
+    def test_fixed_team_size_requires_the_configured_count(self):
         for count in (2, 3, 4):
             with self.subTest(count=count):
                 self.assertEqual(
@@ -16,7 +16,7 @@ class RosterTests(unittest.TestCase):
                     count == 3,
                 )
 
-    def test_junior_cp_requires_each_participant_in_range(self):
+    def test_semester_bounds_apply_to_each_participant(self):
         for semesters, eligible in (([1, 4], True), ([1, 5], False), ([4, None], False)):
             with self.subTest(semesters=semesters):
                 self.assertEqual(

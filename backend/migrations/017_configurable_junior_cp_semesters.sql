@@ -1,0 +1,1 @@
+ALTER TABLE public.module_settings DROP CONSTRAINT junior_semester_restriction;
