@@ -47,18 +47,11 @@ With `PUCON_API_HOST` empty, the first install binds the static preview to port 
 
 Use the first command once, or to resume a failed first install before a release has been marked current. Use the second for upgrades. Upgrades build images, save a paired pre-deploy backup, apply pending migrations using the PostgreSQL owner, and verify the site before switching `current`. If health checks fail, use the printed backup ID and inspect the release. A failed database migration can leave earlier migrations applied, so recover deliberately before reopening registration.
 
-### Connect the existing FOASIS Caddy
+### Standalone server gateway
 
-Use [the FOASIS patch](deploy/foasis-caddy.patch) in the separate FYP repository. It gives the tracked Caddyfile a persistent site import, mounts that directory in production, adds a dedicated bridge, and updates its config check. Create the server directory outside both release trees and prepare the bridge before the first FOASIS release carrying the patch.
+The `server-gateway` Compose project's `caddy` service imports [pucon.Caddyfile](deploy/pucon.Caddyfile) and routes `pucon.pucit.edu.pk` to `pucon-frontend:8080` and `pucon-api:8000` over the existing external `pucon-proxy` network. Follow the shared cutover runbook for the live migration, site import, and gateway reload.
 
-```bash
-install -d -m 755 "$HOME/.config/caddy/sites-enabled"
-docker network create --subnet 172.29.240.0/24 pucon-proxy
-```
-
-Check first that this subnet and address are available. The patch places FOASIS Caddy at `172.29.240.2` and preserves its existing network and TLS volumes. Recreating Caddy during a FOASIS deploy can briefly interrupt both sites. The patch leaves the dev stack on its existing local network.
-
-When `pucon.pucit.edu.pk` resolves to fydp, copy [pucon.Caddyfile](deploy/pucon.Caddyfile) to `~/.config/caddy/sites-enabled/pucon.caddy`. Set `PUCON_API_HOST=pucon.pucit.edu.pk`, `PUCON_PROXY_NETWORK=pucon-proxy`, and `PUCON_TRUSTED_PROXY_IP=172.29.240.2` in the production env. Validate and reload FOASIS Caddy from its full Caddyfile using the FOASIS runbook. Redeploy PUCON, which removes the preview listener and uses the shared Docker bridge. Check both HTTPS hostnames before opening registrations. FOASIS uses the TLS challenge on port 443 and keeps port 80 closed.
+For HTTPS, set `PUCON_API_HOST=pucon.pucit.edu.pk`, `PUCON_PROXY_NETWORK=pucon-proxy`, and `PUCON_TRUSTED_PROXY_IP` to Caddy's address on that network. The [README](readme.md#preview-and-https) has the inspection commands. Before building or pausing services, an HTTPS deploy verifies that one gateway Caddy is running and its address on the bridge matches the trusted IP. It then manages only the PUCON project. The HTTPS release removes PUCON's preview listener on port 18080.
 
 For admin, forward the loopback port over SSH. With the default 8765, run `ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 ibarheem@fydp.pucit.edu.pk`. From the server, issue a link with `~/Documents/pucon-27/current/scripts/production-db.sh admin-link`. Open it within five minutes.
 

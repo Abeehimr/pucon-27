@@ -122,7 +122,7 @@
   // Node coordinates are the centers of 136 × 54 boxes on the SVG canvas.
   const productionNodes = {
     visitor: [78, 104, 'Visitor browser', 'Public requests', 'host'],
-    caddy: [244, 104, 'FOASIS Caddy', 'Shared reverse proxy'],
+    caddy: [244, 104, 'Gateway Caddy', 'server-gateway project'],
     site: [420, 49, 'Nginx website', 'frontend container'],
     api: [420, 155, 'FastAPI', 'api container'],
     organizer: [78, 352, 'Organizer browser', 'Private dashboard', 'host'],
@@ -218,12 +218,12 @@
     },
     https: {
       title: 'Production HTTPS',
-      summary: 'FOASIS Caddy routes to Nginx and the API over pucon-proxy. API and optional mail reach PostgreSQL over the default bridge. Admin uses the separate admin-db bridge.',
+      summary: 'The standalone gateway routes to Nginx and the API over pucon-proxy. API and optional mail reach PostgreSQL over the default bridge. Admin uses the separate admin-db bridge.',
       height: 498,
       nodes: productionNodes,
       edges: [
         ['visitor', 'caddy', 'M146 104H176', 161, 104,
-          'HTTPS on pucon.pucit.edu.pk:443 terminates at the shared FOASIS Caddy container.',
+          'HTTPS on pucon.pucit.edu.pk:443 terminates at the caddy service in the standalone server-gateway Compose project.',
           'Gives visitors one encrypted address for pages and registration requests.'],
         ['caddy', 'site', 'M312 94H330V49H352', 330, 69,
           'Caddy forwards pages and assets to pucon-frontend:8080 over the shared pucon-proxy bridge.',

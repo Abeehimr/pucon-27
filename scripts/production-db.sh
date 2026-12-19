@@ -336,10 +336,16 @@ PYTHON
         proxy_ip=$(config_environment PUCON_TRUSTED_PROXY_IP)
         network=$(config_environment PUCON_PROXY_NETWORK)
         network=${network:-pucon-proxy}
-        caddy_id=$(docker ps -q --filter label=com.docker.compose.project=foasis --filter label=com.docker.compose.service=caddy)
-        [[ $caddy_id =~ ^[0-9a-f]+$ && -n $proxy_ip ]] || fail 'Configure the FOASIS Caddy container and its PUCON bridge address.'
-        actual_ip=$(docker inspect --format '{{with index .NetworkSettings.Networks "'$network'"}}{{.IPAddress}}{{end}}' "$caddy_id")
-        [[ $actual_ip == "$proxy_ip" ]] || fail 'FOASIS Caddy is not at the configured PUCON bridge address.'
+        [[ -n $proxy_ip ]] || fail "Set PUCON_TRUSTED_PROXY_IP to the address of server-gateway/caddy on $network."
+        caddy_id=$(docker ps -q --filter label=com.docker.compose.project=server-gateway --filter label=com.docker.compose.service=caddy) ||
+            fail 'Could not find running containers for server-gateway/caddy.'
+        [[ -n $caddy_id ]] || fail 'No running server-gateway/caddy container found.'
+        [[ $caddy_id =~ ^[0-9a-f]+$ ]] || fail 'Expected exactly one running server-gateway/caddy container.'
+        actual_ip=$(docker inspect --format "{{with index .NetworkSettings.Networks \"$network\"}}{{.IPAddress}}{{end}}" "$caddy_id") ||
+            fail 'Could not inspect the running server-gateway/caddy container.'
+        [[ -n $actual_ip ]] || fail "server-gateway/caddy has no IP address on $network. Check its network attachment."
+        [[ $actual_ip == "$proxy_ip" ]] ||
+            fail "server-gateway/caddy is at $actual_ip on $network, which does not match PUCON_TRUSTED_PROXY_IP."
     fi
     compose config --quiet
     compose build frontend api admin

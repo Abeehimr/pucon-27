@@ -22,8 +22,12 @@ flowchart LR
 flowchart TD
   Laptop["deploy-production.sh on a clean local master"] --> SSH["Archive committed code and send it to fydp over SSH"]
   SSH --> Release["Check archive checksum and extract releases/RELEASE_ID"]
-  Release --> Apply["production-db.sh apply-release builds images"]
-  Apply --> Mode{"First install?"}
+  Release --> Apply["production-db.sh apply-release"]
+  Apply -->|HTTPS only| Gateway["Verify server-gateway/caddy IP on pucon-proxy"]
+  Apply -->|Preview| Build["Build PUCON images"]
+  Gateway -->|Pass| Build
+  Gateway -->|Fail| Abort["Stop before touching the active release"]
+  Build --> Mode{"First install?"}
   Mode -->|Yes| First["Start fresh preview DB, migrate and set up database roles"]
   Mode -->|No| Backup["Back up the active database and receipt volumes together"]
   Backup --> Upgrade["Apply pending migrations on the same database"]
@@ -34,7 +38,7 @@ flowchart TD
   Current --> Mail["Start mail if enabled and delivery is unpaused"]
 ```
 
-The server keeps secrets in `shared/.env.production` and release files in `releases/`. Each release records its image tags and routing settings in `runtime.env`. The app's data lives in the selected Docker volumes. An upgrade changes the code and images while keeping the database and receipt pair. A failed release check leaves `current` on the previous release if one exists. Migrations may already have run.
+The server keeps secrets in `shared/.env.production` and release files in `releases/`. Each release records its image tags and routing settings in `runtime.env`. The app's data lives in the selected Docker volumes. An upgrade changes the code and images while keeping the database and receipt pair. A failed release check leaves `current` on the previous release if one exists. Migrations may already have run. The gateway lifecycle is managed through the shared cutover runbook.
 
 ## Back up and restore
 
