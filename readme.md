@@ -2,6 +2,8 @@
 
 Run local commands from `website/` in Bash. Install Docker with Compose v2.24.4+, Node.js with npm, Python 3.13+ and uv.
 
+[Architecture and network diagrams](docs/architecture.md) · [Script flows and reference](docs/scripts.md)
+
 ## Local development
 
 ```bash

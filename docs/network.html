@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUCON network diagrams</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #edf1f1;
+    color: #162c33;
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 86rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+  header { max-width: 52rem; }
+  h1 { margin: .35rem 0; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.08; }
+  h2, p { margin: 0; }
+  header p, #summary { margin: .75rem 0; }
+  a { color: #175950; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible, .canvas:focus-visible {
+    outline: 3px solid #11685a;
+    outline-offset: 3px;
+  }
+  nav, #edges, .legend { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; }
+  nav { margin-top: 1.25rem; }
+  nav button, #edges button {
+    border: 1px solid #a9b9ba;
+    border-radius: .45rem;
+    padding: .4rem .8rem;
+    background: white;
+    color: #203a40;
+  }
+  nav button[aria-pressed="true"], #edges button[aria-pressed="true"] {
+    background: #234a46;
+    border-color: #234a46;
+    color: white;
+  }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 23%); gap: 1rem; align-items: start; }
+  .canvas, aside {
+    border: 1px solid #c5d0d1;
+    background: #fff;
+    border-radius: .7rem;
+  }
+  .canvas { overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 44rem; }
+  aside { padding: 1rem; }
+  aside h2 { font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
+  dt { margin-top: .85rem; font-weight: 650; }
+  dd { margin: .2rem 0 0; }
+  dl { margin: 0; }
+  .note, .legend { color: #405c61; font-size: .9rem; }
+  .legend { margin: .9rem 0 .4rem; gap: 1rem; }
+  .sample { display: inline-block; width: 1.9rem; margin-right: .35rem; vertical-align: .25em; border-top: 2px solid #567079; }
+  .sample.mount { border-top-style: dashed; }
+  #edges { list-style: none; margin: .7rem 0 1.3rem; }
+  #edges button { font-size: .88rem; text-align: left; }
+  .node rect { stroke: #8fa9ad; fill: #f4f9f9; stroke-width: 1.25; }
+  .node.host rect { stroke: #a19db9; fill: #f7f6fc; }
+  .node.storage rect { stroke: #af9e7b; fill: #fbf8ee; }
+  .node text { fill: #183139; text-anchor: middle; font-size: 14px; font-weight: 650; }
+  .node .caption { fill: #4c646b; font-size: 11px; font-weight: 500; }
+  .edge { cursor: pointer; outline: none; }
+  .edge .route { fill: none; stroke: #567079; stroke-width: 2; }
+  .edge.mount .route { stroke-dasharray: 5 4; }
+  .edge .hit { fill: none; stroke: transparent; stroke-width: 20; }
+  .edge circle { fill: white; stroke: #567079; stroke-width: 1.5; }
+  .edge text { fill: #203a40; text-anchor: middle; dominant-baseline: central; font-size: 12px; font-weight: 700; pointer-events: none; }
+  .edge[aria-pressed="true"] .route, .edge:focus-visible .route { stroke: #11685a; stroke-width: 3.5; }
+  .edge[aria-pressed="true"] circle, .edge:focus-visible circle { fill: #11685a; stroke: #11685a; }
+  .edge:focus-visible circle { stroke: #183139; stroke-width: 4; }
+  .edge[aria-pressed="true"] text, .edge:focus-visible text { fill: white; }
+  @media (max-width: 60rem) {
+    .layout { grid-template-columns: 1fr; }
+  }
+</style>
+<main>
+  <header>
+    <h1>PUCON network diagrams</h1>
+    <p>Follow requests from the browser to the containers and the data they use. Hover an arrow, focus it with Tab, or tap its number to see the connection details.</p>
+  </header>
+  <nav aria-label="Network layout">
+    <button type="button" data-mode="local" aria-pressed="true">Local development</button>
+    <button type="button" data-mode="preview" aria-pressed="false">Production preview</button>
+    <button type="button" data-mode="https" aria-pressed="false">Production HTTPS</button>
+  </nav>
+  <p id="summary"></p>
+  <div class="layout">
+    <div class="canvas" tabindex="0" role="region" aria-label="Scrollable network diagram">
+      <svg id="diagram" role="group" aria-label="Network connections" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto">
+            <path d="M0 0L8 4L0 8Z" fill="#567079"/>
+          </marker>
+        </defs>
+        <g id="nodes"></g>
+        <g id="arrows"></g>
+      </svg>
+    </div>
+    <aside aria-label="Selected connection" aria-live="polite" aria-atomic="true">
+      <h2 id="connection">Connection details</h2>
+      <dl>
+        <dt>How it connects</dt>
+        <dd id="how"></dd>
+        <dt>Why it exists</dt>
+        <dd id="why"></dd>
+      </dl>
+    </aside>
+  </div>
+  <div class="legend" aria-label="Diagram legend">
+    <span><i class="sample" aria-hidden="true"></i>Network connection</span>
+    <span><i class="sample mount" aria-hidden="true"></i>Storage mount</span>
+  </div>
+  <p class="note">On a narrow screen, scroll the diagram sideways or use the numbered connections below.</p>
+  <ol id="edges" aria-label="Select a connection"></ol>
+  <p class="note"><a href="architecture.md">Read the architecture guide</a> · <a href="scripts.md">Read the script guide</a></p>
+  <noscript>The interactive diagram requires JavaScript. The linked Markdown guides contain the same diagrams and explanations.</noscript>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+
+  // Node coordinates are the centers of 136 × 54 boxes on the SVG canvas.
+  const productionNodes = {
+    visitor: [78, 104, 'Visitor browser', 'Public requests', 'host'],
+    caddy: [244, 104, 'FOASIS Caddy', 'Shared reverse proxy'],
+    site: [420, 49, 'Nginx website', 'frontend container'],
+    api: [420, 155, 'FastAPI', 'api container'],
+    organizer: [78, 352, 'Organizer browser', 'Private dashboard', 'host'],
+    ssh: [244, 352, 'fydp SSH', 'Server host', 'host'],
+    admin: [420, 352, 'Admin app', 'admin container'],
+    receipts: [420, 253, 'Receipt images', 'Docker volume', 'storage'],
+    db: [628, 253, 'PostgreSQL', 'db container'],
+    pg: [812, 253, 'Database files', 'Docker volume', 'storage'],
+    mail: [628, 447, 'Mail worker', 'Optional container'],
+    smtp: [812, 447, 'Gmail SMTP', 'External mail server', 'host'],
+  };
+
+  // Each edge gives the endpoints, SVG path, badge position, and explanation.
+  const adminAccess = [
+    ['organizer', 'ssh', 'M146 352H176', 161, 352,
+      'An SSH local port forward carries HTTP from the organizer’s laptop to fydp.',
+      'Admin access stays behind the encrypted SSH connection.'],
+    ['ssh', 'admin', 'M312 352H352', 332, 352,
+      'The tunnel reaches 127.0.0.1:8765 on fydp. Docker forwards that loopback port to admin:8765.',
+      'Lets the organizer open the dashboard with a one-use login link.'],
+  ];
+  const databaseAndMail = [
+    ['api', 'db', 'M488 155H543V238H560', 543, 183,
+      'PostgreSQL on db:5432 over pucon-production_default, as pucon_public.',
+      'Lets the API use limited database operations for registration and internal release checks.'],
+    ['admin', 'db', 'M488 352H543V267H560', 543, 326,
+      'PostgreSQL on db:5432 over pucon-production_admin-db, as pucon_admin.',
+      'Lets organizers review and update the same records with organizer permissions.'],
+    ['mail', 'db', 'M628 420V280', 628, 370,
+      'When enabled, mail uses db:5432 over pucon-production_default as pucon_mail.',
+      'Reads queued captain notices and records delivery state.'],
+    ['mail', 'smtp', 'M696 447H744', 720, 447,
+      'The optional worker connects outbound to smtp.gmail.com:465 using SMTP over TLS.',
+      'Delivers captain notifications in the background.'],
+  ];
+  const storage = [
+    ['api', 'receipts', 'M420 182V226', 420, 204,
+      'Docker mounts the receipt volume read/write at /var/lib/pucon/receipts in the API.',
+      'Saves payment images outside the public web root and allows receipt cleanup.', 'mount'],
+    ['admin', 'receipts', 'M420 325V280', 420, 302,
+      'Docker mounts the same receipt volume read-only at /receipts in admin.',
+      'Lets organizers open payment images during review without editing the files.', 'mount'],
+    ['db', 'pg', 'M696 253H744', 720, 253,
+      'Docker mounts the database volume at /var/lib/postgresql/data.',
+      'Keeps database records when Docker replaces the PostgreSQL container.', 'mount'],
+  ];
+  const previewNodes = Object.fromEntries(Object.entries(productionNodes).filter(([id]) => id !== 'caddy'));
+  const graphs = {
+    local: {
+      title: 'Local development',
+      summary: 'Python serves the website on the laptop. API, admin, and PostgreSQL share the pucon-cards-test_default Docker bridge.',
+      height: 403,
+      nodes: {
+        visitor: productionNodes.visitor,
+        site: [420, 49, 'Static website', 'Python · laptop', 'host'],
+        api: productionNodes.api,
+        organizer: productionNodes.organizer,
+        admin: productionNodes.admin,
+        receipts: productionNodes.receipts,
+        db: productionNodes.db,
+        pg: productionNodes.pg,
+      },
+      edges: [
+        ['visitor', 'site', 'M146 94H244V49H352', 244, 69,
+          'HTTP to 127.0.0.1:4173, served by Python on the laptop.',
+          'Opens the locally built pages and assets.'],
+        ['visitor', 'api', 'M146 114H244V155H352', 244, 138,
+          'The browser calls 127.0.0.1:8000. Docker forwards that port to api:8000.',
+          'Loads module settings, checks prices, and submits registrations.'],
+        ['organizer', 'admin', 'M146 352H352', 244, 352,
+          'HTTP to 127.0.0.1:8765. Docker forwards it to admin:8765.',
+          'Lets organizers open the private local dashboard with a one-use link.'],
+        ['api', 'db', 'M488 155H543V238H560', 543, 183,
+          'PostgreSQL on db:5432 over the local Compose bridge, as pucon.',
+          'Reads and writes local registration data.'],
+        ['admin', 'db', 'M488 352H543V267H560', 543, 326,
+          'PostgreSQL on db:5432 over the same bridge, as pucon_admin.',
+          'Lets local admins browse and update the same fixture records.'],
+        ...storage,
+      ],
+    },
+    preview: {
+      title: 'Production preview',
+      summary: 'Port 18080 serves plain HTTP. Registration stays closed. The default bridge joins Nginx, API, PostgreSQL, and optional mail. Admin reaches PostgreSQL over its own bridge.',
+      height: 498,
+      nodes: { ...previewNodes, visitor: [78, 49, 'Visitor browser', 'Public preview', 'host'] },
+      edges: [
+        ['visitor', 'site', 'M146 49H352', 244, 49,
+          'HTTP on server port 18080 forwards to frontend:8080. The port binds to 0.0.0.0 by default.',
+          'Serves the public static preview while the HTTPS route is being set up.'],
+        ...adminAccess, ...databaseAndMail, ...storage,
+      ],
+    },
+    https: {
+      title: 'Production HTTPS',
+      summary: 'FOASIS Caddy routes to Nginx and the API over pucon-proxy. API and optional mail reach PostgreSQL over the default bridge. Admin uses the separate admin-db bridge.',
+      height: 498,
+      nodes: productionNodes,
+      edges: [
+        ['visitor', 'caddy', 'M146 104H176', 161, 104,
+          'HTTPS on pucon.pucit.edu.pk:443 terminates at the shared FOASIS Caddy container.',
+          'Gives visitors one encrypted address for pages and registration requests.'],
+        ['caddy', 'site', 'M312 94H330V49H352', 330, 69,
+          'Caddy forwards pages and assets to pucon-frontend:8080 over the shared pucon-proxy bridge.',
+          'Nginx serves the built website and static assets.'],
+        ['caddy', 'api', 'M312 114H330V155H352', 330, 136,
+          'Caddy sends /api/* to pucon-api:8000 over pucon-proxy. The API trusts forwarded client information from the configured Caddy address.',
+          'FastAPI handles registration, while Caddy enforces request size limits at the public entry point.'],
+        ...adminAccess, ...databaseAndMail, ...storage,
+      ],
+    },
+  };
+
+  function svgElement(name, attributes, content) {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    if (content) element.textContent = content;
+    return element;
+  }
+
+  function render(mode) {
+    const graph = graphs[mode];
+    const svg = byId('diagram');
+    const nodes = byId('nodes');
+    const arrows = byId('arrows');
+    const buttons = byId('edges');
+    svg.setAttribute('viewBox', `0 0 900 ${graph.height}`);
+    svg.setAttribute('aria-label', `${graph.title} connections`);
+    byId('summary').textContent = graph.summary;
+    for (const button of document.querySelectorAll('[data-mode]')) {
+      button.setAttribute('aria-pressed', button.dataset.mode === mode);
+    }
+    nodes.replaceChildren();
+    arrows.replaceChildren();
+    buttons.replaceChildren();
+
+    for (const [x, y, label, caption, type = 'container'] of Object.values(graph.nodes)) {
+      const node = svgElement('g', { class: `node ${type}`, 'aria-hidden': 'true' });
+      node.append(
+        svgElement('rect', { x: x - 68, y: y - 27, width: 136, height: 54, rx: 8 }),
+        svgElement('text', { x, y: y - 2 }, label),
+        svgElement('text', { x, y: y + 15, class: 'caption' }, caption),
+      );
+      nodes.append(node);
+    }
+
+    const controls = [];
+    let active = -1;
+    function select(index) {
+      if (active === index) return;
+      for (const control of controls[active] ?? []) control.setAttribute('aria-pressed', 'false');
+      for (const control of controls[index]) control.setAttribute('aria-pressed', 'true');
+      active = index;
+      byId('connection').textContent = controls[index][1].textContent;
+      byId('how').textContent = graph.edges[index][5];
+      byId('why').textContent = graph.edges[index][6];
+    }
+
+    graph.edges.forEach(([from, to, path, x, y, , , type = 'network'], index) => {
+      const number = index + 1;
+      const label = `${number}. ${graph.nodes[from][2]} → ${graph.nodes[to][2]}`;
+      const edge = svgElement('g', {
+        class: `edge ${type}`, tabindex: 0, role: 'button',
+        'aria-label': label, 'aria-pressed': 'false',
+      });
+      edge.append(
+        svgElement('path', { d: path, class: 'route', 'marker-end': 'url(#arrow)' }),
+        svgElement('path', { d: path, class: 'hit' }),
+        svgElement('circle', { cx: x, cy: y, r: 11 }),
+        svgElement('text', { x, y }, String(number)),
+      );
+      edge.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          select(index);
+        }
+      });
+      arrows.append(edge);
+
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = label;
+      item.append(button);
+      buttons.append(item);
+      controls.push([edge, button]);
+      for (const control of [edge, button]) {
+        control.addEventListener('pointerenter', () => select(index));
+        control.addEventListener('focus', () => select(index));
+        control.addEventListener('click', () => select(index));
+      }
+    });
+    select(0);
+  }
+
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.addEventListener('click', () => render(button.dataset.mode));
+  }
+  render('local');
+</script>
+</html>
