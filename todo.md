@@ -153,7 +153,7 @@
 
 - [x] Label each step Participant 1 of N, Participant 2 of N and so on. Identify Participant 1 as captain.
 - [x] Show CNIC or B-form, name, email, phone, semester, institution and degree together. Hide academic fields for non-students.
-- [ ] Look up a complete, valid CNIC automatically. Ignore stale results and handle lookup failures inline.
+- [x] Look up a complete, valid CNIC automatically. Ignore stale results and handle lookup failures inline.
 - [ ] Fill saved details in place as read-only. Keep correction guidance and let eligible participants continue.
 - [ ] Use one primary button to confirm and advance. Take the last participant to fee review.
 - [ ] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.

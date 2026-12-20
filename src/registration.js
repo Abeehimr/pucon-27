@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -8,11 +8,14 @@ const fields = find('#registration-fields');
 const title = find('#registration-title');
 const pageStatus = find('#registration-status');
 const participantStatus = find('#participant-status');
-const lookupForm = find('#participant-lookup');
+const participantForm = find('#participant-form');
+const cardFields = find('#participant-fields');
+const nextParticipant = find('#participant-next');
+const retryLookup = find('#participant-retry');
+const participantHelp = find('#participant-help');
 const idInput = find('#participant-id');
-const newForm = find('#participant-new');
-const inputs = [...newForm.querySelectorAll('[data-card-field]')];
-const semester = newForm.querySelector('[data-card-field="semester"]');
+const inputs = [...cardFields.querySelectorAll('[data-card-field]')];
+const semester = cardFields.querySelector('[data-card-field="semester"]');
 const moduleForm = find('#registration-module');
 const teamForm = find('#registration-roster');
 const teamName = find('#registration-team-name');
@@ -34,6 +37,7 @@ let quote;
 let settings;
 let loading = false;
 let submitting = false;
+let lookupTimer;
 let lookupRequest;
 let quoteRequest = 0;
 let paymentVisit = 0;
@@ -85,8 +89,8 @@ function resetDraft(module = '') {
 }
 
 function syncStudentFields() {
-  const student = Boolean(semester.value && semester.value !== 'nonstudent');
-  for (const label of newForm.querySelectorAll('[data-student]')) {
+  const student = semester.value !== 'nonstudent';
+  for (const label of cardFields.querySelectorAll('[data-student]')) {
     label.hidden = !student;
     const input = label.querySelector('input');
     input.disabled = !student;
@@ -109,20 +113,8 @@ function showParticipant() {
     if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
   }
   const person = member();
-  const card = checkedCards.get(normalizeId(person.id ?? ''));
-  const showSaved = person.saved && card;
-  const showNew = person.saved === false;
   idInput.value = person.id ?? '';
-  find('#participant-card').hidden = !showSaved && !showNew;
-  find('#participant-saved').hidden = !showSaved;
-  find('#participant-details').replaceChildren();
-  find('#participant-help').hidden = true;
-  newForm.hidden = !showNew;
-  for (const input of inputs) input.value = person.fields?.[input.dataset.cardField] ?? '';
-  if (semester.selectedOptions[0]?.disabled) semester.value = '';
-  syncStudentFields();
-  if (showSaved) showSavedDetails(find('#participant-details'), card);
-  else if (person.saved) participantStatus.textContent = 'Look up this participant to review the saved details.';
+  checkParticipant();
 }
 
 function showTeam() {
@@ -147,8 +139,7 @@ function writeLocation(key, replace) {
 
 function showStep(requested, replace = false) {
   if (loading || submitting || finished) return;
-  lookupRequest?.abort();
-  lookupRequest = undefined;
+  cancelLookup();
   quoteRequest += 1;
   const module = selectedModule();
   const steps = registrationSteps(module, draft.count);
@@ -278,36 +269,59 @@ async function lookup(id, signal) {
   return result.card;
 }
 
-idInput.addEventListener('input', () => {
+function cancelLookup() {
+  clearTimeout(lookupTimer);
   lookupRequest?.abort();
   lookupRequest = undefined;
-  const person = member();
-  if (normalizeId(person.id ?? '') !== normalizeId(idInput.value)) {
-    draft.members[memberIndex] = {id: idInput.value};
-    invalidateBill();
-    clearPayment();
-  } else person.id = idInput.value;
-  find('#participant-card').hidden = true;
-  participantStatus.textContent = '';
-  save();
-});
+}
 
 function isDuplicate(id) {
   return draft.members.some((person, index) => index !== memberIndex && normalizeId(person?.id ?? '') === normalizeId(id));
 }
 
-lookupForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  const id = idInput.value.trim();
+idInput.addEventListener('input', () => {
+  const id = idInput.value;
+  const previous = normalizeId(member().id ?? '');
+  if (previous !== normalizeId(id)) {
+    checkedCards.delete(previous);
+    draft.members[memberIndex] = {id};
+    invalidateBill();
+    clearPayment();
+  } else member().id = id;
+  save();
+  checkParticipant();
+});
+
+function checkParticipant() {
+  cancelLookup();
+  nextParticipant.disabled = true;
+  cardFields.disabled = true;
+  participantHelp.hidden = true;
+  retryLookup.hidden = true;
+  for (const input of inputs) input.value = '';
+  syncStudentFields();
+  const id = normalizeId(idInput.value);
+  if (!idInput.validity.valid) {
+    showNotice(participantStatus, 'Enter a complete CNIC or B-form number to unlock the fields.');
+    return;
+  }
   if (isDuplicate(id)) {
     showNotice(participantStatus, 'This participant is already on your roster.', 'error');
     return;
   }
-  lookupRequest?.abort();
+  if (checkedCards.has(id)) {
+    displayCard(checkedCards.get(id));
+    return;
+  }
+  showNotice(participantStatus, 'Checking for a saved card…');
+  lookupTimer = setTimeout(() => checkCard(id), 300);
+}
+
+retryLookup.addEventListener('click', checkParticipant);
+
+async function checkCard(id) {
   const request = new AbortController();
   lookupRequest = request;
-  showNotice(participantStatus, 'Checking for a saved card…');
-  find('#participant-card').hidden = true;
   try {
     const card = await lookup(id, request.signal);
     const signature = card && await fingerprint(JSON.stringify(card));
@@ -319,22 +333,19 @@ lookupForm.addEventListener('submit', async event => {
       invalidateBill();
       clearPayment();
     }
-    person.id = id;
     person.saved = Boolean(card);
     person.signature = signature;
-    if (card) checkedCards.set(normalizeId(id), card);
-    else checkedCards.delete(normalizeId(id));
-    showNotice(participantStatus, card ? '' : 'Enter details to create a participant card.');
-    showParticipant();
-    if (!card) inputs[0].focus();
-    else find('#participant-confirm').focus();
+    checkedCards.set(id, card);
+    displayCard(card);
     save();
   } catch (error) {
-    if (lookupRequest === request) showNotice(participantStatus, error.message || 'Could not look up this participant.', 'error');
+    if (lookupRequest !== request) return;
+    showNotice(participantStatus, error.message || 'Could not check this participant.', 'error');
+    retryLookup.hidden = false;
   } finally {
     if (lookupRequest === request) lookupRequest = undefined;
   }
-});
+}
 
 function finishParticipant(semesterValue) {
   if (!eligible(selectedModule(), semesterValue)) {
@@ -347,7 +358,7 @@ function finishParticipant(semesterValue) {
   goNext();
 }
 
-newForm.addEventListener('input', () => {
+cardFields.addEventListener('input', () => {
   syncStudentFields();
   const person = member();
   person.fields = Object.fromEntries(inputs.map(input => [input.dataset.cardField, input.value]));
@@ -356,10 +367,10 @@ newForm.addEventListener('input', () => {
   clearPayment();
   save();
 });
-newForm.addEventListener('submit', event => {
+cardFields.addEventListener('submit', event => {
   event.preventDefault();
   try {
-    const details = readParticipantFields(newForm);
+    const details = readParticipantFields(cardFields);
     if (details.semester === null) {
       details.institution = null;
       details.degree = null;
@@ -590,7 +601,7 @@ async function restoreParticipants() {
 
 async function start() {
   loading = true;
-  fillSemesters(newForm);
+  fillSemesters(cardFields);
   try {
     const response = await fetch(origin + '/api/modules', {cache: 'no-store'});
     if (!response.ok) throw new Error();
