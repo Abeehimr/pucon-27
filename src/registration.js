@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -8,11 +8,14 @@ const fields = find('#registration-fields');
 const title = find('#registration-title');
 const pageStatus = find('#registration-status');
 const participantStatus = find('#participant-status');
-const lookupForm = find('#participant-lookup');
+const participantForm = find('#participant-form');
+const cardFields = find('#participant-fields');
+const nextParticipant = find('#participant-next');
+const retryLookup = find('#participant-retry');
+const participantHelp = find('#participant-help');
 const idInput = find('#participant-id');
-const newForm = find('#participant-new');
-const inputs = [...newForm.querySelectorAll('[data-card-field]')];
-const semester = newForm.querySelector('[data-card-field="semester"]');
+const inputs = [...cardFields.querySelectorAll('[data-card-field]')];
+const semester = cardFields.querySelector('[data-card-field="semester"]');
 const moduleForm = find('#registration-module');
 const teamForm = find('#registration-roster');
 const teamName = find('#registration-team-name');
@@ -24,7 +27,8 @@ const submit = find('#registration-submit');
 const payment = registrationPayment(origin);
 const moduleChoices = [...moduleForm.querySelectorAll('[data-module]')];
 const openModules = new Map();
-const checkedCards = new Map();
+// Keep fetched details out of session storage and scoped to this roster member.
+const checkedCards = new WeakMap();
 const storageKey = 'pucon-registration-v2';
 const emptyDraft = () => ({module: '', count: 1, members: [], step: 'module'});
 let draft = emptyDraft();
@@ -34,6 +38,7 @@ let quote;
 let settings;
 let loading = false;
 let submitting = false;
+let lookupTimer;
 let lookupRequest;
 let quoteRequest = 0;
 let paymentVisit = 0;
@@ -79,14 +84,13 @@ function clearPayment() {
 
 function resetDraft(module = '') {
   draft = {...emptyDraft(), module};
-  checkedCards.clear();
   invalidateBill();
   clearPayment();
 }
 
 function syncStudentFields() {
-  const student = Boolean(semester.value && semester.value !== 'nonstudent');
-  for (const label of newForm.querySelectorAll('[data-student]')) {
+  const student = semester.value !== 'nonstudent';
+  for (const label of cardFields.querySelectorAll('[data-student]')) {
     label.hidden = !student;
     const input = label.querySelector('input');
     input.disabled = !student;
@@ -108,21 +112,8 @@ function showParticipant() {
   for (const option of semester.options) {
     if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
   }
-  const person = member();
-  const card = checkedCards.get(normalizeId(person.id ?? ''));
-  const showSaved = person.saved && card;
-  const showNew = person.saved === false;
-  idInput.value = person.id ?? '';
-  find('#participant-card').hidden = !showSaved && !showNew;
-  find('#participant-saved').hidden = !showSaved;
-  find('#participant-details').replaceChildren();
-  find('#participant-help').hidden = true;
-  newForm.hidden = !showNew;
-  for (const input of inputs) input.value = person.fields?.[input.dataset.cardField] ?? '';
-  if (semester.selectedOptions[0]?.disabled) semester.value = '';
-  syncStudentFields();
-  if (showSaved) showSavedDetails(find('#participant-details'), card);
-  else if (person.saved) participantStatus.textContent = 'Look up this participant to review the saved details.';
+  idInput.value = member().id ?? '';
+  checkParticipant();
 }
 
 function showTeam() {
@@ -147,8 +138,7 @@ function writeLocation(key, replace) {
 
 function showStep(requested, replace = false) {
   if (loading || submitting || finished) return;
-  lookupRequest?.abort();
-  lookupRequest = undefined;
+  cancelLookup();
   quoteRequest += 1;
   const module = selectedModule();
   const steps = registrationSteps(module, draft.count);
@@ -174,7 +164,7 @@ function showStep(requested, replace = false) {
   const titles = {module: 'Choose a module', team: 'Set up your team', discount: 'Review your fee', payment: 'Pay and submit'};
   if (isParticipant(step)) {
     memberIndex = Number(step.split('-')[1]) - 1;
-    title.textContent = memberIndex === 0 ? 'Captain details' : 'Participant ' + (memberIndex + 1) + ' of ' + draft.count;
+    title.textContent = 'Participant ' + (memberIndex + 1) + ' of ' + draft.count + (memberIndex === 0 ? ' · Captain' : '');
     showParticipant();
   } else {
     title.textContent = titles[step];
@@ -271,70 +261,95 @@ teamForm.addEventListener('submit', event => {
 async function lookup(id, signal) {
   const response = await fetch(origin + '/api/participants/lookup', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal,
-    body: JSON.stringify({module_slug: draft.module, id_number: id}),
+    body: JSON.stringify({module_slug: draft.module, id_number: normalizeId(id)}),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.detail || 'Could not look up this participant.');
   return result.card;
 }
 
-idInput.addEventListener('input', () => {
+function cancelLookup() {
+  clearTimeout(lookupTimer);
   lookupRequest?.abort();
   lookupRequest = undefined;
-  const person = member();
-  if (normalizeId(person.id ?? '') !== normalizeId(idInput.value)) {
-    draft.members[memberIndex] = {id: idInput.value};
-    invalidateBill();
-    clearPayment();
-  } else person.id = idInput.value;
-  find('#participant-card').hidden = true;
-  participantStatus.textContent = '';
-  save();
-});
+}
 
 function isDuplicate(id) {
   return draft.members.some((person, index) => index !== memberIndex && normalizeId(person?.id ?? '') === normalizeId(id));
 }
 
-lookupForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  const id = idInput.value.trim();
+idInput.addEventListener('input', () => {
+  const id = idInput.value;
+  const previous = normalizeId(member().id ?? '');
+  if (previous !== normalizeId(id)) {
+    draft.members[memberIndex] = {id};
+    invalidateBill();
+    clearPayment();
+  } else member().id = id;
+  save();
+  checkParticipant();
+});
+
+function checkParticipant() {
+  cancelLookup();
+  nextParticipant.disabled = true;
+  nextParticipant.textContent = 'Continue';
+  cardFields.disabled = true;
+  participantHelp.hidden = true;
+  retryLookup.hidden = true;
+  for (const input of inputs) input.value = '';
+  syncStudentFields();
+  const id = normalizeId(idInput.value);
+  if (!idInput.validity.valid) {
+    member().complete = false;
+    showNotice(participantStatus, 'Enter a complete CNIC or B-form number to unlock the fields.');
+    return;
+  }
   if (isDuplicate(id)) {
+    member().complete = false;
     showNotice(participantStatus, 'This participant is already on your roster.', 'error');
     return;
   }
-  lookupRequest?.abort();
+  if (checkedCards.has(member())) {
+    displayCard(checkedCards.get(member()));
+    return;
+  }
+  showNotice(participantStatus, 'Checking for a saved card…');
+  lookupTimer = setTimeout(() => checkCard(id), 300);
+}
+
+retryLookup.addEventListener('click', checkParticipant);
+
+function rememberCard(person, card, signature) {
+  if (person.saved !== Boolean(card) || person.signature !== signature) {
+    person.complete = false;
+    person.details = undefined;
+    invalidateBill();
+    clearPayment();
+  }
+  person.saved = Boolean(card);
+  person.signature = signature;
+  checkedCards.set(person, card);
+}
+
+async function checkCard(id) {
   const request = new AbortController();
   lookupRequest = request;
-  showNotice(participantStatus, 'Checking for a saved card…');
-  find('#participant-card').hidden = true;
   try {
     const card = await lookup(id, request.signal);
     const signature = card && await fingerprint(JSON.stringify(card));
     if (lookupRequest !== request) return;
-    const person = member();
-    if (person.saved !== Boolean(card) || person.signature !== signature) {
-      person.complete = false;
-      person.details = undefined;
-      invalidateBill();
-      clearPayment();
-    }
-    person.id = id;
-    person.saved = Boolean(card);
-    person.signature = signature;
-    if (card) checkedCards.set(normalizeId(id), card);
-    else checkedCards.delete(normalizeId(id));
-    showNotice(participantStatus, card ? '' : 'Enter details to create a participant card.');
-    showParticipant();
-    if (!card) inputs[0].focus();
-    else find('#participant-confirm').focus();
+    rememberCard(member(), card, signature);
+    displayCard(card);
     save();
   } catch (error) {
-    if (lookupRequest === request) showNotice(participantStatus, error.message || 'Could not look up this participant.', 'error');
+    if (lookupRequest !== request) return;
+    showNotice(participantStatus, error.message || 'Could not check this participant.', 'error');
+    retryLookup.hidden = false;
   } finally {
     if (lookupRequest === request) lookupRequest = undefined;
   }
-});
+}
 
 function finishParticipant(semesterValue) {
   if (!eligible(selectedModule(), semesterValue)) {
@@ -347,7 +362,9 @@ function finishParticipant(semesterValue) {
   goNext();
 }
 
-newForm.addEventListener('input', () => {
+cardFields.addEventListener('input', () => {
+  if (cardFields.disabled || member().saved) return;
+  participantStatus.textContent = '';
   syncStudentFields();
   const person = member();
   person.fields = Object.fromEntries(inputs.map(input => [input.dataset.cardField, input.value]));
@@ -356,10 +373,17 @@ newForm.addEventListener('input', () => {
   clearPayment();
   save();
 });
-newForm.addEventListener('submit', event => {
+participantForm.addEventListener('submit', event => {
   event.preventDefault();
+  const id = normalizeId(idInput.value);
+  if (normalizeId(member().id ?? '') !== id || nextParticipant.disabled || !checkedCards.has(member()) || isDuplicate(id)) return;
+  const card = checkedCards.get(member());
+  if (card) {
+    finishParticipant(card.semester);
+    return;
+  }
   try {
-    const details = readParticipantFields(newForm);
+    const details = readParticipantFields(cardFields);
     if (details.semester === null) {
       details.institution = null;
       details.degree = null;
@@ -371,25 +395,38 @@ newForm.addEventListener('submit', event => {
   }
 });
 
-function continueSaved() {
-  const card = checkedCards.get(normalizeId(member().id));
-  if (card) finishParticipant(card.semester);
+function displayCard(card) {
+  const person = member();
+  const saved = Boolean(card);
+  const allowed = !saved || eligible(selectedModule(), card.semester);
+  cardFields.disabled = false;
+  for (const input of inputs) {
+    const key = input.dataset.cardField;
+    input.value = saved ? (card[key] ?? (key === 'semester' ? 'nonstudent' : '')) : person.fields?.[key] ?? '';
+    if (input !== semester) input.readOnly = saved;
+  }
+  semester.disabled = saved;
+  if (!saved && semester.selectedOptions[0]?.disabled) semester.value = '';
+  syncStudentFields();
+  nextParticipant.disabled = !allowed;
+  nextParticipant.textContent = saved ? 'Confirm and continue' : 'Continue';
+  if (!saved) {
+    showNotice(participantStatus, '');
+    return;
+  }
+  person.fields = undefined;
+  showNotice(participantStatus, allowed ? 'Saved details found. Review them before continuing.'
+    : 'This participant is ineligible. ' + eligibilityNote(selectedModule()), allowed ? 'info' : 'error');
+  participantHelp.hidden = false;
+  const guidance = 'Incorrect details? Contact the organizers to update this card.'
+    + (allowed ? ' You can continue with the saved details.' : '');
+  participantHelp.textContent = guidance;
+  loadSettings().then(config => {
+    if (draft.members[memberIndex] === person && !participantHelp.hidden && config?.support_contact) {
+      participantHelp.textContent = guidance + ' Organizer contact: ' + config.support_contact;
+    }
+  });
 }
-find('#participant-confirm').addEventListener('click', continueSaved);
-find('#participant-continue-saved').addEventListener('click', continueSaved);
-find('#participant-correction').addEventListener('click', async () => {
-  const help = find('#participant-help');
-  help.hidden = false;
-  const contact = find('#participant-support');
-  const card = checkedCards.get(normalizeId(member().id));
-  const allowed = card && eligible(selectedModule(), card.semester);
-  find('#participant-continue-saved').hidden = !allowed;
-  const guidance = (allowed ? 'You can continue with these details. ' : 'This card is ineligible. ')
-    + 'Contact the organizers to update the card against your CNIC.';
-  contact.textContent = guidance;
-  const config = await loadSettings();
-  if (!help.hidden && config?.support_contact) contact.textContent = guidance + ' Organizer contact: ' + config.support_contact;
-});
 
 discount.addEventListener('input', () => {
   draft.discountInput = discount.value;
@@ -504,7 +541,6 @@ function showConfirmation(result) {
     + (result.duplicate_reference ? ' This transfer reference was used on another entry.' : '');
   find('#confirmation-support').textContent = 'Organizer contact: ' + result.support_contact;
   draft = emptyDraft();
-  checkedCards.clear();
   find('#registration-confirmation').hidden = false;
   writeLocation('done', true);
   title.focus();
@@ -569,12 +605,11 @@ async function restoreParticipants() {
       details = undefined;
       try {
         const card = await lookup(person.id);
-        if (card) checkedCards.set(normalizeId(person.id), card);
-        if (card && person.signature === await fingerprint(JSON.stringify(card))) details = card;
+        rememberCard(person, card, card && await fingerprint(JSON.stringify(card)));
+        if (person.complete) details = card;
       } catch {
         // Ask for a fresh lookup when the saved card cannot be verified.
       }
-      if (!details) person.saved = undefined;
     }
     if (details && eligible(selectedModule(), details.semester)) continue;
     person.complete = false;
@@ -590,7 +625,7 @@ async function restoreParticipants() {
 
 async function start() {
   loading = true;
-  fillSemesters(newForm);
+  fillSemesters(cardFields);
   try {
     const response = await fetch(origin + '/api/modules', {cache: 'no-store'});
     if (!response.ok) throw new Error();

@@ -32,41 +32,24 @@
       <label><span>Participants, including captain <span class="required-mark" aria-hidden="true">*</span></span> <select id="registration-team-count" required></select></label>
       <button class="button" type="submit">Continue</button>
     </form>
-    <section data-step="participant" hidden>
-      <form id="participant-lookup" class="registration-lookup">
-        <label><span>CNIC or B-form number <span class="required-mark" aria-hidden="true">*</span></span>
-          <input id="participant-id" autocomplete="off" spellcheck="false" inputmode="numeric"
-            required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])">
-        </label>
-        <button class="button secondary" type="submit">Continue</button>
-      </form>
+    <form id="participant-form" data-step="participant" hidden>
+      <label><span>CNIC or B-form number <span class="required-mark" aria-hidden="true">*</span></span>
+        <input id="participant-id" autocomplete="off" spellcheck="false" inputmode="numeric"
+          required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])" aria-describedby="participant-status">
+      </label>
       <p id="participant-status" data-notice="info" role="status"></p>
-      <div id="participant-card" hidden>
-        <div id="participant-saved" hidden>
-          <h2>Saved details</h2>
-          <dl id="participant-details"></dl>
-          <div class="registration-actions">
-            <button id="participant-confirm" class="button" type="button">Confirm details</button>
-            <button id="participant-correction" class="button secondary" type="button">Details need correction</button>
-          </div>
-          <div id="participant-help" class="registration-notice" data-notice="warning" hidden>
-            <p id="participant-support"></p>
-            <button id="participant-continue-saved" class="button" type="button">Continue with saved details</button>
-          </div>
-        </div>
-        <form id="participant-new" hidden>
-          <div class="registration-grid">
-            <label><span>Full name <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
-            <label><span>Email <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
-            <label><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" maxlength="13" placeholder="03XXXXXXXXX" required></label>
-            <label><span>Semester <span class="required-mark" aria-hidden="true">*</span></span> <select data-card-field="semester" required><option value="">Select semester</option></select></label>
-            <label data-student><span>Institution <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="institution" maxlength="160"></label>
-            <label data-student><span>Degree <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="degree" maxlength="120"></label>
-          </div>
-          <button class="button" type="submit">Continue</button>
-        </form>
-      </div>
-    </section>
+      <button id="participant-retry" class="registration-text-button" type="button" hidden>Retry lookup</button>
+      <fieldset id="participant-fields" class="registration-grid" aria-label="Participant details" disabled>
+        <label><span>Full name <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
+        <label><span>Email <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
+        <label><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" maxlength="13" placeholder="03XXXXXXXXX" required></label>
+        <label><span>Semester <span class="required-mark" aria-hidden="true">*</span></span> <select data-card-field="semester" required><option value="">Select semester</option></select></label>
+        <label data-student><span>Institution <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="institution" maxlength="160"></label>
+        <label data-student><span>Degree <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="degree" maxlength="120"></label>
+      </fieldset>
+      <p id="participant-help" class="registration-notice" data-notice="info" hidden></p>
+      <button id="participant-next" class="button" type="submit" disabled>Continue</button>
+    </form>
     <section data-step="discount" hidden>
       <form id="quote-form">
         <label>Discount code (optional) <input id="discount-code" maxlength="32" autocomplete="off" spellcheck="false"></label>
