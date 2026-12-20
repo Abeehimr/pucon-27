@@ -178,6 +178,19 @@
 - [x] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
 - [x] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
 
+### 8 · Registration fields and payment summary
+
+- [x] Add field examples, selection prompts and a receipt hint. Use the current total as the amount example.
+- [x] Remove the test transfer message and payment contact while keeping real instructions.
+- [x] Show status, amounts and help without boxes. Preserve payment warnings.
+- [x] Set the registration support address to pucon@pucit.edu.pk.
+- [x] Verify mobile and desktop registration, validation, discounts and saved cards.
+- [x] Format CNICs automatically and show remaining CNIC and phone digits as Xs.
+- [x] Verify typing, editing, pasting and restoring partial numbers on mobile and desktop.
+- [x] Limit local phone input to 11 digits while allowing full +92 numbers.
+- [x] Keep the fee visible during edits and clear rejected discounts without losing newer input.
+- [ ] Obtain approval, merge and update the HTTPS test site.
+
 ## V3 backlog
 
 ### V3-A · Payment gateway

@@ -3,8 +3,18 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
-import { eligible, firstIncomplete, registrationSteps } from './registration-roster.js';
+import { eligible, firstIncomplete, formatCnic, limitPhone, registrationSteps } from './registration-roster.js';
 import { showNotice } from './registration-payment.js';
+
+assert.equal(formatCnic('35202'), '35202');
+assert.equal(formatCnic('352021'), '35202-1');
+assert.equal(formatCnic('3520212345671'), '35202-1234567-1');
+assert.equal(formatCnic('35202-1234567-1'), '35202-1234567-1');
+assert.equal(formatCnic('35202123456712'), '35202123456712');
+
+assert.equal(limitPhone('0300123456789'), '03001234567');
+assert.equal(limitPhone('+9230012345678'), '+923001234567');
+assert.equal(limitPhone('0300'), '0300');
 
 const notice = {
   dataset: {}, attributes: {role: 'status'}, hasAttribute(name) { return name in this.attributes; },
@@ -135,7 +145,8 @@ for (const route of routes) {
   }
   if (route === '/registration/' && html.includes('data-registration-api=')) {
     const participant = html.split('<form id="participant-form"')[1].split('</form>')[0];
-    assert.ok(participant.includes('id="participant-id"'));
+    assert.match(participant, /id="participant-id" placeholder="XXXXX-XXXXXXX-X"/);
+    assert.equal(participant.match(/class="digit-guide" aria-hidden="true"/g).length, 2);
     assert.match(html, /interactive-widget=resizes-content/);
     const phone = new RegExp('^' + participant.match(/type="tel" pattern="([^"]+)"/)[1] + '$');
     assert.ok(phone.test('03000000000') && phone.test('+923000000000') && !phone.test('0300'));
@@ -150,6 +161,15 @@ for (const route of routes) {
       assert.ok(panel.includes('id="' + id + '"'), id + ' belongs inside the receipt panel');
     }
     assert.ok(!html.includes('id="confirmation-reference"'));
+    for (const [input] of html.matchAll(/<input\b[^>]*>/g)) {
+      if (!input.includes('type="file"')) assert.match(input, /placeholder="[^"]+"/);
+    }
+    assert.ok(!html.includes('id="payment-support"'));
+    const confirmation = html.split('<section id="registration-confirmation"')[1].split('</section>')[0];
+    assert.match(confirmation, /Payment pending review/);
+    assert.match(confirmation, /id="confirmation-due"[\s\S]*id="confirmation-paid"/);
+    assert.match(confirmation, /<a id="confirmation-support"/);
+    assert.doesNotMatch(confirmation, /data-notice="info"/);
     assert.ok(html.includes('id="registration-roster"') && html.includes('id="registration-confirmation"'));
   } else {
     assert.ok(!html.includes('<form'));

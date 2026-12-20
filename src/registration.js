@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, formatCnic, limitPhone, readParticipantFields, registrationSteps} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -14,6 +14,7 @@ const nextParticipant = find('#participant-next');
 const retryLookup = find('#participant-retry');
 const participantHelp = find('#participant-help');
 const idInput = find('#participant-id');
+const phoneInput = find('[data-card-field="phone"]');
 const inputs = [...cardFields.querySelectorAll('[data-card-field]')];
 const semester = cardFields.querySelector('[data-card-field="semester"]');
 const moduleForm = find('#registration-module');
@@ -112,7 +113,8 @@ function showParticipant() {
   for (const option of semester.options) {
     if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
   }
-  idInput.value = member().id ?? '';
+  idInput.value = formatCnic(member().id ?? '');
+  updateGuide(idInput);
   checkParticipant();
 }
 
@@ -120,7 +122,7 @@ function showTeam() {
   const module = selectedModule();
   const counts = Array.from({length: module.max_team_size - module.min_team_size + 1},
     (_, index) => String(module.min_team_size + index));
-  teamCount.replaceChildren(...counts.map(count => new Option(count, count)));
+  teamCount.replaceChildren(teamCount.options[0], ...counts.map(count => new Option(count, count)));
   teamCount.value = String(draft.teamInput?.count ?? draft.count);
   if (!teamCount.value) teamCount.value = counts[0];
   teamCount.disabled = counts.length === 1;
@@ -180,11 +182,11 @@ function showStep(requested, replace = false) {
   if (step === 'team') showTeam();
   if (step === 'discount') {
     discount.value = draft.discountInput ?? draft.code ?? '';
-    quoteContinue.disabled = !quote || quote.code_status === 'unavailable';
+    quoteContinue.disabled = !quote || discount.value.trim() !== draft.code;
     quoteStatus.textContent = '';
     find('#quote-total').hidden = !quote;
     if (quote) showBill(find('#quote-total'), quote);
-    else if (discount.value === (draft.code ?? '')) priceDiscount(discount.value);
+    else priceDiscount(draft.code ?? '', true);
   }
   if (step === 'payment') showPayment();
   save();
@@ -278,8 +280,31 @@ function isDuplicate(id) {
   return draft.members.some((person, index) => index !== memberIndex && normalizeId(person?.id ?? '') === normalizeId(id));
 }
 
-idInput.addEventListener('input', () => {
-  const id = idInput.value;
+function updateGuide(input) {
+  const mask = input === idInput ? input.placeholder
+    : 'X'.repeat(input.value.startsWith('+') ? 13 : 11);
+  const length = input.value.length;
+  input.nextElementSibling.textContent = length && length < mask.length
+    ? ' '.repeat(length) + mask.slice(length) : '';
+}
+
+// Keep maxlength at 13 so a pasted +92 number can replace a local number.
+phoneInput.addEventListener('input', () => {
+  const value = limitPhone(phoneInput.value);
+  if (phoneInput.value !== value) phoneInput.value = value;
+  updateGuide(phoneInput);
+});
+
+idInput.addEventListener('input', event => {
+  const raw = idInput.value;
+  const id = formatCnic(raw);
+  if (id !== raw) {
+    let caret = formatCnic(raw.slice(0, idInput.selectionStart)).length;
+    if (event.inputType === 'deleteContentForward' && id[caret] === '-') caret++;
+    idInput.value = id;
+    idInput.setSelectionRange(caret, caret);
+  }
+  updateGuide(idInput);
   const previous = normalizeId(member().id ?? '');
   if (previous !== normalizeId(id)) {
     draft.members[memberIndex] = {id};
@@ -298,6 +323,7 @@ function checkParticipant() {
   participantHelp.hidden = true;
   retryLookup.hidden = true;
   for (const input of inputs) input.value = '';
+  updateGuide(phoneInput);
   syncStudentFields();
   const id = normalizeId(idInput.value);
   if (!idInput.validity.valid) {
@@ -405,6 +431,8 @@ function displayCard(card) {
     input.value = saved ? (card[key] ?? (key === 'semester' ? 'nonstudent' : '')) : person.fields?.[key] ?? '';
     if (input !== semester) input.readOnly = saved;
   }
+  if (!saved) phoneInput.value = limitPhone(phoneInput.value);
+  updateGuide(phoneInput);
   semester.disabled = saved;
   if (!saved && semester.selectedOptions[0]?.disabled) semester.value = '';
   syncStudentFields();
@@ -430,41 +458,40 @@ function displayCard(card) {
 
 discount.addEventListener('input', () => {
   draft.discountInput = discount.value;
-  invalidateBill();
-  find('#quote-total').hidden = true;
+  draft.discountReady = false;
   quoteContinue.disabled = true;
   quoteStatus.textContent = '';
   save();
   if (!discount.value.trim()) priceDiscount('');
 });
 
-async function loadQuote(code, status) {
+async function loadQuote(code, status, restoring = false) {
   const request = ++quoteRequest;
+  const editing = () => status === quoteStatus && discount.value.trim() !== code;
   showNotice(status, 'Checking the fee…');
   try {
     const result = await registrationQuote(origin, draft.module, draft.members[0], code);
     if (request !== quoteRequest) return false;
+    if (editing() && !restoring) return false;
     quote = result;
     draft.code = result.code_status === 'unavailable' ? '' : code;
-    draft.discountInput = code;
-    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or clear the field to continue.'
+    if (!editing()) draft.discountInput = draft.code;
+    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Try another code or continue with the total shown.'
       : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '',
     result.code_status === 'unavailable' ? 'warning' : 'info');
     return true;
   } catch (error) {
-    if (request === quoteRequest) showNotice(status, error.message || 'Could not load the fee. Try again.', 'error');
+    if (request === quoteRequest && (!editing() || restoring)) showNotice(status, error.message || 'Could not load the fee. Try again.', 'error');
     return false;
   }
 }
 
-async function priceDiscount(code) {
-  quote = undefined;
+async function priceDiscount(code, restoring = false) {
   quoteContinue.disabled = true;
-  find('#quote-total').hidden = true;
-  if (await loadQuote(code, quoteStatus)) {
+  if (await loadQuote(code, quoteStatus, restoring)) {
     showBill(find('#quote-total'), quote);
-    quoteContinue.disabled = quote.code_status === 'unavailable';
-    if (!code) discount.value = '';
+    discount.value = draft.discountInput;
+    quoteContinue.disabled = discount.value.trim() !== draft.code;
     save();
   }
 }
@@ -473,7 +500,7 @@ find('#quote-form').addEventListener('submit', event => {
   priceDiscount(discount.value.trim());
 });
 quoteContinue.addEventListener('click', () => {
-  if (!quote || quote.code_status === 'unavailable') return;
+  if (!quote || discount.value.trim() !== draft.code) return;
   draft.discountReady = true;
   goNext();
 });
@@ -495,13 +522,18 @@ for (const input of transferInputs) input.addEventListener('input', () => {
   save();
 });
 
+function showPaymentBill() {
+  showBill(find('#payment-bill'), quote);
+  find('#transfer-amount').placeholder = 'e.g. ' + (quote.payable_paisa / 100).toFixed(2);
+}
+
 async function showPayment() {
   const visit = ++paymentVisit;
   const instructions = find('#payment-instructions');
-  const bill = find('#payment-bill');
+
   const note = find('#registration-submit-status');
   submit.disabled = true;
-  bill.hidden = true;
+  find('#payment-bill').hidden = true;
   note.textContent = '';
   find('#payment-summary').textContent = [moduleLabel(), draft.team, draft.count + (draft.count === 1 ? ' participant' : ' participants')]
     .filter(Boolean).join(' · ');
@@ -512,15 +544,18 @@ async function showPayment() {
     return;
   }
   if (step !== 'payment' || visit !== paymentVisit) return;
-  showBill(bill, quote);
+  showPaymentBill();
   if (quote.code_status === 'unavailable') {
     showNotice(note, 'Your discount code is no longer available. Review the updated total before paying.', 'warning');
     save();
   }
   const config = await loadSettings();
   if (step !== 'payment' || visit !== paymentVisit) return;
-  showNotice(instructions, config?.configured ? config.instructions : 'Payment instructions are unavailable. Wait before sending a transfer.', config?.configured ? 'info' : 'warning');
-  find('#payment-support').textContent = config?.support_contact ? 'Organizer contact: ' + config.support_contact : '';
+  if (!config?.configured) {
+    showNotice(instructions, 'Payment instructions are unavailable. Wait before sending a transfer.', 'warning');
+  } else {
+    showNotice(instructions, config.instructions === 'Test transfer only. Do not send money.' ? '' : config.instructions);
+  }
   submit.disabled = !config?.configured;
 }
 
@@ -535,12 +570,15 @@ function showConfirmation(result) {
   title.textContent = 'Registration received';
   find('#registration-context').textContent = '';
   find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + (result.participant_count === 1 ? ' participant' : ' participants')].filter(Boolean).join(' · ');
-  find('#confirmation-payment').dataset.notice = result.amount_mismatch || result.duplicate_reference ? 'warning' : 'info';
-  find('#confirmation-payment').textContent = 'Payment pending review. Due ' + money.format(result.payable_paisa / 100)
-    + ' · Paid ' + money.format(result.amount_paid_paisa / 100) + '.'
-    + (result.amount_mismatch ? ' The amount paid differs from the quoted fee.' : '')
-    + (result.duplicate_reference ? ' This transfer reference was used on another entry.' : '');
-  find('#confirmation-support').textContent = 'Organizer contact: ' + result.support_contact;
+  find('#confirmation-due').textContent = money.format(result.payable_paisa / 100);
+  find('#confirmation-paid').textContent = money.format(result.amount_paid_paisa / 100);
+  find('#confirmation-warning').textContent = [
+    result.amount_mismatch && 'The amount paid differs from the quoted fee.',
+    result.duplicate_reference && 'This transfer reference was used on another entry.',
+  ].filter(Boolean).join(' ');
+  const support = find('#confirmation-support');
+  support.textContent = result.support_contact;
+  if (/^[^@\s?]+@[^@\s?]+$/.test(result.support_contact)) support.href = 'mailto:' + result.support_contact;
   draft = emptyDraft();
   find('#registration-confirmation').hidden = false;
   writeLocation('done', true);
@@ -579,8 +617,8 @@ submit.addEventListener('click', async () => {
     if (!response.ok) {
       if (result.code === 'quote_changed' && result.quote) {
         quote = result.quote;
-        if (quote.code_status === 'unavailable') draft.code = '';
-        showBill(find('#payment-bill'), quote);
+        if (quote.code_status === 'unavailable') draft.discountInput = draft.code = '';
+        showPaymentBill();
         save();
       }
       throw new Error(result.detail || 'Registration could not be submitted.');

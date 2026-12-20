@@ -1,3 +1,13 @@
+export function limitPhone(value) {
+  return value.slice(0, value.startsWith('+') ? 13 : 11);
+}
+
+export function formatCnic(value) {
+  const digits = value.replace(/[-\s]/g, '');
+  if (!/^[0-9]{0,13}$/.test(digits)) return value;
+  return [digits.slice(0, 5), digits.slice(5, 12), digits.slice(12)].filter(Boolean).join('-');
+}
+
 export function eligible(module, semester) {
   if (semester === null) return module.allow_non_students;
   return Number.isInteger(semester) && semester >= (module.min_semester ?? 1) && semester <= (module.max_semester ?? 8);

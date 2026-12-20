@@ -24,6 +24,16 @@
   width: 100%; min-width: 0; padding: 12px; color: white; background: var(--color-surface-terminal);
   border: 1px solid var(--line); border-radius: 0; font: inherit; color-scheme: dark;
 }
+.registration-page .digit-field { grid-template-columns: minmax(0, 1fr); }
+.registration-page .digit-field :is(input:not([type="radio"]), .digit-guide) {
+  grid-area: 2 / 1; padding-inline: 10px; font: 400 16px/1.6 var(--font-mono);
+}
+.registration-page .digit-field .digit-guide {
+  align-self: center; padding-left: 11px; color: #91a1ae;
+  white-space: pre; pointer-events: none; user-select: none; z-index: 1;
+}
+.registration-page input::placeholder, .registration-page select:required:invalid { color: #91a1ae; opacity: 1; }
+.registration-page select option { color: white; }
 .registration-page input:focus-visible, .registration-page select:focus-visible,
 .registration-page button:focus-visible, .registration-page summary:focus-visible {
   outline: 2px solid var(--color-accent-lime); outline-offset: 3px;
@@ -49,7 +59,7 @@
 .registration-page .registration-bill { margin-top: 18px; }
 .registration-bill dt:last-of-type, .registration-bill dd:last-of-type { color: var(--color-accent-lime); font-weight: 700; }
 #registration-payment .registration-bill { margin: 0; }
-.registration-summary, #receipt-help, #payment-support { color: var(--color-ink-secondary); }
+.registration-summary, #receipt-help { color: var(--color-ink-secondary); }
 #payment-instructions { white-space: pre-line; overflow-wrap: anywhere; }
 #receipt-preview { margin: 0; }
 #receipt-image { width: 100%; max-height: 320px; object-fit: contain; background: var(--color-canvas-obsidian); }
@@ -61,8 +71,13 @@
 }
 #receipt-help, #receipt-status { font-size: 14px; }
 #receipt-preview figcaption { margin-top: 14px; }
-#registration-confirmation { border-inline-start: 3px solid var(--color-accent-lime); padding-left: 18px; }
-#registration-confirmation p + p { margin-top: 10px; }
+#registration-confirmation { display: grid; gap: 18px; overflow-wrap: anywhere; }
+#confirmation-summary, .confirmation-amounts dt { color: var(--color-ink-secondary); }
+#registration-confirmation h2 { font: 600 20px/1.4 var(--font-sans); letter-spacing: normal; }
+#registration-confirmation .confirmation-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px; margin: 0; }
+.confirmation-amounts dt { font-size: 14px; }
+.confirmation-amounts dd { font: 600 clamp(16px, 3vw, 23px)/1.6 var(--font-mono); }
+#confirmation-support[href] { color: var(--color-accent-lime); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) {
   .registration-grid, .registration-modules { grid-template-columns: minmax(0, 1fr); }
 }
@@ -143,6 +158,7 @@
 .payment-columns > div { padding: clamp(16px, 2vw, 26px); border: 1px solid var(--line); }
 .payment-fields h2, .receipt-panel > label > span { font: 600 20px/1.4 var(--font-sans); color: white; }
 .payment-overview { overflow-wrap: anywhere; }
+.payment-overview:has(#payment-instructions:empty) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) {
   .payment-overview, .payment-columns { grid-template-columns: minmax(0, 1fr); }
 }
