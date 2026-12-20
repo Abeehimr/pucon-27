@@ -116,7 +116,11 @@ for (const route of routes) {
   }
   if (route === '/registration/' && html.includes('data-registration-api=')) {
     assert.ok(html.includes('id="participant-lookup"') && html.includes('id="participant-card"'));
-    assert.ok(html.includes('id="registration-payment"') && html.includes('id="transfer-receipt"'));
+    const panel = html.split('class="receipt-panel">')[1].split('</div>')[0];
+    for (const id of ['transfer-receipt', 'receipt-status', 'receipt-preview', 'receipt-replace', 'receipt-remove']) {
+      assert.ok(panel.includes('id="' + id + '"'), id + ' belongs inside the receipt panel');
+    }
+    assert.ok(!html.includes('id="confirmation-reference"'));
     assert.ok(html.includes('id="registration-roster"') && html.includes('id="registration-confirmation"'));
   } else {
     assert.ok(!html.includes('<form'));

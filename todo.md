@@ -94,7 +94,7 @@
 - [x] Support clear replacement and removal with validation feedback.
 - [x] Hide the registration ID on the success screen.
 - [x] Check both builds for the temporary test banner.
-- [ ] Test navigation, refresh recovery and submission locally.
+- [x] Test navigation, refresh recovery and submission locally.
 - [ ] Obtain approval and merge.
 
 ### 2 · Non-student eligibility
