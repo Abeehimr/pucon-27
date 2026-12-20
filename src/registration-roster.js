@@ -15,6 +15,11 @@ export function showSavedDetails(target, details) {
   target.hidden = false;
 }
 
+export function eligible(module, semester) {
+  if (semester === null) return module.allow_non_students;
+  return Number.isInteger(semester) && semester >= (module.min_semester ?? 1) && semester <= (module.max_semester ?? 8);
+}
+
 export function fillSemesters(container) {
   const semester = container.querySelector('[data-card-field="semester"]');
   for (let n = 1; n <= 8; n += 1) semester.add(new Option(String(n), String(n)));

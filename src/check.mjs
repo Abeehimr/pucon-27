@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
-import { firstIncomplete, registrationSteps } from './registration-roster.js';
+import { eligible, firstIncomplete, registrationSteps } from './registration-roster.js';
 import { showNotice } from './registration-payment.js';
 
 const notice = {
@@ -15,6 +15,10 @@ assert.equal(notice.attributes.role, 'alert');
 assert.equal(notice.dataset.notice, 'error');
 
 assert.deepEqual(registrationSteps({max_team_size: 1}, 1), ['module', 'participant-1', 'discount', 'payment']);
+const restricted = {min_semester: 1, max_semester: 4, allow_non_students: true};
+assert.ok(eligible(restricted, null) && eligible(restricted, 4) && !eligible(restricted, 5));
+assert.ok(!eligible({allow_non_students: false}, null));
+assert.ok(eligible({allow_non_students: false}, 8));
 const quiz = {max_team_size: 3};
 assert.equal(registrationSteps(quiz, 3).length, 7);
 const draft = {count: 3, members: [{complete: true}, {complete: true}], discountReady: true};

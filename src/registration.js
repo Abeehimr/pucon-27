@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps, showSavedDetails} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -98,13 +98,16 @@ function member() {
   return draft.members[memberIndex] ??= {};
 }
 
-function eligible(semesterValue) {
-  const module = selectedModule();
-  return module.min_semester === null || (semesterValue !== null
-    && semesterValue >= module.min_semester && semesterValue <= module.max_semester);
+function eligibilityNote(module) {
+  const range = module.min_semester === null ? '' : ' Students must be in semesters ' + module.min_semester + '–' + module.max_semester + '.';
+  return (module.allow_non_students ? 'Non-students welcome.' : 'Students only.') + range;
 }
 
 function showParticipant() {
+  const module = selectedModule();
+  for (const option of semester.options) {
+    if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
+  }
   const person = member();
   const card = checkedCards.get(normalizeId(person.id ?? ''));
   const showSaved = person.saved && card;
@@ -116,6 +119,7 @@ function showParticipant() {
   find('#participant-help').hidden = true;
   newForm.hidden = !showNew;
   for (const input of inputs) input.value = person.fields?.[input.dataset.cardField] ?? '';
+  if (semester.selectedOptions[0]?.disabled) semester.value = '';
   syncStudentFields();
   if (showSaved) showSavedDetails(find('#participant-details'), card);
   else if (person.saved) participantStatus.textContent = 'Look up this participant to review the saved details.';
@@ -132,8 +136,7 @@ function showTeam() {
   teamName.value = draft.teamInput?.name ?? draft.team ?? '';
   const guidance = counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
     : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
-  find('#roster-rules').textContent = guidance + (module.min_semester === null ? ''
-    : ' Each participant must be in semesters ' + module.min_semester + '–' + module.max_semester + '.');
+  find('#roster-rules').textContent = guidance + ' ' + eligibilityNote(module);
 }
 
 function writeLocation(key, replace) {
@@ -328,10 +331,10 @@ lookupForm.addEventListener('submit', async event => {
 });
 
 function finishParticipant(semesterValue) {
-  if (!eligible(semesterValue)) {
+  if (!eligible(selectedModule(), semesterValue)) {
     const module = selectedModule();
-    showNotice(participantStatus, 'This module requires semesters ' + module.min_semester + '–' + module.max_semester
-      + '. Contact organizers if the saved semester needs correction.', 'error');
+    showNotice(participantStatus, eligibilityNote(module)
+      + ' Contact organizers if the saved details need correction.', 'error');
     return;
   }
   member().complete = true;
@@ -547,13 +550,20 @@ submit.addEventListener('click', async () => {
   }
 });
 
-async function restoreSavedCards() {
+async function restoreParticipants() {
   for (const [index, person] of draft.members.entries()) {
-    if (!person?.complete || !person.saved) continue;
+    if (!person?.complete) continue;
+    if (!person.saved) {
+      if (eligible(selectedModule(), person.details?.semester)) continue;
+      person.complete = false;
+      draft.step = 'participant-' + (index + 1);
+      invalidateBill();
+      return eligibilityNote(selectedModule()) + ' Review this participant’s details.';
+    }
     try {
       const card = await lookup(person.id);
       if (card) checkedCards.set(normalizeId(person.id), card);
-      if (card && eligible(card.semester) && person.signature === await fingerprint(JSON.stringify(card))) continue;
+      if (card && eligible(selectedModule(), card.semester) && person.signature === await fingerprint(JSON.stringify(card))) continue;
     } catch {
       // Return to that participant so the user can retry the lookup.
     }
@@ -589,7 +599,7 @@ async function start() {
         const size = module.min_team_size === module.max_team_size
           ? (module.max_team_size === 1 ? 'Solo entry' : module.max_team_size + ' participants')
           : module.min_team_size + '–' + module.max_team_size + ' participants';
-        status.textContent = 'Open · ' + size;
+        status.textContent = 'Open · ' + size + ' · ' + eligibilityNote(module);
       } else {
         status.textContent = {expired: 'Deadline passed', full: 'Full'}[availability] ?? 'Closed';
       }
@@ -607,7 +617,7 @@ async function start() {
       invalidateBill();
     }
     const restoredPayment = draft.step === 'payment';
-    const notice = module ? await restoreSavedCards() : '';
+    const notice = module ? await restoreParticipants() : '';
     loading = false;
     showStep(draft.step, true);
     if (notice) showNotice(participantStatus, notice, 'warning');
