@@ -92,7 +92,7 @@
 - [x] Place payment details beside the receipt panel on desktop.
 - [x] Group the picker, help, status and preview in one panel.
 - [x] Support clear replacement and removal with validation feedback.
-- [ ] Hide the registration ID on the success screen.
+- [x] Hide the registration ID on the success screen.
 - [ ] Check both builds for the temporary test banner.
 - [ ] Test navigation, refresh recovery and submission locally.
 - [ ] Obtain approval and merge.
