@@ -149,6 +149,10 @@ async def verify_quiz_upgrade():
     # The mail fixture leaves three-person Quiz entries, including a confirmed team.
     connection = await asyncpg.connect(timeout=5)
     try:
+        assert await connection.fetchval("SELECT current_database()") == "pucon_cards_test"
+        # The preceding submission suite used this fixture client's entire minute of requests.
+        await connection.execute("DELETE FROM participant_lookup_limits WHERE client_digest = $1",
+                                 keyed_digest("lookup-client", "registration:127.0.0.1"))
         await connection.execute("""
             UPDATE module_settings SET min_team_size = 3, entry_cap = NULL
             WHERE slug = 'quiz-competition'

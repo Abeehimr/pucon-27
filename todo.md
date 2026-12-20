@@ -137,7 +137,7 @@
 - [x] Preserve existing registrations, custom limits and the admin lock on active entries.
 - [x] Show the 1–3 choice including the captain. Keep the team name required even for one participant.
 - [x] Update fixtures, schema and decisions log.
-- [ ] Test fresh installs and upgrades with an active entry. Accept 1, 2 and 3 participants and reject 4.
+- [x] Test fresh installs and upgrades with an active entry. Accept 1, 2 and 3 participants and reject 4.
 - [ ] Obtain approval and merge.
 
 ### 5 · Module selection and navigation
