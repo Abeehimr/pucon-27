@@ -81,6 +81,9 @@ for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration',
   if (slug === 'registration' && html.includes('data-registration-api=')) {
     assert.doesNotMatch(html, /Test mode\. Use fictional participant details/);
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
+    const selection = html.split('<form id="registration-module"')[1].split('</form>')[0];
+    assert.equal(selection.match(/<button /g).length, modules.length);
+    assert.equal(selection.match(/<button type="submit" class="registration-module" [^>]*disabled>/g).length, modules.length);
     assert.deepEqual([...html.matchAll(/class="registration-module" data-module="([^"]+)"/g)].map(match => match[1]),
       modules.map(module => module.slug));
     assert.match(html, /id="registration-submit-status"[^>]*tabindex="-1"/);

@@ -143,7 +143,7 @@
 ### 5 · Module selection and navigation
 
 - [x] Advance on tap, click or keyboard activation of an open module. Remove the separate Continue button.
-- [ ] Go directly to team setup or Participant 1 according to the module rules.
+- [x] Go directly to team setup or Participant 1 according to the module rules.
 - [ ] Keep unavailable modules disabled. Confirm before clearing entered details when switching modules.
 - [ ] Move Back to the top left of each registration step after module selection. Keep Start over separate.
 - [ ] Test browser Back, repeat selection, progress and draft recovery on mobile and desktop.
