@@ -101,8 +101,13 @@
   </div>
   <section id="registration-confirmation" data-step="done" hidden>
     <p id="confirmation-summary"></p>
-    <p id="confirmation-payment" data-notice="info"></p>
-    <p id="confirmation-support" data-notice="info"></p>
+    <h2>Payment pending review</h2>
+    <dl class="confirmation-amounts">
+      <div><dt>Amount due</dt><dd id="confirmation-due"></dd></div>
+      <div><dt>Amount paid</dt><dd id="confirmation-paid"></dd></div>
+    </dl>
+    <p id="confirmation-warning" data-notice="warning"></p>
+    <p>Need help? <a id="confirmation-support"></a></p>
     <p><a class="back" href="/#modules">Explore other modules ↗</a></p>
   </section>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>

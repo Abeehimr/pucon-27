@@ -63,8 +63,13 @@
 }
 #receipt-help, #receipt-status { font-size: 14px; }
 #receipt-preview figcaption { margin-top: 14px; }
-#registration-confirmation { border-inline-start: 3px solid var(--color-accent-lime); padding-left: 18px; }
-#registration-confirmation p + p { margin-top: 10px; }
+#registration-confirmation { display: grid; gap: 18px; overflow-wrap: anywhere; }
+#confirmation-summary, .confirmation-amounts dt { color: var(--color-ink-secondary); }
+#registration-confirmation h2 { font: 600 20px/1.4 var(--font-sans); letter-spacing: normal; }
+#registration-confirmation .confirmation-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px; margin: 0; }
+.confirmation-amounts dt { font-size: 14px; }
+.confirmation-amounts dd { font: 600 clamp(16px, 3vw, 23px)/1.6 var(--font-mono); }
+#confirmation-support[href] { color: var(--color-accent-lime); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) {
   .registration-grid, .registration-modules { grid-template-columns: minmax(0, 1fr); }
 }

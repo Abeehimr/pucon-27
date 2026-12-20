@@ -543,12 +543,15 @@ function showConfirmation(result) {
   title.textContent = 'Registration received';
   find('#registration-context').textContent = '';
   find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + (result.participant_count === 1 ? ' participant' : ' participants')].filter(Boolean).join(' · ');
-  find('#confirmation-payment').dataset.notice = result.amount_mismatch || result.duplicate_reference ? 'warning' : 'info';
-  find('#confirmation-payment').textContent = 'Payment pending review. Due ' + money.format(result.payable_paisa / 100)
-    + ' · Paid ' + money.format(result.amount_paid_paisa / 100) + '.'
-    + (result.amount_mismatch ? ' The amount paid differs from the quoted fee.' : '')
-    + (result.duplicate_reference ? ' This transfer reference was used on another entry.' : '');
-  find('#confirmation-support').textContent = 'Organizer contact: ' + result.support_contact;
+  find('#confirmation-due').textContent = money.format(result.payable_paisa / 100);
+  find('#confirmation-paid').textContent = money.format(result.amount_paid_paisa / 100);
+  find('#confirmation-warning').textContent = [
+    result.amount_mismatch && 'The amount paid differs from the quoted fee.',
+    result.duplicate_reference && 'This transfer reference was used on another entry.',
+  ].filter(Boolean).join(' ');
+  const support = find('#confirmation-support');
+  support.textContent = result.support_contact;
+  if (/^[^@\s?]+@[^@\s?]+$/.test(result.support_contact)) support.href = 'mailto:' + result.support_contact;
   draft = emptyDraft();
   find('#registration-confirmation').hidden = false;
   writeLocation('done', true);
