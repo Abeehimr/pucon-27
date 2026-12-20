@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {eligible, fillSemesters, firstIncomplete, formatCnic, readParticipantFields, registrationSteps} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, formatCnic, limitPhone, readParticipantFields, registrationSteps} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -288,7 +288,12 @@ function updateGuide(input) {
     ? ' '.repeat(length) + mask.slice(length) : '';
 }
 
-phoneInput.addEventListener('input', () => updateGuide(phoneInput));
+// Keep maxlength at 13 so a pasted +92 number can replace a local number.
+phoneInput.addEventListener('input', () => {
+  const value = limitPhone(phoneInput.value);
+  if (phoneInput.value !== value) phoneInput.value = value;
+  updateGuide(phoneInput);
+});
 
 idInput.addEventListener('input', event => {
   const raw = idInput.value;
@@ -426,6 +431,7 @@ function displayCard(card) {
     input.value = saved ? (card[key] ?? (key === 'semester' ? 'nonstudent' : '')) : person.fields?.[key] ?? '';
     if (input !== semester) input.readOnly = saved;
   }
+  if (!saved) phoneInput.value = limitPhone(phoneInput.value);
   updateGuide(phoneInput);
   semester.disabled = saved;
   if (!saved && semester.selectedOptions[0]?.disabled) semester.value = '';

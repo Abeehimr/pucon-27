@@ -1,3 +1,7 @@
+export function limitPhone(value) {
+  return value.slice(0, value.startsWith('+') ? 13 : 11);
+}
+
 export function formatCnic(value) {
   const digits = value.replace(/[-\s]/g, '');
   if (!/^[0-9]{0,13}$/.test(digits)) return value;

@@ -187,6 +187,7 @@
 - [x] Verify mobile and desktop registration, validation, discounts and saved cards.
 - [x] Format CNICs automatically and show remaining CNIC and phone digits as Xs.
 - [x] Verify typing, editing, pasting and restoring partial numbers on mobile and desktop.
+- [x] Limit local phone input to 11 digits while allowing full +92 numbers.
 - [ ] Obtain approval, merge and update the HTTPS test site.
 
 ## V3 backlog

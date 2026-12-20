@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { modules } from './modules.mjs';
-import { eligible, firstIncomplete, formatCnic, registrationSteps } from './registration-roster.js';
+import { eligible, firstIncomplete, formatCnic, limitPhone, registrationSteps } from './registration-roster.js';
 import { showNotice } from './registration-payment.js';
 
 assert.equal(formatCnic('35202'), '35202');
@@ -11,6 +11,10 @@ assert.equal(formatCnic('352021'), '35202-1');
 assert.equal(formatCnic('3520212345671'), '35202-1234567-1');
 assert.equal(formatCnic('35202-1234567-1'), '35202-1234567-1');
 assert.equal(formatCnic('35202123456712'), '35202123456712');
+
+assert.equal(limitPhone('0300123456789'), '03001234567');
+assert.equal(limitPhone('+9230012345678'), '+923001234567');
+assert.equal(limitPhone('0300'), '0300');
 
 const notice = {
   dataset: {}, attributes: {role: 'status'}, hasAttribute(name) { return name in this.attributes; },
