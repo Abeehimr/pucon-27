@@ -225,9 +225,11 @@ find('#registration-restart').addEventListener('click', () => {
 moduleForm.addEventListener('submit', event => {
   event.preventDefault();
   const slug = event.submitter?.dataset.module;
-  if (!openModules.has(slug)) return;
+  if (step !== 'module' || !openModules.has(slug)) return;
   if (slug !== draft.module) {
-    if ((draft.teamInput?.name || draft.members.some(person => person?.id)) && !window.confirm('Changing modules clears the entered participants and payment details. Continue?')) return;
+    const hasDetails = draft.teamInput || draft.team || draft.members.some(person => person?.id)
+      || draft.discountInput || draft.transfer;
+    if (hasDetails && !window.confirm('Changing modules clears your team, participant and payment details. Continue?')) return;
     resetDraft(slug);
     draft.count = selectedModule().min_team_size;
   }
