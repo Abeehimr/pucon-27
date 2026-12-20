@@ -173,7 +173,7 @@
 - [x] Build the merged frontend and run registration, mail and Quiz upgrade checks locally.
 - [x] Verify HTTPS routing, private admin and shared settings in the local release stack.
 - [x] Submit synthetic entries through the browser with a disposable database.
-- [ ] Package the tested source and document the test-only rollout and rollback.
+- [x] Package the tested source and document the test-only rollout and rollback.
 - [ ] Obtain approval before merging and updating the test site.
 - [ ] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
 - [ ] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
