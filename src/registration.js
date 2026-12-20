@@ -495,13 +495,18 @@ for (const input of transferInputs) input.addEventListener('input', () => {
   save();
 });
 
+function showPaymentBill() {
+  showBill(find('#payment-bill'), quote);
+  find('#transfer-amount').placeholder = 'e.g. ' + (quote.payable_paisa / 100).toFixed(2);
+}
+
 async function showPayment() {
   const visit = ++paymentVisit;
   const instructions = find('#payment-instructions');
-  const bill = find('#payment-bill');
+
   const note = find('#registration-submit-status');
   submit.disabled = true;
-  bill.hidden = true;
+  find('#payment-bill').hidden = true;
   note.textContent = '';
   find('#payment-summary').textContent = [moduleLabel(), draft.team, draft.count + (draft.count === 1 ? ' participant' : ' participants')]
     .filter(Boolean).join(' · ');
@@ -512,16 +517,18 @@ async function showPayment() {
     return;
   }
   if (step !== 'payment' || visit !== paymentVisit) return;
-  showBill(bill, quote);
-  find('#transfer-amount').placeholder = 'e.g. ' + (quote.payable_paisa / 100).toFixed(2);
+  showPaymentBill();
   if (quote.code_status === 'unavailable') {
     showNotice(note, 'Your discount code is no longer available. Review the updated total before paying.', 'warning');
     save();
   }
   const config = await loadSettings();
   if (step !== 'payment' || visit !== paymentVisit) return;
-  showNotice(instructions, config?.configured ? config.instructions : 'Payment instructions are unavailable. Wait before sending a transfer.', config?.configured ? 'info' : 'warning');
-  find('#payment-support').textContent = config?.support_contact ? 'Organizer contact: ' + config.support_contact : '';
+  if (!config?.configured) {
+    showNotice(instructions, 'Payment instructions are unavailable. Wait before sending a transfer.', 'warning');
+  } else {
+    showNotice(instructions, config.instructions === 'Test transfer only. Do not send money.' ? '' : config.instructions);
+  }
   submit.disabled = !config?.configured;
 }
 
@@ -581,7 +588,7 @@ submit.addEventListener('click', async () => {
       if (result.code === 'quote_changed' && result.quote) {
         quote = result.quote;
         if (quote.code_status === 'unavailable') draft.code = '';
-        showBill(find('#payment-bill'), quote);
+        showPaymentBill();
         save();
       }
       throw new Error(result.detail || 'Registration could not be submitted.');
