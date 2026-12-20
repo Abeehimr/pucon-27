@@ -555,6 +555,7 @@ submit.addEventListener('click', async () => {
   submit.disabled = true;
   try {
     const evidence = payment.read();
+    if (!evidence) return;
     fields.inert = true;
     find('#registration-navigation').inert = true;
     const entry = JSON.stringify({

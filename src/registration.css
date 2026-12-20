@@ -94,7 +94,8 @@
 .registration-page [data-notice="error"]:not(:empty) { --notice-accent: #ff9999; font-weight: 700; }
 .registration-page [data-notice="warning"]:not(:empty) { --notice-accent: var(--color-spectrum-gold); }
 .registration-page [data-notice="success"]:not(:empty) { --notice-accent: var(--color-accent-lime); }
-#registration-submit-status { scroll-margin-top: calc(var(--header-height, 68px) + 18px); }
+.registration-page :is(input, select, button) { scroll-margin-block: 40px 68px; }
+.registration-page :is(input, select):user-invalid { border-color: #ff9999; }
 #module-availability-notice { margin-bottom: 18px; }
 
 @media (prefers-reduced-motion: no-preference) {

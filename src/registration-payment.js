@@ -118,14 +118,20 @@ export function registrationPayment(origin) {
       const reference = document.querySelector('#transfer-reference');
       const sender = document.querySelector('#transfer-sender');
       const amount = document.querySelector('#transfer-amount');
-      if (![reference, sender, amount].every(input => input.reportValidity())
-          || !reference.value.trim() || !sender.value.trim()) {
-        throw new Error('Enter the transfer reference, sender name and amount paid.');
-      }
+      if (![reference, sender, amount].every(input => input.reportValidity())) return null;
       const decimal = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount.value);
       const paisa = decimal ? Number(decimal[1]) * 100 + Number((decimal[2] ?? '').padEnd(2, '0')) : 0;
-      if (paisa <= 0 || paisa > 2147483647) throw new Error('Enter a valid amount in PKR.');
-      if (!receipt) throw new Error('Add a receipt and wait for it to be checked.');
+      if (paisa <= 0 || paisa > 2147483647) {
+        amount.setCustomValidity('Enter a valid amount in PKR.');
+        amount.reportValidity();
+        amount.setCustomValidity('');
+        return null;
+      }
+      if (!receipt) {
+        picker.focus();
+        if (!pending && status.dataset.notice !== 'error') showNotice(status, 'Add a receipt to submit.', 'error');
+        return null;
+      }
       return {
         receipt,
         fields: {transfer_reference: reference.value.trim(), sender_name: sender.value.trim(), amount_paisa: paisa},
