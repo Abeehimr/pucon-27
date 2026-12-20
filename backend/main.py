@@ -99,6 +99,7 @@ class ModuleAvailability(BaseModel):
     min_semester: int | None
     max_semester: int | None
     allow_non_students: bool
+    allow_repeat_entries: bool
     deadline_at: datetime | None
     entry_cap: int | None
     availability: Availability
@@ -110,7 +111,7 @@ async def list_modules(request: Request) -> list[ModuleAvailability]:
         async with request.app.state.database.acquire(timeout=5) as connection:
             rows = await connection.fetch("""
                 SELECT slug, is_open, min_team_size, max_team_size,
-                       min_semester, max_semester, allow_non_students, deadline_at, entry_cap, active_entries
+                       min_semester, max_semester, allow_non_students, allow_repeat_entries, deadline_at, entry_cap, active_entries
                 FROM registration_modules
                 ORDER BY slug
             """)
@@ -126,6 +127,7 @@ async def list_modules(request: Request) -> list[ModuleAvailability]:
             max_team_size=row["max_team_size"],
             min_semester=row["min_semester"],
             max_semester=row["max_semester"],
+            allow_repeat_entries=row["allow_repeat_entries"],
             allow_non_students=row["allow_non_students"],
             deadline_at=row["deadline_at"],
             entry_cap=row["entry_cap"],

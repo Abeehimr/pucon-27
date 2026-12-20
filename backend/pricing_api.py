@@ -8,10 +8,10 @@ from typing import Annotated
 
 import asyncpg
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import Field
+from pydantic import AfterValidator, Field
 
 from module_rules import availability
-from participant_cards import CardLookup, NO_STORE, keyed_digest, normalize_email, take_lookup_slot
+from participant_cards import CardLookup, NO_STORE, keyed_digest, normalize_email, normalize_id, take_lookup_slot
 from pricing import Discount, Quote, calculate_quote
 
 router = APIRouter()
@@ -24,7 +24,15 @@ FCIT_DOMAINS = frozenset(
 )
 
 
+ENTRY_CONFLICTS = {
+    "PJ006": "A participant already has an active entry in this module.",
+    "PJ010": "This team name is taken in this module. Choose a different name.",
+}
+
+
 class QuoteRequest(CardLookup):
+    team_name: Annotated[str, Field(max_length=120)] | None = None
+    participant_ids: Annotated[list[Annotated[str, Field(max_length=32), AfterValidator(normalize_id)]], Field(max_length=100)] = []
     email: Annotated[str, Field(max_length=254)] | None = None
     discount_code: Annotated[str, Field(max_length=64)] | None = None
 
@@ -62,7 +70,13 @@ async def registration_quote(payload: QuoteRequest, request: Request, response: 
                 LEFT JOIN LATERAL pucon_api.find_discount($3) AS promo ON true
                 WHERE module.slug = $1
             """, payload.module_slug, keyed_digest("participant", payload.id_number), code)
+            if payload.participant_ids or payload.team_name:
+                await connection.execute("SELECT pucon_api.check_entry_quote($1, $2, $3)", payload.module_slug,
+                                         payload.team_name, [keyed_digest("participant", n) for n in payload.participant_ids])
     except (OSError, TimeoutError, ValueError, asyncpg.PostgresError) as exc:
+        conflict = ENTRY_CONFLICTS.get(getattr(exc, "sqlstate", None))
+        if conflict:
+            raise HTTPException(409, conflict, headers=NO_STORE) from None
         logger.warning("Registration quote unavailable: %s", type(exc).__name__)
         raise HTTPException(503, "Pricing unavailable.", headers=NO_STORE) from exc
 

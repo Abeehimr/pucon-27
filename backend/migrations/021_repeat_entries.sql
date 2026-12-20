@@ -176,3 +176,13 @@ BEGIN
     RETURN duplicate_value;
 END
 $$;
+
+-- Check the draft before payment. The final write checks again under lock.
+CREATE FUNCTION pucon_api.check_entry_quote(module_value text, team text, digests bytea[])
+RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+    SELECT pucon_api.check_module_entry(m.slug, m.allow_repeat_entries, team,
+        ARRAY(SELECT id FROM public.participant_cards WHERE id_digest = ANY(digests)), NULL)
+    FROM public.module_settings m WHERE m.slug = module_value
+$$;
+REVOKE EXECUTE ON FUNCTION pucon_api.check_entry_quote(text,text,bytea[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION pucon_api.check_entry_quote(text,text,bytea[]) TO pucon_public;

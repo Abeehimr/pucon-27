@@ -194,7 +194,7 @@
 ### 9 · Repeat participation
 
 - [x] Enforce participation and team name rules on registration and admin corrections.
-- [ ] Expose the audited repeat switch on every module and explain the rules to participants.
+- [x] Expose the audited repeat switch on every module and explain the rules to participants.
 - [ ] Test overlaps, unique names, solo entries, cancellation, concurrent requests and settings locks.
 - [ ] Obtain approval before merge and test deployment.
 
