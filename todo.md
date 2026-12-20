@@ -29,7 +29,7 @@
 ### V2-D · Pricing and discounts
 
 - [x] Add module fees, FCIT discounts, codes and live pricing.
-- [ ] Verify live pricing and invalid codes in the browser.
+- [x] Verify live pricing and invalid codes in the browser.
 
 ### V2-E · Private receipts
 
@@ -167,6 +167,16 @@
 - [x] Test narrow phones and desktop for overflow, unnecessary scrolling and keyboard navigation.
 - [x] Walk through solo and team registration, Back, refresh, discounts, receipt upload and submission.
 - [x] Obtain approval and merge.
+
+### Modules 4–7 · HTTPS test-site update
+
+- [x] Build the merged frontend and run registration, mail and Quiz upgrade checks locally.
+- [x] Verify HTTPS routing, private admin and shared settings in the local release stack.
+- [x] Submit synthetic entries through the browser with a disposable database.
+- [x] Package the tested source and document the test-only rollout and rollback.
+- [x] Obtain approval before merging and updating the test site.
+- [ ] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
+- [ ] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
 
 ## V3 backlog
 

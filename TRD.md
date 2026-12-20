@@ -7,7 +7,16 @@ The Node build outputs static pages. FastAPI uses PostgreSQL 17 and a private re
 - Use one centered responsive grid. Keep the receipt preview inside its uploader and retain client resizing and server validation. Omit the ID from the success screen only. Preserve the API response, email and admin references.
 - Migration 018 adds `allow_non_students`. Set it true for existing modules without semester bounds and false for bounded modules. Expose it through public module availability and admin settings. Audit changes and lock the rule while pending or confirmed entries exist. Validate new and saved participants, restored drafts, submissions and roster corrections against the same rules.
 - Migration 019 adds `maze-solver` and `innovate-and-pitch` closed with non-students disabled and fees and team sizes unset. Derive website counts from the catalog.
-- After all three modules pass local review, back up the isolated `pucon-registration-test` database and receipts. Upgrade only that project. Serve the generated pages without injecting the temporary banner. Keep dummy payment instructions and SSH-only admin on port 18765. Verify HTTPS, admin and existing data before accepting the release.
+- Migration 020 changes Quiz Competition from 3–3 to 1–3 only when the original limits still apply. The captain counts toward the total. Existing entries and custom limits stay intact.
+
+### HTTPS test update for Modules 4–7
+
+1. Package reviewed source with `git archive --format=tar.gz -o /tmp/pucon-test.tar.gz c645789`. Check its checksum before and after transfer. Use only Compose project `pucon-registration-test`. The production deploy script targets a different installation.
+2. After approval, identify the existing test Compose files, env, volumes, HTTPS host and image tags. Stop if any are shared with production. Record current Quiz limits and entry and receipt counts. Keep the old images and release available.
+3. Build the new frontend with the existing test HTTPS host and rebuild the API with migration 020. Pause test writes, take and verify a paired PostgreSQL dump and receipt archive, and retain the matching test keys privately.
+4. Run `python -m migrate` with the test migration role. Confirm `020_quiz_team_size` in `schema_migrations`. Start the updated test services on the existing volumes. Leave the shared gateway, production and mail settings untouched.
+5. Compare counts and limits before opening test access. Verify the HTTPS registration flow, dummy payment instructions, receipt access and SSH-only admin on loopback port 18765.
+6. If verification fails, keep writes paused and restore the previous images. For a data rollback, restore the paired snapshot into separate test volumes and verify before switching. Preserve any post-update entries for reconciliation.
 
 ## Local development
 
