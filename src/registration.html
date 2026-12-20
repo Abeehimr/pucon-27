@@ -34,16 +34,19 @@
       <button class="button" type="submit">Continue</button>
     </form>
     <form id="participant-form" data-step="participant" hidden>
-      <label><span>CNIC or B-form number <span class="required-mark" aria-hidden="true">*</span></span>
-        <input id="participant-id" placeholder="35202-1234567-1" autocomplete="off" spellcheck="false" inputmode="numeric"
+      <label class="digit-field"><span>CNIC or B-form number <span class="required-mark" aria-hidden="true">*</span></span>
+        <input id="participant-id" placeholder="XXXXX-XXXXXXX-X" autocomplete="off" spellcheck="false" inputmode="numeric"
           required maxlength="15" pattern="([0-9]{13}|[0-9]{5}-[0-9]{7}-[0-9])" aria-describedby="participant-status">
+        <span class="digit-guide" aria-hidden="true"></span>
       </label>
       <p id="participant-status" data-notice="info" role="status"></p>
       <button id="participant-retry" class="registration-text-button" type="button" hidden>Retry lookup</button>
       <fieldset id="participant-fields" class="registration-grid" aria-label="Participant details" disabled>
         <label><span>Full name <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="full_name" placeholder="e.g. Ahmed Ali" pattern=".*\S.*" autocomplete="off" maxlength="120" required></label>
         <label><span>Email <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="email" placeholder="ahmed@example.com" type="email" pattern="[^@]+@[^@.]+(\.[^@.]+)+" title="Enter an email like name@example.com" autocomplete="off" maxlength="254" required></label>
-        <label><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" pattern="(03|\+923)[0-9]{9}" title="Use 03XXXXXXXXX or +923XXXXXXXXX" maxlength="13" placeholder="03XXXXXXXXX" required></label>
+        <label class="digit-field"><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" pattern="(03|\+923)[0-9]{9}" title="Use 03XXXXXXXXX or +923XXXXXXXXX" maxlength="13" placeholder="03XXXXXXXXX" required>
+          <span class="digit-guide" aria-hidden="true"></span>
+        </label>
         <label><span>Semester <span class="required-mark" aria-hidden="true">*</span></span> <select data-card-field="semester" required><option value="">Select semester</option></select></label>
         <label data-student><span>Institution <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="institution" placeholder="e.g. University of the Punjab" pattern=".*\S.*" maxlength="160"></label>
         <label data-student><span>Degree <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="degree" placeholder="e.g. BS Computer Science" pattern=".*\S.*" maxlength="120"></label>

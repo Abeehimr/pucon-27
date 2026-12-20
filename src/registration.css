@@ -24,6 +24,14 @@
   width: 100%; min-width: 0; padding: 12px; color: white; background: var(--color-surface-terminal);
   border: 1px solid var(--line); border-radius: 0; font: inherit; color-scheme: dark;
 }
+.registration-page .digit-field { grid-template-columns: minmax(0, 1fr); }
+.registration-page .digit-field :is(input:not([type="radio"]), .digit-guide) {
+  grid-area: 2 / 1; padding-inline: 10px; font: 400 16px/1.6 var(--font-mono);
+}
+.registration-page .digit-field .digit-guide {
+  align-self: center; padding-left: 11px; color: #91a1ae;
+  white-space: pre; pointer-events: none; user-select: none; z-index: 1;
+}
 .registration-page input::placeholder, .registration-page select:required:invalid { color: #91a1ae; opacity: 1; }
 .registration-page select option { color: white; }
 .registration-page input:focus-visible, .registration-page select:focus-visible,

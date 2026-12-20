@@ -1,6 +1,6 @@
 import {registrationPayment, showNotice} from './registration-payment.js';
 import {money, registrationQuote, showBill} from './registration-pricing.js';
-import {eligible, fillSemesters, firstIncomplete, readParticipantFields, registrationSteps} from './registration-roster.js';
+import {eligible, fillSemesters, firstIncomplete, formatCnic, readParticipantFields, registrationSteps} from './registration-roster.js';
 
 const find = selector => document.querySelector(selector);
 const origin = find('[data-registration-api]').dataset.registrationApi;
@@ -14,6 +14,7 @@ const nextParticipant = find('#participant-next');
 const retryLookup = find('#participant-retry');
 const participantHelp = find('#participant-help');
 const idInput = find('#participant-id');
+const phoneInput = find('[data-card-field="phone"]');
 const inputs = [...cardFields.querySelectorAll('[data-card-field]')];
 const semester = cardFields.querySelector('[data-card-field="semester"]');
 const moduleForm = find('#registration-module');
@@ -112,7 +113,8 @@ function showParticipant() {
   for (const option of semester.options) {
     if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
   }
-  idInput.value = member().id ?? '';
+  idInput.value = formatCnic(member().id ?? '');
+  updateGuide(idInput);
   checkParticipant();
 }
 
@@ -278,8 +280,26 @@ function isDuplicate(id) {
   return draft.members.some((person, index) => index !== memberIndex && normalizeId(person?.id ?? '') === normalizeId(id));
 }
 
-idInput.addEventListener('input', () => {
-  const id = idInput.value;
+function updateGuide(input) {
+  const mask = input === idInput ? input.placeholder
+    : 'X'.repeat(input.value.startsWith('+') ? 13 : 11);
+  const length = input.value.length;
+  input.nextElementSibling.textContent = length && length < mask.length
+    ? ' '.repeat(length) + mask.slice(length) : '';
+}
+
+phoneInput.addEventListener('input', () => updateGuide(phoneInput));
+
+idInput.addEventListener('input', event => {
+  const raw = idInput.value;
+  const id = formatCnic(raw);
+  if (id !== raw) {
+    let caret = formatCnic(raw.slice(0, idInput.selectionStart)).length;
+    if (event.inputType === 'deleteContentForward' && id[caret] === '-') caret++;
+    idInput.value = id;
+    idInput.setSelectionRange(caret, caret);
+  }
+  updateGuide(idInput);
   const previous = normalizeId(member().id ?? '');
   if (previous !== normalizeId(id)) {
     draft.members[memberIndex] = {id};
@@ -298,6 +318,7 @@ function checkParticipant() {
   participantHelp.hidden = true;
   retryLookup.hidden = true;
   for (const input of inputs) input.value = '';
+  updateGuide(phoneInput);
   syncStudentFields();
   const id = normalizeId(idInput.value);
   if (!idInput.validity.valid) {
@@ -405,6 +426,7 @@ function displayCard(card) {
     input.value = saved ? (card[key] ?? (key === 'semester' ? 'nonstudent' : '')) : person.fields?.[key] ?? '';
     if (input !== semester) input.readOnly = saved;
   }
+  updateGuide(phoneInput);
   semester.disabled = saved;
   if (!saved && semester.selectedOptions[0]?.disabled) semester.value = '';
   syncStudentFields();
