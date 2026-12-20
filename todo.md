@@ -86,16 +86,16 @@
 
 ### 1 · Registration UI
 
-- [ ] Center all steps and align the heading and progress bar.
-- [ ] Improve typography, spacing, focus and step navigation.
-- [ ] Adapt team, participant and fee layouts to desktop and mobile.
-- [ ] Place payment details beside the receipt panel on desktop.
-- [ ] Group the picker, help, status and preview in one panel.
-- [ ] Support clear replacement and removal with validation feedback.
-- [ ] Hide the registration ID on the success screen.
-- [ ] Check both builds for the temporary test banner.
-- [ ] Test navigation, refresh recovery and submission locally.
-- [ ] Obtain approval and merge.
+- [x] Center all steps and align the heading and progress bar.
+- [x] Improve typography, spacing, focus and step navigation.
+- [x] Adapt team, participant and fee layouts to desktop and mobile.
+- [x] Place payment details beside the receipt panel on desktop.
+- [x] Group the picker, help, status and preview in one panel.
+- [x] Support clear replacement and removal with validation feedback.
+- [x] Hide the registration ID on the success screen.
+- [x] Check both builds for the temporary test banner.
+- [x] Test navigation, refresh recovery and submission locally.
+- [x] Obtain approval and merge.
 
 ### 2 · Non-student eligibility
 

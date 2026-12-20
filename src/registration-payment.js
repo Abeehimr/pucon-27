@@ -100,6 +100,11 @@ export function registrationPayment(origin) {
     }
   });
 
+  document.querySelector('#receipt-replace').addEventListener('click', () => {
+    picker.focus();
+    picker.click();
+  });
+
   remove.addEventListener('click', () => {
     clearReceipt();
     picker.value = '';

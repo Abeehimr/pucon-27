@@ -75,34 +75,47 @@
     </section>
     <section id="registration-payment" data-step="payment" hidden>
       <p id="registration-submit-status" data-notice="info" role="status" tabindex="-1"></p>
-      <p id="payment-summary" class="registration-summary"></p>
-      <dl id="payment-bill" class="registration-bill"></dl>
-      <p id="payment-instructions" data-notice="info"></p>
-      <p id="payment-support" data-notice="info"></p>
-      <div class="registration-grid">
-        <label for="transfer-reference"><span>Transaction reference/ID <span class="required-mark" aria-hidden="true">*</span></span>
-          <input id="transfer-reference" maxlength="128" autocomplete="off" required>
-        </label>
-        <label for="transfer-sender"><span>Sender name <span class="required-mark" aria-hidden="true">*</span></span>
-          <input id="transfer-sender" maxlength="120" autocomplete="off" required>
-        </label>
-        <label for="transfer-amount"><span>Amount paid (PKR) <span class="required-mark" aria-hidden="true">*</span></span>
-          <input id="transfer-amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>
-        </label>
+      <div class="registration-grid payment-overview">
+        <div>
+          <p id="payment-summary" class="registration-summary"></p>
+          <dl id="payment-bill" class="registration-bill"></dl>
+        </div>
+        <div>
+          <p id="payment-instructions" data-notice="info"></p>
+          <p id="payment-support" data-notice="info"></p>
+        </div>
       </div>
-      <label for="transfer-receipt"><span>Transfer receipt <span class="required-mark" aria-hidden="true">*</span></span></label>
-      <input id="transfer-receipt" type="file" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="receipt-help">
-      <p id="receipt-help" data-notice="info">Choose a readable JPG, PNG, or WebP under 1 MB. Larger images are resized on this device.</p>
-      <p id="receipt-status" data-notice="info" role="status"></p>
-      <figure id="receipt-preview" hidden>
-        <img id="receipt-image" alt="Preview of the selected transfer receipt">
-        <figcaption><button id="receipt-remove" class="button secondary" type="button">Remove receipt</button></figcaption>
-      </figure>
+      <div class="registration-grid payment-columns">
+        <div class="payment-fields">
+          <h2>Transfer details</h2>
+          <label for="transfer-reference"><span>Transaction reference/ID <span class="required-mark" aria-hidden="true">*</span></span>
+            <input id="transfer-reference" maxlength="128" autocomplete="off" required>
+          </label>
+          <label for="transfer-sender"><span>Sender name <span class="required-mark" aria-hidden="true">*</span></span>
+            <input id="transfer-sender" maxlength="120" autocomplete="off" required>
+          </label>
+          <label for="transfer-amount"><span>Amount paid (PKR) <span class="required-mark" aria-hidden="true">*</span></span>
+            <input id="transfer-amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+          </label>
+        </div>
+        <div class="receipt-panel">
+          <label for="transfer-receipt"><span>Transfer receipt <span class="required-mark" aria-hidden="true">*</span></span></label>
+          <input id="transfer-receipt" type="file" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="receipt-help">
+          <p id="receipt-help" data-notice="info">Choose a readable JPG, PNG, or WebP under 1 MB. Larger images are resized on this device.</p>
+          <p id="receipt-status" data-notice="info" role="status"></p>
+          <figure id="receipt-preview" hidden>
+            <img id="receipt-image" alt="Preview of the selected transfer receipt">
+            <figcaption class="registration-actions">
+              <button id="receipt-replace" class="button secondary" type="button">Replace receipt</button>
+              <button id="receipt-remove" class="registration-text-button" type="button">Remove receipt</button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
       <button id="registration-submit" class="button" type="button" disabled>Submit registration</button>
     </section>
   </div>
   <section id="registration-confirmation" data-step="done" hidden>
-    <p id="confirmation-reference"></p>
     <p id="confirmation-summary"></p>
     <p id="confirmation-payment" data-notice="info"></p>
     <p id="confirmation-support" data-notice="info"></p>

@@ -482,8 +482,8 @@ function showConfirmation(result) {
   find('#registration-navigation').hidden = true;
   find('#registration-progress').hidden = true;
   title.textContent = 'Registration received';
-  find('#confirmation-reference').textContent = 'Registration ID: ' + result.registration_id;
-  find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + ' participant(s)'].filter(Boolean).join(' · ');
+  find('#registration-context').textContent = '';
+  find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + (result.participant_count === 1 ? ' participant' : ' participants')].filter(Boolean).join(' · ');
   find('#confirmation-payment').dataset.notice = result.amount_mismatch || result.duplicate_reference ? 'warning' : 'info';
   find('#confirmation-payment').textContent = 'Payment pending review. Due ' + money.format(result.payable_paisa / 100)
     + ' · Paid ' + money.format(result.amount_paid_paisa / 100) + '.'

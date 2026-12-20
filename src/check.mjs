@@ -65,6 +65,7 @@ for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration',
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
   assert.match(html, /class="page-heading(?: |")/);
   if (slug === 'registration' && html.includes('data-registration-api=')) {
+    assert.doesNotMatch(html, /Test mode\. Use fictional participant details/);
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
     assert.equal([...html.matchAll(/class="registration-module" data-module=/g)].length, modules.length);
     assert.match(html, /id="registration-submit-status"[^>]*tabindex="-1"/);
@@ -115,7 +116,11 @@ for (const route of routes) {
   }
   if (route === '/registration/' && html.includes('data-registration-api=')) {
     assert.ok(html.includes('id="participant-lookup"') && html.includes('id="participant-card"'));
-    assert.ok(html.includes('id="registration-payment"') && html.includes('id="transfer-receipt"'));
+    const panel = html.split('class="receipt-panel">')[1].split('</div>')[0];
+    for (const id of ['transfer-receipt', 'receipt-status', 'receipt-preview', 'receipt-replace', 'receipt-remove']) {
+      assert.ok(panel.includes('id="' + id + '"'), id + ' belongs inside the receipt panel');
+    }
+    assert.ok(!html.includes('id="confirmation-reference"'));
     assert.ok(html.includes('id="registration-roster"') && html.includes('id="registration-confirmation"'));
   } else {
     assert.ok(!html.includes('<form'));
