@@ -261,7 +261,7 @@ teamForm.addEventListener('submit', event => {
 async function lookup(id, signal) {
   const response = await fetch(origin + '/api/participants/lookup', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, cache: 'no-store', signal,
-    body: JSON.stringify({module_slug: draft.module, id_number: id}),
+    body: JSON.stringify({module_slug: draft.module, id_number: normalizeId(id)}),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.detail || 'Could not look up this participant.');
