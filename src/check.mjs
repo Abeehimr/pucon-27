@@ -39,9 +39,10 @@ for (const [slug, category] of [['maze-solver', 'Robotics'], ['innovate-and-pitc
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const routes = ['/', '/highlights/', '/timeline/', '/registration/', ...modules.map(module => '/modules/' + module.slug + '/')];
-assert.equal(routes.length, 21);
-assert.equal(new Set(routes).size, 21);
+assert.equal(modules.length, 19);
+assert.equal(new Set(routes).size, routes.length);
 const home = await readFile(join(dist, 'index.html'), 'utf8');
+assert.ok(home.includes(modules.length + ' modules across'));
 assert.ok(home.includes('class="pixel-field"'));
 assert.ok(home.includes('<div class="hero-logo"><img src="/assets/brand/logo-white.png"'));
 const [, styleName] = home.match(/href="\/(style-[a-f0-9]{10}\.css)"/);
@@ -61,8 +62,8 @@ for (const [, route, label] of orbitLinks) {
   assert.ok(modules.some(module => route === '/modules/' + module.slug + '/' && label === module.name));
 }
 const lineup = home.split('<ul class="module-list">')[1].split('</ul>')[0];
-assert.equal(lineup.split('class="module-profile"').length - 1, 17);
-assert.equal(lineup.split('class="module-banner-art"').length - 1, 17);
+assert.equal(lineup.split('class="module-profile"').length - 1, modules.length);
+assert.equal(lineup.split('class="module-banner-art"').length - 1, modules.length);
 assert.ok(!lineup.includes('data-gradient='));
 const highlights = await readFile(join(dist, 'highlights/index.html'), 'utf8');
 const highlightImages = [...highlights.matchAll(/src="\/assets\/highlights\/([^"]+\.webp)"/g)].map(match => match[1]);
@@ -100,8 +101,8 @@ for (const module of modules) {
   assert.equal(lineup.split('href="' + route + '"').length - 1, 1);
   assert.ok((await readFile(join(dist, route, 'index.html'), 'utf8')).includes('<h1>' + module.name + '</h1>'));
 }
-assert.equal(artwork.size, 17);
-assert.equal(banners.size, 17);
+assert.equal(artwork.size, modules.length);
+assert.equal(banners.size, modules.length);
 for (const slug of ['highlights', 'timeline', 'registration']) {
   const svg = await readFile(join(dist, 'assets/modules', slug + '.svg'), 'utf8');
   assert.ok(svg.includes('viewBox=') && !artwork.has(svg));
@@ -111,9 +112,9 @@ for (const slug of ['highlights', 'timeline', 'registration']) {
   banners.add(banner);
   assert.ok(home.includes('src="/assets/banner-illustrations/' + slug + '.svg"'));
 }
-assert.equal(artwork.size, 20);
-assert.equal(banners.size, 20);
-assert.equal(home.split('class="lineup-card"').length - 1, 20);
+assert.equal(artwork.size, modules.length + 3);
+assert.equal(banners.size, modules.length + 3);
+assert.equal(home.split('class="lineup-card"').length - 1, modules.length + 3);
 const files = await readdir(dist, { recursive: true });
 assert.equal(files.filter(file => file.endsWith('index.html')).length, routes.length);
 for (const route of routes) {
@@ -338,5 +339,5 @@ assert.equal(control.textContent, 'Pause motion');
 preference.matches = true;
 preference.handlers.change();
 assert.equal(control.hidden, true);
-console.log('Verified 21 routes, 20 unique vectors, module filters, mobile menu, orbit navigation and motion controls.');
+console.log(`Verified ${routes.length} routes, ${artwork.size} unique icons and banners, filters, menu, orbit and motion controls.`);
 

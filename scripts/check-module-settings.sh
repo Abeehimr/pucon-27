@@ -35,7 +35,7 @@ import asyncpg
 def modules():
     with urlopen("http://127.0.0.1:8000/api/modules", timeout=5) as response:
         rows = json.load(response)
-    assert len(rows) == len({row["slug"] for row in rows}) == 17
+    assert len(rows) == len({row["slug"] for row in rows}) == 19
     return {row["slug"]: row for row in rows}
 
 

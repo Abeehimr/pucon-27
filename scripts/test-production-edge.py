@@ -39,7 +39,7 @@ assert b"Page not found" in fetch("/never-a-page/")[2]
 
 status, _, response = fetch("/api/modules")
 modules = json.loads(response)
-assert status == 200 and len(modules) == 17 and all(row["availability"] == "closed" for row in modules)
+assert status == 200 and len(modules) == 19 and all(row["availability"] == "closed" for row in modules)
 # Wait for the edge's response before transmitting a body it can reject from the headers.
 for path, size, content_type in (
     ("/api/receipts/validate", 1_000_001, "image/png"),
