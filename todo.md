@@ -168,6 +168,16 @@
 - [x] Walk through solo and team registration, Back, refresh, discounts, receipt upload and submission.
 - [x] Obtain approval and merge.
 
+### Modules 4–7 · HTTPS test-site update
+
+- [x] Build the merged frontend and run registration, mail and Quiz upgrade checks locally.
+- [ ] Verify HTTPS routing, private admin and shared settings in the local release stack.
+- [ ] Submit synthetic entries through the browser with a disposable database.
+- [ ] Package the tested source and document the test-only rollout and rollback.
+- [ ] Obtain approval before merging and updating the test site.
+- [ ] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
+- [ ] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
+
 ## V3 backlog
 
 ### V3-A · Payment gateway
