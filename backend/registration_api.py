@@ -105,6 +105,11 @@ async def register(request: Request, response: Response):
             body["quote"] = asdict(exc.quote)
         return JSONResponse(body, status_code=exc.status, headers=NO_STORE)
     except (OSError, TimeoutError, asyncpg.PostgresError, ValueError) as exc:
+        state = getattr(exc, "sqlstate", None)
+        if state == "PJ006":
+            raise HTTPException(409, "A participant already has an active entry in this module.", headers=NO_STORE) from None
+        if state == "PJ010":
+            raise HTTPException(409, "This team name is taken in this module. Choose a different name.", headers=NO_STORE) from None
         logger.warning("Registration submission unavailable: %s", type(exc).__name__)
         raise HTTPException(503, "Could not confirm the submission. Retry with the same details.", headers=NO_STORE) from exc
 

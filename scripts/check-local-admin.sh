@@ -42,7 +42,7 @@ BEGIN
         OR has_function_privilege(current_user, 'pucon_api.record_admin_session()', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.create_discount_code(text,text,integer)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.disable_discount_code(text)', 'EXECUTE')
-        OR has_function_privilege(current_user, 'pucon_api.update_module_settings(text,boolean,integer,integer,integer,integer,timestamptz,integer,integer,text,integer,boolean)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.update_module_settings(text,boolean,integer,integer,integer,integer,timestamptz,integer,integer,text,integer,boolean,boolean)', 'EXECUTE')
     THEN RAISE EXCEPTION 'Public role has admin privileges';
     END IF;
 

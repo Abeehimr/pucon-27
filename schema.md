@@ -28,11 +28,11 @@
 - `019` (D-036) seeds Maze Solver and Innovate and Pitch as closed, students-only modules. Fee and team sizes remain unset.
 
 - `020` (D-037) lowers the Quiz minimum to one only when both limits are three. Existing registrations and all other ranges remain unchanged.
+- `021` adds module_settings.allow_repeat_entries (boolean, default false) and exposes it through registration_modules. Module-locked writes replace the active captain and roster unique indexes. Active team names must be distinct per module after case and whitespace normalization.
 
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.
-- A registration links a module and captain to ordered participant memberships and one payment. It keeps an immutable bill in integer paisa. Active captain and roster indexes prevent duplicates, and an idempotency key protects retries.
+- A registration links a module and captain to ordered participant memberships and one payment. It keeps an immutable bill in integer paisa. An idempotency key protects retries.
 - Payment records store the transfer details and opaque receipt reference. The image lives in the private volume. Keep receipt and database backups paired.
 - `pucon_public` uses bounded registration operations. `pucon_admin` uses private views and audited mutations. The owner applies migrations. Timestamps are stored with time zone and organizer date filters use Pakistan time.
-- `021` adds module_settings.allow_repeat_entries (boolean, default false) and exposes it through registration_modules. Module-locked writes replace the active captain and roster unique indexes. Active team names must be distinct per module after case and whitespace normalization.

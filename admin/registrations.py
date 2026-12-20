@@ -103,11 +103,12 @@ ERRORS = {
     "PJ003": (409, "Correct the amount or reused transfer reference before confirming or editing this confirmed payment."),
     "PJ004": (422, "Enter a reason for reversal or cancellation."),
     "PJ005": (422, "The roster does not meet the module’s team size or participant eligibility rules."),
-    "PJ006": (409, "This captain or roster already has an active entry in the module."),
+    "PJ006": (409, "A participant already has an active entry in this module."),
     "PJ007": (404, "Participant card not found."),
     "PJ009": (409, "Cancel the registration before permanently deleting it."),
     "PJ008": (422, "Enter a team name for this module."),
-    "23505": (409, "That captain or roster already has an active entry."),
+    "PJ010": (409, "This team name is already in use in this module."),
+    "23505": (409, "This change conflicts with an existing record."),
     "23514": (422, "Check the registration, participant or payment fields."),
 }
 
