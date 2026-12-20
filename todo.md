@@ -114,7 +114,7 @@
 - [x] Add Maze Solver under Robotics.
 - [x] Add Innovate and Pitch under Creative.
 - [x] Create unique branded icons and banners for both.
-- [ ] Verify both pages, homepage filters and registration options.
+- [x] Verify both pages, homepage filters and registration options.
 - [ ] Seed both closed and students-only in migration 019 with no fees or team sizes.
 - [ ] Derive counts from the catalog and verify 19 modules.
 - [ ] Update schema and decisions log.

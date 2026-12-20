@@ -31,7 +31,7 @@ assert "connect-src 'self'" in headers["Content-Security-Policy"]
 assert headers["X-Content-Type-Options"] == "nosniff"
 code, _, registration = fetch("/registration/")
 assert code == 200 and f'data-registration-api="{origin}"'.encode() in registration
-for path in ("/modules/quiz-competition/", "/highlights/", "/timeline/"):
+for path in ("/modules/quiz-competition/", "/modules/maze-solver/", "/modules/innovate-and-pitch/", "/highlights/", "/timeline/"):
     assert fetch(path)[0] == 200, path
 for path in ("/never-a-page/", "/_headers", "/admin/", "/api/dashboard"):
     assert fetch(path)[0] == 404, path

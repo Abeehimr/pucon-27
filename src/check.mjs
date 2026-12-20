@@ -32,6 +32,10 @@ const moduleSeed = await readFile(new URL('../backend/migrations/002_seed_module
 const seedSlugs = [...moduleSeed.matchAll(/^\s*\('([a-z0-9-]+)',/gm)].map(match => match[1]);
 assert.deepEqual(seedSlugs.sort(), modules.map(module => module.slug).sort(), 'Database seed must match website modules');
 
+for (const [slug, category] of [['maze-solver', 'Robotics'], ['innovate-and-pitch', 'Creative']]) {
+  assert.equal(modules.find(module => module.slug === slug)?.category, category);
+}
+
 const dist = new URL('../dist/', import.meta.url).pathname;
 const routes = ['/', '/highlights/', '/timeline/', '/registration/', ...modules.map(module => '/modules/' + module.slug + '/')];
 assert.equal(routes.length, 21);
@@ -71,7 +75,8 @@ for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration',
   if (slug === 'registration' && html.includes('data-registration-api=')) {
     assert.doesNotMatch(html, /Test mode\. Use fictional participant details/);
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
-    assert.equal([...html.matchAll(/class="registration-module" data-module=/g)].length, modules.length);
+    assert.deepEqual([...html.matchAll(/class="registration-module" data-module="([^"]+)"/g)].map(match => match[1]),
+      modules.map(module => module.slug));
     assert.match(html, /id="registration-submit-status"[^>]*tabindex="-1"/);
   } else {
     assert.ok(html.includes(status));
