@@ -65,6 +65,7 @@ for (const [slug, status] of [['timeline', 'Schedule pending'], ['registration',
   const html = await readFile(join(dist, slug, 'index.html'), 'utf8');
   assert.match(html, /class="page-heading(?: |")/);
   if (slug === 'registration' && html.includes('data-registration-api=')) {
+    assert.doesNotMatch(html, /Test mode\. Use fictional participant details/);
     assert.ok(html.includes('id="registration-module"') && html.includes('src="/registration.js"'));
     assert.equal([...html.matchAll(/class="registration-module" data-module=/g)].length, modules.length);
     assert.match(html, /id="registration-submit-status"[^>]*tabindex="-1"/);
