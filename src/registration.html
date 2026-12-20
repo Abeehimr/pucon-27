@@ -4,11 +4,13 @@
     <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
   </div>
   <div class="page-heading registration-heading">
-    <p class="registration-kicker">PUCON / Registration</p>
+    <div class="registration-meta">
+      <span>Registration</span>
+      <label for="registration-progress-bar" id="registration-step-label"></label>
+    </div>
     <h1 id="registration-title" tabindex="-1">Registration</h1>
     <p id="registration-context"></p>
     <div id="registration-progress" hidden>
-      <label for="registration-progress-bar" id="registration-step-label"></label>
       <progress id="registration-progress-bar" value="1" max="1"></progress>
     </div>
   </div>
@@ -21,8 +23,7 @@
   <div id="registration-fields" hidden>
     <form id="registration-module" data-step="module">
       <p id="module-availability-notice" class="registration-notice" data-notice="warning" role="status"></p>
-      <fieldset>
-        <legend>Select an open module to continue.</legend>
+      <fieldset aria-label="Modules">
         <div id="registration-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
       </fieldset>
     </form>
