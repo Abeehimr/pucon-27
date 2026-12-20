@@ -99,7 +99,7 @@
 
 ### 2 · Non-student eligibility
 
-- [ ] Add migration 018 and preserve existing eligibility.
+- [x] Add migration 018 and preserve existing eligibility.
 - [ ] Expose the setting through both APIs and add the admin checkbox.
 - [ ] Audit changes and lock them for pending or confirmed entries.
 - [ ] Apply semester limits only to students.
