@@ -104,7 +104,7 @@
 - [x] Audit changes and lock them for pending or confirmed entries.
 - [x] Apply semester limits only to students.
 - [x] Validate new cards, saved cards and restored drafts.
-- [ ] Enforce eligibility on submission and admin roster corrections.
+- [x] Enforce eligibility on submission and admin roster corrections.
 - [ ] Update schema and decisions log.
 - [ ] Test mixed rosters, eligibility changes and locks locally.
 - [ ] Obtain approval and merge.
