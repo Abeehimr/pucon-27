@@ -191,6 +191,13 @@
 - [x] Keep the fee visible during edits and clear rejected discounts without losing newer input.
 - [x] Obtain approval, merge and update the HTTPS test site.
 
+### 9 · Repeat participation
+
+- [ ] Enforce participation and team name rules on registration and admin corrections.
+- [ ] Expose the audited repeat switch on every module and explain the rules to participants.
+- [ ] Test overlaps, unique names, solo entries, cancellation, concurrent requests and settings locks.
+- [ ] Obtain approval before merge and test deployment.
+
 ## V3 backlog
 
 ### V3-A · Payment gateway
