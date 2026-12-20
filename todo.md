@@ -175,8 +175,8 @@
 - [x] Submit synthetic entries through the browser with a disposable database.
 - [x] Package the tested source and document the test-only rollout and rollback.
 - [x] Obtain approval before merging and updating the test site.
-- [ ] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
-- [ ] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
+- [x] Back up the isolated database and receipts, then apply migration 020 and update the test containers.
+- [x] Verify existing entries, Quiz limits, dummy payment details and SSH-only admin over the test deployment.
 
 ## V3 backlog
 
