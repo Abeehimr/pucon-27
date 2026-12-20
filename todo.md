@@ -129,6 +129,45 @@
 - [x] Verify existing data, all modules, registration and private admin.
 - [x] Confirm the temporary warning is gone and test payment instructions remain.
 
+## Registration flow simplification
+
+### 4 · Quiz team size
+
+- [ ] Add migration 020 to change Quiz Competition from exactly 3 to 1–3 participants where the original limits still apply.
+- [ ] Preserve existing registrations, custom limits and the admin lock on active entries.
+- [ ] Show the 1–3 choice including the captain. Keep the team name required even for one participant.
+- [ ] Update fixtures, schema and decisions log.
+- [ ] Test fresh installs and upgrades with an active entry. Accept 1, 2 and 3 participants and reject 4.
+- [ ] Obtain approval and merge.
+
+### 5 · Module selection and navigation
+
+- [ ] Advance on tap, click or keyboard activation of an open module. Remove the separate Continue button.
+- [ ] Go directly to team setup or Participant 1 according to the module rules.
+- [ ] Keep unavailable modules disabled. Confirm before clearing entered details when switching modules.
+- [ ] Move Back to the top left of each registration step after module selection. Keep Start over separate.
+- [ ] Test browser Back, repeat selection, progress and draft recovery on mobile and desktop.
+- [ ] Obtain approval and merge.
+
+### 6 · One form per participant
+
+- [ ] Label each step Participant 1 of N, Participant 2 of N and so on. Identify Participant 1 as captain.
+- [ ] Show CNIC or B-form, name, email, phone, semester, institution and degree together. Hide academic fields for non-students.
+- [ ] Look up a complete, valid CNIC automatically. Ignore stale results and handle lookup failures inline.
+- [ ] Fill saved details in place as read-only. Keep correction guidance and let eligible participants continue.
+- [ ] Use one primary button to confirm and advance. Take the last participant to fee review.
+- [ ] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.
+- [ ] Test new and saved cards, corrected CNICs, mixed teams and slow connections.
+- [ ] Obtain approval and merge.
+
+### 7 · Mobile layout and end-to-end checks
+
+- [ ] Reduce excess spacing and repeated instructions on registration screens only.
+- [ ] Keep labels, errors and actions visible with the mobile keyboard open. Focus the first invalid field.
+- [ ] Test narrow phones and desktop for overflow, unnecessary scrolling and keyboard navigation.
+- [ ] Walk through solo and team registration, Back, refresh, discounts, receipt upload and submission.
+- [ ] Obtain approval and merge.
+
 ## V3 backlog
 
 ### V3-A · Payment gateway
