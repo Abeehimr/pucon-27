@@ -136,3 +136,8 @@
 @media (max-width: 760px) {
   .payment-overview, .payment-columns { grid-template-columns: minmax(0, 1fr); }
 }
+.receipt-panel:has(#receipt-preview:not([hidden])) #receipt-help { display: none; }
+.receipt-panel:has(#receipt-preview:not([hidden])) #transfer-receipt {
+  padding: 0; background: transparent; border: 0; color: var(--color-ink-secondary); font-size: 14px;
+}
+.receipt-panel:has(#receipt-preview:not([hidden])) #transfer-receipt::file-selector-button { display: none; }
