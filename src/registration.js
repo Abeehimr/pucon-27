@@ -382,25 +382,38 @@ cardFields.addEventListener('submit', event => {
   }
 });
 
-function continueSaved() {
-  const card = checkedCards.get(normalizeId(member().id));
-  if (card) finishParticipant(card.semester);
+function displayCard(card) {
+  const person = member();
+  const saved = Boolean(card);
+  const allowed = !saved || eligible(selectedModule(), card.semester);
+  cardFields.disabled = false;
+  for (const input of inputs) {
+    const key = input.dataset.cardField;
+    input.value = saved ? (card[key] ?? (key === 'semester' ? 'nonstudent' : '')) : person.fields?.[key] ?? '';
+    if (input !== semester) input.readOnly = saved;
+  }
+  semester.disabled = saved;
+  if (!saved && semester.selectedOptions[0]?.disabled) semester.value = '';
+  syncStudentFields();
+  nextParticipant.disabled = !allowed;
+  nextParticipant.textContent = saved ? 'Confirm and continue' : 'Continue';
+  if (!saved) {
+    showNotice(participantStatus, '');
+    return;
+  }
+  person.fields = undefined;
+  showNotice(participantStatus, allowed ? 'Saved details found. Review them before continuing.'
+    : 'This participant is ineligible. ' + eligibilityNote(selectedModule()), allowed ? 'info' : 'error');
+  participantHelp.hidden = false;
+  const guidance = 'Incorrect details? Contact the organizers to update this card.'
+    + (allowed ? ' You can continue with the saved details.' : '');
+  participantHelp.textContent = guidance;
+  loadSettings().then(config => {
+    if (draft.members[memberIndex] === person && !participantHelp.hidden && config?.support_contact) {
+      participantHelp.textContent = guidance + ' Organizer contact: ' + config.support_contact;
+    }
+  });
 }
-find('#participant-confirm').addEventListener('click', continueSaved);
-find('#participant-continue-saved').addEventListener('click', continueSaved);
-find('#participant-correction').addEventListener('click', async () => {
-  const help = find('#participant-help');
-  help.hidden = false;
-  const contact = find('#participant-support');
-  const card = checkedCards.get(normalizeId(member().id));
-  const allowed = card && eligible(selectedModule(), card.semester);
-  find('#participant-continue-saved').hidden = !allowed;
-  const guidance = (allowed ? 'You can continue with these details. ' : 'This card is ineligible. ')
-    + 'Contact the organizers to update the card against your CNIC.';
-  contact.textContent = guidance;
-  const config = await loadSettings();
-  if (!help.hidden && config?.support_contact) contact.textContent = guidance + ' Organizer contact: ' + config.support_contact;
-});
 
 discount.addEventListener('input', () => {
   draft.discountInput = discount.value;

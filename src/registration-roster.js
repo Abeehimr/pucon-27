@@ -1,20 +1,3 @@
-const labels = {
-  full_name: 'Full name', email: 'Email', phone: 'Phone', semester: 'Semester',
-  institution: 'Institution', degree: 'Degree',
-};
-
-export function showSavedDetails(target, details) {
-  target.replaceChildren();
-  for (const [key, title] of Object.entries(labels)) {
-    const label = document.createElement('dt');
-    const value = document.createElement('dd');
-    label.textContent = title;
-    value.textContent = details[key] ?? (key === 'semester' ? 'Nonstudent' : '—');
-    target.append(label, value);
-  }
-  target.hidden = false;
-}
-
 export function eligible(module, semester) {
   if (semester === null) return module.allow_non_students;
   return Number.isInteger(semester) && semester >= (module.min_semester ?? 1) && semester <= (module.max_semester ?? 8);
