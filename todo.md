@@ -156,7 +156,7 @@
 - [x] Look up a complete, valid CNIC automatically. Ignore stale results and handle lookup failures inline.
 - [x] Fill saved details in place as read-only. Keep correction guidance and let eligible participants continue.
 - [x] Use one primary button to confirm and advance. Take the last participant to fee review.
-- [ ] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.
+- [x] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.
 - [ ] Test new and saved cards, corrected CNICs, mixed teams and slow connections.
 - [ ] Obtain approval and merge.
 

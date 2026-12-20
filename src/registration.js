@@ -27,7 +27,8 @@ const submit = find('#registration-submit');
 const payment = registrationPayment(origin);
 const moduleChoices = [...moduleForm.querySelectorAll('[data-module]')];
 const openModules = new Map();
-const checkedCards = new Map();
+// Keep fetched details out of session storage and scoped to this roster member.
+const checkedCards = new WeakMap();
 const storageKey = 'pucon-registration-v2';
 const emptyDraft = () => ({module: '', count: 1, members: [], step: 'module'});
 let draft = emptyDraft();
@@ -83,7 +84,6 @@ function clearPayment() {
 
 function resetDraft(module = '') {
   draft = {...emptyDraft(), module};
-  checkedCards.clear();
   invalidateBill();
   clearPayment();
 }
@@ -112,8 +112,7 @@ function showParticipant() {
   for (const option of semester.options) {
     if (option.value) option.disabled = !eligible(module, option.value === 'nonstudent' ? null : Number(option.value));
   }
-  const person = member();
-  idInput.value = person.id ?? '';
+  idInput.value = member().id ?? '';
   checkParticipant();
 }
 
@@ -255,9 +254,6 @@ teamForm.addEventListener('submit', event => {
   }
   draft.team = name;
   draft.count = count;
-  for (const removed of draft.members.slice(count)) {
-    if (removed?.id) checkedCards.delete(normalizeId(removed.id));
-  }
   draft.members.length = Math.min(draft.members.length, count);
   goNext();
 });
@@ -286,7 +282,6 @@ idInput.addEventListener('input', () => {
   const id = idInput.value;
   const previous = normalizeId(member().id ?? '');
   if (previous !== normalizeId(id)) {
-    if (!isDuplicate(previous)) checkedCards.delete(previous);
     draft.members[memberIndex] = {id};
     invalidateBill();
     clearPayment();
@@ -306,15 +301,17 @@ function checkParticipant() {
   syncStudentFields();
   const id = normalizeId(idInput.value);
   if (!idInput.validity.valid) {
+    member().complete = false;
     showNotice(participantStatus, 'Enter a complete CNIC or B-form number to unlock the fields.');
     return;
   }
   if (isDuplicate(id)) {
+    member().complete = false;
     showNotice(participantStatus, 'This participant is already on your roster.', 'error');
     return;
   }
-  if (checkedCards.has(id)) {
-    displayCard(checkedCards.get(id));
+  if (checkedCards.has(member())) {
+    displayCard(checkedCards.get(member()));
     return;
   }
   showNotice(participantStatus, 'Checking for a saved card…');
@@ -323,6 +320,18 @@ function checkParticipant() {
 
 retryLookup.addEventListener('click', checkParticipant);
 
+function rememberCard(person, card, signature) {
+  if (person.saved !== Boolean(card) || person.signature !== signature) {
+    person.complete = false;
+    person.details = undefined;
+    invalidateBill();
+    clearPayment();
+  }
+  person.saved = Boolean(card);
+  person.signature = signature;
+  checkedCards.set(person, card);
+}
+
 async function checkCard(id) {
   const request = new AbortController();
   lookupRequest = request;
@@ -330,16 +339,7 @@ async function checkCard(id) {
     const card = await lookup(id, request.signal);
     const signature = card && await fingerprint(JSON.stringify(card));
     if (lookupRequest !== request) return;
-    const person = member();
-    if (person.saved !== Boolean(card) || person.signature !== signature) {
-      person.complete = false;
-      person.details = undefined;
-      invalidateBill();
-      clearPayment();
-    }
-    person.saved = Boolean(card);
-    person.signature = signature;
-    checkedCards.set(id, card);
+    rememberCard(member(), card, signature);
     displayCard(card);
     save();
   } catch (error) {
@@ -376,8 +376,8 @@ cardFields.addEventListener('input', () => {
 participantForm.addEventListener('submit', event => {
   event.preventDefault();
   const id = normalizeId(idInput.value);
-  if (nextParticipant.disabled || !checkedCards.has(id) || isDuplicate(id)) return;
-  const card = checkedCards.get(id);
+  if (normalizeId(member().id ?? '') !== id || nextParticipant.disabled || !checkedCards.has(member()) || isDuplicate(id)) return;
+  const card = checkedCards.get(member());
   if (card) {
     finishParticipant(card.semester);
     return;
@@ -541,7 +541,6 @@ function showConfirmation(result) {
     + (result.duplicate_reference ? ' This transfer reference was used on another entry.' : '');
   find('#confirmation-support').textContent = 'Organizer contact: ' + result.support_contact;
   draft = emptyDraft();
-  checkedCards.clear();
   find('#registration-confirmation').hidden = false;
   writeLocation('done', true);
   title.focus();
@@ -606,12 +605,11 @@ async function restoreParticipants() {
       details = undefined;
       try {
         const card = await lookup(person.id);
-        if (card) checkedCards.set(normalizeId(person.id), card);
-        if (card && person.signature === await fingerprint(JSON.stringify(card))) details = card;
+        rememberCard(person, card, card && await fingerprint(JSON.stringify(card)));
+        if (person.complete) details = card;
       } catch {
         // Ask for a fresh lookup when the saved card cannot be verified.
       }
-      if (!details) person.saved = undefined;
     }
     if (details && eligible(selectedModule(), details.semester)) continue;
     person.complete = false;
