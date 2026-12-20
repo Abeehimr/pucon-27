@@ -133,7 +133,7 @@
 
 ### 4 · Quiz team size
 
-- [ ] Add migration 020 to change Quiz Competition from exactly 3 to 1–3 participants where the original limits still apply.
+- [x] Add migration 020 to change Quiz Competition from exactly 3 to 1–3 participants where the original limits still apply.
 - [ ] Preserve existing registrations, custom limits and the admin lock on active entries.
 - [ ] Show the 1–3 choice including the captain. Keep the team name required even for one participant.
 - [ ] Update fixtures, schema and decisions log.
