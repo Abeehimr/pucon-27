@@ -1,4 +1,8 @@
 <section class="wrap detail registration-page" data-registration-api="__REGISTRATION_API__">
+  <div id="registration-navigation" class="registration-actions" hidden>
+    <button id="registration-back" class="registration-text-button" type="button"><span aria-hidden="true">←</span> Back</button>
+    <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
+  </div>
   <div class="page-heading registration-heading">
     <p class="registration-kicker">PUCON / Registration</p>
     <h1 id="registration-title" tabindex="-1">Registration</h1>
@@ -18,10 +22,9 @@
     <form id="registration-module" data-step="module">
       <p id="module-availability-notice" class="registration-notice" data-notice="warning" role="status"></p>
       <fieldset>
-        <legend>Competition modules <span class="required-mark" aria-hidden="true">*</span></legend>
+        <legend>Select an open module to continue.</legend>
         <div id="registration-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
       </fieldset>
-      <button class="button" type="submit">Continue</button>
     </form>
     <form id="registration-roster" data-step="team" hidden>
       <p id="roster-rules" class="registration-notice"></p>
@@ -121,10 +124,6 @@
     <p id="confirmation-support" data-notice="info"></p>
     <p><a class="back" href="/#modules">Explore other modules ↗</a></p>
   </section>
-  <div id="registration-navigation" class="registration-actions" hidden>
-    <button id="registration-back" class="button secondary" type="button">Back</button>
-    <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
-  </div>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>
 <script type="module" src="/registration.js"></script>

@@ -141,7 +141,8 @@ function showTeam() {
 
 function writeLocation(key, replace) {
   if (location.hash === '#' + key) return;
-  history[replace ? 'replaceState' : 'pushState'](null, '', '#' + key);
+  if (replace) history.replaceState(null, '', '#' + key);
+  else history.pushState({previousStep: location.hash.slice(1)}, '', '#' + key);
 }
 
 function showStep(requested, replace = false) {
@@ -180,9 +181,11 @@ function showStep(requested, replace = false) {
   }
   find('#registration-context').textContent = step === 'module' ? '' : moduleLabel();
   if (step === 'module') {
-    const selected = moduleForm.elements.module;
-    selected.value = draft.moduleInput || draft.module || new URLSearchParams(location.search).get('module') || '';
-    if (!openModules.has(selected.value)) selected.value = '';
+    const current = draft.module || new URLSearchParams(location.search).get('module');
+    for (const choice of moduleChoices) {
+      if (choice.dataset.module === current && !choice.disabled) choice.setAttribute('aria-current', 'true');
+      else choice.removeAttribute('aria-current');
+    }
   }
   if (step === 'team') showTeam();
   if (step === 'discount') {
@@ -195,8 +198,10 @@ function showStep(requested, replace = false) {
   }
   if (step === 'payment') showPayment();
   save();
-  title.focus();
-  title.scrollIntoView({block: 'start'});
+  const current = step === 'module' && moduleForm.querySelector('[aria-current]');
+  const target = current || title;
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: current ? 'center' : 'start', behavior: 'instant'});
 }
 
 function goNext() {
@@ -206,9 +211,12 @@ function goNext() {
 
 function goBack() {
   const steps = registrationSteps(selectedModule(), draft.count);
-  showStep(steps[steps.indexOf(step) - 1]);
+  const previous = steps[steps.indexOf(step) - 1];
+  if (previous && history.state?.previousStep === previous) history.back();
+  else if (previous) showStep(previous, true);
 }
 
+history.scrollRestoration = 'manual';
 window.addEventListener('popstate', () => {
   if (finished || submitting) writeLocation(finished ? 'done' : step, true);
   else showStep(location.hash.slice(1) || 'module', true);
@@ -220,16 +228,14 @@ find('#registration-restart').addEventListener('click', () => {
   showStep('module', true);
 });
 
-moduleForm.addEventListener('change', () => {
-  draft.moduleInput = moduleForm.elements.module.value;
-  save();
-});
 moduleForm.addEventListener('submit', event => {
   event.preventDefault();
-  const slug = moduleForm.elements.module.value;
-  if (!openModules.has(slug)) return;
+  const slug = event.submitter?.dataset.module;
+  if (step !== 'module' || !openModules.has(slug)) return;
   if (slug !== draft.module) {
-    if ((draft.teamInput?.name || draft.members.some(person => person?.id)) && !window.confirm('Changing modules clears the entered participants and payment details. Continue?')) return;
+    const hasDetails = draft.teamInput || draft.team || draft.members.some(person => person?.id)
+      || draft.discountInput || draft.transfer;
+    if (hasDetails && !window.confirm('Changing modules clears your team, participant and payment details. Continue?')) return;
     resetDraft(slug);
     draft.count = selectedModule().min_team_size;
   }
@@ -594,7 +600,7 @@ async function start() {
       const availability = module?.availability ?? 'closed';
       const available = availability === 'open';
       choice.dataset.availability = availability;
-      choice.querySelector('input').disabled = !available;
+      choice.disabled = !available;
       const status = choice.querySelector('small');
       if (available) {
         openModules.set(module.slug, module);
@@ -606,7 +612,6 @@ async function start() {
         status.textContent = {expired: 'Deadline passed', full: 'Full'}[availability] ?? 'Closed';
       }
     }
-    moduleForm.querySelector('button[type="submit"]').disabled = !openModules.size;
     find('#module-availability-notice').textContent = openModules.size ? '' : 'Registration is not open for any module right now.';
     const module = selectedModule();
     if (draft.module && !module) {
