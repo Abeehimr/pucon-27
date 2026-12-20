@@ -90,7 +90,7 @@
 - [x] Improve typography, spacing, focus and step navigation.
 - [x] Adapt team, participant and fee layouts to desktop and mobile.
 - [x] Place payment details beside the receipt panel on desktop.
-- [ ] Group the picker, help, status and preview in one panel.
+- [x] Group the picker, help, status and preview in one panel.
 - [ ] Support clear replacement and removal with validation feedback.
 - [ ] Hide the registration ID on the success screen.
 - [ ] Check both builds for the temporary test banner.

@@ -53,7 +53,15 @@
 .registration-summary, #receipt-help, #payment-support { color: var(--color-ink-secondary); }
 #payment-instructions { white-space: pre-line; overflow-wrap: anywhere; }
 #receipt-preview { margin: 0; }
-#receipt-image { max-height: 320px; object-fit: contain; margin-bottom: 12px; }
+#receipt-image { width: 100%; max-height: 320px; object-fit: contain; background: var(--color-canvas-obsidian); }
+.receipt-panel { background: var(--color-surface-terminal); grid-template-columns: minmax(0, 1fr); }
+.receipt-panel #transfer-receipt { border: 1px dashed var(--color-ink-secondary); padding: 18px 14px; cursor: pointer; text-overflow: ellipsis; }
+#transfer-receipt::file-selector-button {
+  border: 0; padding: 10px 12px; margin-right: 12px; cursor: pointer;
+  background: var(--color-accent-lime); color: var(--color-canvas-obsidian); font: 600 13px var(--font-mono);
+}
+#receipt-help, #receipt-status { font-size: 14px; }
+#receipt-preview figcaption { margin-top: 14px; }
 #registration-confirmation { border-inline-start: 3px solid var(--color-accent-lime); padding-left: 18px; }
 #registration-confirmation p + p { margin-top: 10px; }
 @media (max-width: 600px) {
