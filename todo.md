@@ -123,11 +123,11 @@
 
 ### Final test-site deployment
 
-- [ ] Run regression checks after all three approvals.
-- [ ] Back up the isolated test database and receipts.
-- [ ] Deploy only to the HTTPS test site and apply both migrations.
-- [ ] Verify existing data, all modules, registration and private admin.
-- [ ] Confirm the temporary warning is gone and test payment instructions remain.
+- [x] Run regression checks after all three approvals.
+- [x] Back up the isolated test database and receipts.
+- [x] Deploy only to the HTTPS test site and apply both migrations.
+- [x] Verify existing data, all modules, registration and private admin.
+- [x] Confirm the temporary warning is gone and test payment instructions remain.
 
 ## V3 backlog
 
