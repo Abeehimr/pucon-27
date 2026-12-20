@@ -77,16 +77,20 @@ async def verify():
         before = set(directory.iterdir())
         await connection.execute("""
             UPDATE module_settings SET is_open = true, fee_paisa = 100000,
-                min_team_size = 1, max_team_size = 2 WHERE slug = 'web-hackathon'
+                min_team_size = 1, max_team_size = 2, allow_non_students = false WHERE slug = 'web-hackathon'
         """)
         try:
             code, missing = await asyncio.to_thread(post, entry([2], "NO-TEAM") | {
                 "module_slug": "web-hackathon", "team_name": None,
             })
             assert code == 422 and missing["code"] == "team_name", (code, missing)
+            code, denied = await asyncio.to_thread(post, entry([2], "STUDENTS-ONLY") | {
+                "module_slug": "web-hackathon",
+            })
+            assert code == 422 and denied["code"] == "roster_ineligible", (code, denied)
         finally:
             await connection.execute("""
-                UPDATE module_settings SET is_open = false, fee_paisa = NULL,
+                UPDATE module_settings SET is_open = false, fee_paisa = NULL, allow_non_students = true,
                     min_team_size = NULL, max_team_size = NULL WHERE slug = 'web-hackathon'
             """)
         code, changed = await asyncio.to_thread(post, entry([1, 2, 3], "TRANS-1"))

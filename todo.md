@@ -106,7 +106,7 @@
 - [x] Validate new cards, saved cards and restored drafts.
 - [x] Enforce eligibility on submission and admin roster corrections.
 - [x] Update schema and decisions log.
-- [ ] Test mixed rosters, eligibility changes and locks locally.
+- [x] Test mixed rosters, eligibility changes and locks locally.
 - [ ] Obtain approval and merge.
 
 ### 3 · Competition catalog

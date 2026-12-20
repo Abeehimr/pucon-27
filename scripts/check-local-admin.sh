@@ -93,6 +93,11 @@ BEGIN
         RAISE EXCEPTION 'Changed roster constraints with active entries';
     EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
     END;
+    BEGIN
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, false);
+        RAISE EXCEPTION 'Changed non-student eligibility with active entries';
+    EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
+    END;
 END
 $$;
 SELECT pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, true);
@@ -124,7 +129,7 @@ BEGIN
         AND (before_settings->>'enabled')::boolean AND NOT (after_settings->>'enabled')::boolean) <> 1
         OR NOT EXISTS (SELECT FROM admin_audit WHERE actor = 'pucon_admin'
             AND action = 'module_settings_updated' AND resource_key = 'quiz-competition'
-            AND (after_settings->>'fee_paisa')::int = 110000)
+            AND (after_settings->>'allow_non_students')::boolean AND (after_settings->>'fee_paisa')::int = 110000)
     THEN RAISE EXCEPTION 'Missing or duplicate settings audit event';
     END IF;
 END
