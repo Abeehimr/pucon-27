@@ -157,7 +157,7 @@
 - [x] Fill saved details in place as read-only. Keep correction guidance and let eligible participants continue.
 - [x] Use one primary button to confirm and advance. Take the last participant to fee review.
 - [x] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.
-- [ ] Test new and saved cards, corrected CNICs, mixed teams and slow connections.
+- [x] Test new and saved cards, corrected CNICs, mixed teams and slow connections.
 - [ ] Obtain approval and merge.
 
 ### 7 · Mobile layout and end-to-end checks
