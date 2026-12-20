@@ -1,4 +1,8 @@
 <section class="wrap detail registration-page" data-registration-api="__REGISTRATION_API__">
+  <div id="registration-navigation" class="registration-actions" hidden>
+    <button id="registration-back" class="registration-text-button" type="button"><span aria-hidden="true">←</span> Back</button>
+    <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
+  </div>
   <div class="page-heading registration-heading">
     <p class="registration-kicker">PUCON / Registration</p>
     <h1 id="registration-title" tabindex="-1">Registration</h1>
@@ -120,10 +124,6 @@
     <p id="confirmation-support" data-notice="info"></p>
     <p><a class="back" href="/#modules">Explore other modules ↗</a></p>
   </section>
-  <div id="registration-navigation" class="registration-actions" hidden>
-    <button id="registration-back" class="button secondary" type="button">Back</button>
-    <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
-  </div>
   <noscript><p>Enable JavaScript to check registration availability.</p></noscript>
 </section>
 <script type="module" src="/registration.js"></script>

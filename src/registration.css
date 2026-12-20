@@ -36,7 +36,11 @@
 .registration-page button:disabled { opacity: .5; cursor: default; }
 .registration-lookup { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .registration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-#registration-navigation { justify-content: space-between; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px; }
+#registration-navigation { margin-bottom: 12px; }
+#registration-navigation button { min-height: 44px; padding: 0; }
+#registration-back { color: var(--color-accent-lime); font: 600 15px var(--font-mono); text-decoration: none; }
+#registration-restart { margin-left: auto; font-size: 14px; }
+#registration-navigation button:hover { color: white; }
 .registration-text-button { background: none; border: 0; color: var(--color-ink-secondary); font: inherit; text-decoration: underline; }
 .registration-notice { background: var(--color-surface-terminal); border-inline-start: 3px solid var(--color-accent-lime); padding: 14px 18px; }
 #participant-card, #participant-help { margin-top: 18px; }
@@ -125,7 +129,6 @@
 @media (max-width: 600px) {
   .registration-page .button { width: 100%; justify-content: center; }
   .registration-page dl { grid-template-columns: auto minmax(0, 1fr); }
-  .registration-page #registration-back { width: auto; }
 }
 
 .payment-overview, .payment-columns { align-items: start; }

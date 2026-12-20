@@ -141,7 +141,8 @@ function showTeam() {
 
 function writeLocation(key, replace) {
   if (location.hash === '#' + key) return;
-  history[replace ? 'replaceState' : 'pushState'](null, '', '#' + key);
+  if (replace) history.replaceState(null, '', '#' + key);
+  else history.pushState({previousStep: location.hash.slice(1)}, '', '#' + key);
 }
 
 function showStep(requested, replace = false) {
@@ -197,8 +198,10 @@ function showStep(requested, replace = false) {
   }
   if (step === 'payment') showPayment();
   save();
-  title.focus();
-  title.scrollIntoView({block: 'start'});
+  const current = step === 'module' && moduleForm.querySelector('[aria-current]');
+  const target = current || title;
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: current ? 'center' : 'start', behavior: 'instant'});
 }
 
 function goNext() {
@@ -208,9 +211,12 @@ function goNext() {
 
 function goBack() {
   const steps = registrationSteps(selectedModule(), draft.count);
-  showStep(steps[steps.indexOf(step) - 1]);
+  const previous = steps[steps.indexOf(step) - 1];
+  if (previous && history.state?.previousStep === previous) history.back();
+  else if (previous) showStep(previous, true);
 }
 
+history.scrollRestoration = 'manual';
 window.addEventListener('popstate', () => {
   if (finished || submitting) writeLocation(finished ? 'done' : step, true);
   else showStep(location.hash.slice(1) || 'module', true);
