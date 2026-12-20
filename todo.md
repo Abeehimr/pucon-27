@@ -184,7 +184,7 @@
 - [x] Remove the test transfer message and payment contact while keeping real instructions.
 - [x] Show status, amounts and help without boxes. Preserve payment warnings.
 - [x] Set the registration support address to pucon@pucit.edu.pk.
-- [ ] Verify mobile and desktop registration, validation, discounts and saved cards.
+- [x] Verify mobile and desktop registration, validation, discounts and saved cards.
 - [ ] Obtain approval, merge and update the HTTPS test site.
 
 ## V3 backlog

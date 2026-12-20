@@ -150,6 +150,15 @@ for (const route of routes) {
       assert.ok(panel.includes('id="' + id + '"'), id + ' belongs inside the receipt panel');
     }
     assert.ok(!html.includes('id="confirmation-reference"'));
+    for (const [input] of html.matchAll(/<input\b[^>]*>/g)) {
+      if (!input.includes('type="file"')) assert.match(input, /placeholder="[^"]+"/);
+    }
+    assert.ok(!html.includes('id="payment-support"'));
+    const confirmation = html.split('<section id="registration-confirmation"')[1].split('</section>')[0];
+    assert.match(confirmation, /Payment pending review/);
+    assert.match(confirmation, /id="confirmation-due"[\s\S]*id="confirmation-paid"/);
+    assert.match(confirmation, /<a id="confirmation-support"/);
+    assert.doesNotMatch(confirmation, /data-notice="info"/);
     assert.ok(html.includes('id="registration-roster"') && html.includes('id="registration-confirmation"'));
   } else {
     assert.ok(!html.includes('<form'));
