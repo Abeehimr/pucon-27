@@ -375,7 +375,11 @@ find('#participant-correction').addEventListener('click', async () => {
   const help = find('#participant-help');
   help.hidden = false;
   const contact = find('#participant-support');
-  const guidance = 'You can continue with these details. Contact the organizers to update the card against your CNIC.';
+  const card = checkedCards.get(normalizeId(member().id));
+  const allowed = card && eligible(selectedModule(), card.semester);
+  find('#participant-continue-saved').hidden = !allowed;
+  const guidance = (allowed ? 'You can continue with these details. ' : 'This card is ineligible. ')
+    + 'Contact the organizers to update the card against your CNIC.';
   contact.textContent = guidance;
   const config = await loadSettings();
   if (!help.hidden && config?.support_contact) contact.textContent = guidance + ' Organizer contact: ' + config.support_contact;
@@ -551,33 +555,31 @@ submit.addEventListener('click', async () => {
 });
 
 async function restoreParticipants() {
+  let notice = '';
   for (const [index, person] of draft.members.entries()) {
     if (!person?.complete) continue;
-    if (!person.saved) {
-      if (eligible(selectedModule(), person.details?.semester)) continue;
-      person.complete = false;
+    let details = person.details;
+    if (person.saved) {
+      details = undefined;
+      try {
+        const card = await lookup(person.id);
+        if (card) checkedCards.set(normalizeId(person.id), card);
+        if (card && person.signature === await fingerprint(JSON.stringify(card))) details = card;
+      } catch {
+        // Ask for a fresh lookup when the saved card cannot be verified.
+      }
+      if (!details) person.saved = undefined;
+    }
+    if (details && eligible(selectedModule(), details.semester)) continue;
+    person.complete = false;
+    if (!notice) {
       draft.step = 'participant-' + (index + 1);
       invalidateBill();
-      return eligibilityNote(selectedModule()) + ' Review this participant’s details.';
+      notice = details ? eligibilityNote(selectedModule()) + ' Review this participant’s details.'
+        : 'Review this participant’s saved details before continuing.';
     }
-    try {
-      const card = await lookup(person.id);
-      if (card) checkedCards.set(normalizeId(person.id), card);
-      if (card && eligible(selectedModule(), card.semester) && person.signature === await fingerprint(JSON.stringify(card))) continue;
-    } catch {
-      // Return to that participant so the user can retry the lookup.
-    }
-    for (const remaining of draft.members.slice(index)) {
-      if (remaining?.saved) {
-        remaining.complete = false;
-        remaining.saved = undefined;
-      }
-    }
-    draft.step = 'participant-' + (index + 1);
-    invalidateBill();
-    return 'Review this participant’s saved details before continuing.';
   }
-  return '';
+  return notice;
 }
 
 async function start() {
