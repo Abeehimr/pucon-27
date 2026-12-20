@@ -174,7 +174,7 @@ function showStep(requested, replace = false) {
   const titles = {module: 'Choose a module', team: 'Set up your team', discount: 'Review your fee', payment: 'Pay and submit'};
   if (isParticipant(step)) {
     memberIndex = Number(step.split('-')[1]) - 1;
-    title.textContent = memberIndex === 0 ? 'Captain details' : 'Participant ' + (memberIndex + 1) + ' of ' + draft.count;
+    title.textContent = 'Participant ' + (memberIndex + 1) + ' of ' + draft.count + (memberIndex === 0 ? ' · Captain' : '');
     showParticipant();
   } else {
     title.textContent = titles[step];
