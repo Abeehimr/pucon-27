@@ -140,15 +140,6 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
         ):
             raise RegistrationError("roster_ineligible", "Check this module’s team size and participant eligibility.", 422)
         roster_key = hashlib.sha256(",".join(str(card_id) for card_id in sorted(card["id"] for card in cards)).encode()).digest()
-        duplicates = await connection.fetchrow(
-            "SELECT * FROM pucon_api.registration_conflicts($1, $2, $3)",
-            payload.module_slug, cards[0]["id"], roster_key,
-        )
-        if duplicates["roster_exists"]:
-            raise RegistrationError("duplicate_roster", "This roster is already registered for the module.")
-        if duplicates["captain_exists"]:
-            raise RegistrationError("captain_registered", "This captain already has an active entry for the module.")
-
         code = normalized_code(payload.discount_code or "")
         promo = await connection.fetchrow("SELECT * FROM pucon_api.find_discount($1)", code)
         quote = price_for(module["fee_paisa"], cards[0]["email"], module["fcit_discount_kind"],

@@ -8,6 +8,7 @@ The Node build outputs static pages. FastAPI uses PostgreSQL 17 and a private re
 - Migration 018 adds `allow_non_students`. Set it true for existing modules without semester bounds and false for bounded modules. Expose it through public module availability and admin settings. Audit changes and lock the rule while pending or confirmed entries exist. Validate new and saved participants, restored drafts, submissions and roster corrections against the same rules.
 - Migration 019 adds `maze-solver` and `innovate-and-pitch` closed with non-students disabled and fees and team sizes unset. Derive website counts from the catalog.
 - Migration 020 changes Quiz Competition from 3–3 to 1–3 only when the original limits still apply. The captain counts toward the total. Existing entries and custom limits stay intact.
+- Migration 021 checks active membership and normalized names for identical rosters under the module lock on submission and roster correction. Existing entries remain intact. The audited repeat switch defaults off and cannot be switched off while active entries overlap.
 
 ### HTTPS test update for Modules 4–7
 

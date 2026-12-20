@@ -9,7 +9,7 @@ from test_local_admin import FixturePool, ORIGIN, request
 
 
 SETTINGS = {
-    "is_open": True, "allow_non_students": False, "min_team_size": 1, "max_team_size": 4,
+    "is_open": True, "allow_repeat_entries": False, "allow_non_students": False, "min_team_size": 1, "max_team_size": 4,
     "min_semester": None, "max_semester": None,
     "deadline_pkt": "2027-01-02T16:30", "entry_cap": None,
     "fee_paisa": 100000, "fcit_discount_kind": "percentage", "fcit_discount_value": 1000,
@@ -20,7 +20,7 @@ class SettingsValidationTests(unittest.TestCase):
     def test_opening_and_bounds_validation(self):
         for overrides in (
             {"fee_paisa": None}, {"min_team_size": None}, {"min_team_size": 5},
-            {"allow_non_students": "false"}, {"max_semester": 9}, {"fcit_discount_kind": "fixed", "fcit_discount_value": 100000},
+            {"allow_repeat_entries": "false"}, {"allow_non_students": "false"}, {"max_semester": 9}, {"fcit_discount_kind": "fixed", "fcit_discount_value": 100000},
             {"deadline_pkt": "2027-01-02T16:30Z"},
         ):
             with self.subTest(overrides=overrides), self.assertRaises(ValidationError):

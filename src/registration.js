@@ -129,7 +129,9 @@ function showTeam() {
   teamName.value = draft.teamInput?.name ?? draft.team ?? '';
   const guidance = counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
     : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
-  find('#roster-rules').textContent = guidance + ' ' + eligibilityNote(module);
+  find('#roster-rules').textContent = guidance + ' ' + eligibilityNote(module)
+    + ' ' + (module.allow_repeat_entries
+      ? 'Repeat entries are allowed. If the same participants enter again, use a different team name.' : 'Each participant can join only one team in this module.');
 }
 
 function writeLocation(key, replace) {
@@ -470,7 +472,7 @@ async function loadQuote(code, status, restoring = false) {
   const editing = () => status === quoteStatus && discount.value.trim() !== code;
   showNotice(status, 'Checking the fee…');
   try {
-    const result = await registrationQuote(origin, draft.module, draft.members[0], code);
+    const result = await registrationQuote(origin, draft, code);
     if (request !== quoteRequest) return false;
     if (editing() && !restoring) return false;
     quote = result;
@@ -680,7 +682,7 @@ async function start() {
       if (available) {
         openModules.set(module.slug, module);
         const size = module.min_team_size === module.max_team_size
-          ? (module.max_team_size === 1 ? 'Solo entry' : module.max_team_size + ' participants')
+          ? (module.max_team_size === 1 ? (module.allow_repeat_entries ? 'Solo · Repeats allowed' : 'Solo entry') : module.max_team_size + ' participants')
           : module.min_team_size + '–' + module.max_team_size + ' participants';
         status.textContent = 'Open · ' + size + ' · ' + eligibilityNote(module);
       } else {

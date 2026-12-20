@@ -1,12 +1,15 @@
 export const money = new Intl.NumberFormat('en-PK', {style: 'currency', currency: 'PKR'});
 
-export async function registrationQuote(origin, module, captain, code) {
+export async function registrationQuote(origin, draft, code) {
+  const captain = draft.members[0];
   const response = await fetch(origin + '/api/registration/quote', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     cache: 'no-store',
     body: JSON.stringify({
-      module_slug: module,
+      module_slug: draft.module,
+      team_name: draft.team ?? null,
+      participant_ids: draft.members.map(member => member.id),
       id_number: captain.id,
       email: captain.saved ? null : captain.details.email,
       discount_code: code || null,

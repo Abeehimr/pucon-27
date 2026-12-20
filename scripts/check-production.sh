@@ -85,6 +85,8 @@ docker network create "$PUCON_PROXY_NETWORK" >/dev/null
 "${gateway[@]}" up -d
 caddy=$("${gateway[@]}" ps -q caddy)
 export PUCON_TRUSTED_PROXY_IP=$(docker inspect -f "{{(index .NetworkSettings.Networks \"$PUCON_PROXY_NETWORK\").IPAddress}}" "$caddy")
+# Wait for the fixture CA before validation opens the same key files.
+docker exec "$caddy" timeout 30 sh -c 'until test -s /data/caddy/pki/authorities/local/intermediate.key; do sleep 1; done'
 docker exec "$caddy" caddy validate --config /etc/caddy/Caddyfile
 "${gateway[@]}" restart caddy
 docker exec "$caddy" caddy adapt --config /etc/caddy/Caddyfile |

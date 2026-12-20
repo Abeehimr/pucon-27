@@ -99,7 +99,7 @@ events = [row["action"] for row in audit]
 assert events.count("payment_confirmed") == 1
 assert {"participant_corrected", "roster_corrected", "payment_reversed", "registration_cancelled"} <= set(events)
 full_report = expect(200, "/api/reporting")
-assert full_report["summary"] == dict(entries=3, participants=8, pending=2, confirmed=0, cancelled=1,
+assert full_report["summary"] == dict(entries=3, participants=9, pending=2, confirmed=0, cancelled=1,
                                       billed_paisa=190000, confirmed_paid_paisa=0, discount_paisa=10000)
 settings = {row["slug"]: row for row in expect(200, "/api/settings/modules")}
 analytics = {row["slug"]: row for row in full_report["modules"]}
@@ -158,6 +158,20 @@ expect(404, path + "/receipt")
 assert expect(200, f"/api/participants/{card['id']}")["card"]["id"] == card["id"]
 assert any(row["action"] == "registration_deleted" and row["resource_key"] == entry["id"]
            for row in expect(200, "/api/dashboard")["events"])
+# Change the policy while entries exist and exercise the same rule on corrections.
+route = "/api/settings/modules/quiz-competition"
+policy = {k: v for k, v in settings["quiz-competition"].items() if k not in ("slug", "active_entries")}
+assert policy["allow_repeat_entries"] is False
+other = next(row for row in entries if row["id"] not in (entry["id"], original["id"]))
+edit = f"/api/registrations/{other['id']}/roster"
+repeat = {"team_name": "Another team", "members": reordered}
+expect(409, edit, "PUT", repeat)
+expect(204, route, "PUT", policy | {"allow_repeat_entries": True})
+expect(409, edit, "PUT", repeat | {"team_name": "=2+2"})
+expect(204, edit, "PUT", repeat)
+expect(409, route, "PUT", policy)
+expect(204, f"/api/registrations/{other['id']}/status", "POST", {"operation": "cancel", "reason": "Repeat test"})
+expect(204, route, "PUT", policy)
 expect(204, "/api/logout", "POST")
 expect(401, first + "/receipt")
 print("Private admin login, receipts, payment review, roster, corrections and audit checks passed.")

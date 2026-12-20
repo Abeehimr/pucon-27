@@ -56,6 +56,7 @@ export function adminSettings(onSaved) {
       form.elements[name].value = item[name] ?? '';
       form.elements[name].disabled = active > 0 && name !== 'entry_cap';
     }
+    form.elements.allow_repeat_entries.checked = item.allow_repeat_entries;
     form.elements.allow_non_students.checked = item.allow_non_students;
     form.elements.allow_non_students.disabled = active > 0;
     rosterLock.textContent = active > 0 ? 'Team size and participant eligibility are locked while this module has active entries.'
@@ -137,6 +138,7 @@ export function adminSettings(onSaved) {
       await apiRequest(`/modules/${encodeURIComponent(slug)}`, 'PUT', {
         ...settings,
         is_open: input.is_open.checked,
+        allow_repeat_entries: input.allow_repeat_entries.checked,
         allow_non_students: input.allow_non_students.checked,
         deadline_pkt: input.deadline_pkt.value || null,
         fee_paisa: decimal(input.fee.value, 'entry fee'),
