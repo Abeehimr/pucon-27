@@ -185,6 +185,8 @@
 - [x] Show status, amounts and help without boxes. Preserve payment warnings.
 - [x] Set the registration support address to pucon@pucit.edu.pk.
 - [x] Verify mobile and desktop registration, validation, discounts and saved cards.
+- [ ] Format CNICs automatically and show remaining CNIC and phone digits as Xs.
+- [ ] Verify typing, editing, pasting and restoring partial numbers on mobile and desktop.
 - [ ] Obtain approval, merge and update the HTTPS test site.
 
 ## V3 backlog
