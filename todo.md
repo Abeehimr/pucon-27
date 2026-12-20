@@ -165,7 +165,7 @@
 - [x] Reduce excess spacing and repeated instructions on registration screens only.
 - [x] Keep labels, errors and actions visible with the mobile keyboard open. Focus the first invalid field.
 - [x] Test narrow phones and desktop for overflow, unnecessary scrolling and keyboard navigation.
-- [ ] Walk through solo and team registration, Back, refresh, discounts, receipt upload and submission.
+- [x] Walk through solo and team registration, Back, refresh, discounts, receipt upload and submission.
 - [ ] Obtain approval and merge.
 
 ## V3 backlog
