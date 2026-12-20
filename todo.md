@@ -109,10 +109,10 @@
 - [x] Test mixed rosters, eligibility changes and locks locally.
 - [x] Obtain approval and merge.
 
-### 2 · Non-student eligibility
+### 3 · Competition catalog
 
 - [x] Add Maze Solver under Robotics.
-- [ ] Add Innovate and Pitch under Creative.
+- [x] Add Innovate and Pitch under Creative.
 - [ ] Create unique branded icons and banners for both.
 - [ ] Verify both pages, homepage filters and registration options.
 - [ ] Seed both closed and students-only in migration 019 with no fees or team sizes.

@@ -14,6 +14,7 @@ export const modules = [
   ['UI/UX Contest', 'ui-ux', 'Design thoughtful interfaces around real user needs.', 'Creative'],
   ['Game Design Contest', 'game-design', 'Create interactive experiences through game mechanics, art and storytelling.', 'Creative'],
   ['Reel Deal contest', 'reel-deal', 'Tell a story through short-form video and creative editing.', 'Creative'],
+  ['Innovate and Pitch', 'innovate-and-pitch', 'Pitch an original solution to a real problem and show who it helps.', 'Creative'],
   ['Esports FIFA', 'esports-fifa', 'Compete in virtual football and showcase your gameplay skills.', 'Gaming'],
   ['Esports Tekken', 'esports-tekken', 'Put fighting-game technique and timing to the test.', 'Gaming'],
   ['Esports Pubg', 'esports-pubg', 'Explore teamwork and strategy in competitive gaming.', 'Gaming']
