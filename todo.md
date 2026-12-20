@@ -88,7 +88,7 @@
 
 - [x] Center all steps and align the heading and progress bar.
 - [x] Improve typography, spacing, focus and step navigation.
-- [ ] Adapt team, participant and fee layouts to desktop and mobile.
+- [x] Adapt team, participant and fee layouts to desktop and mobile.
 - [ ] Place payment details beside the receipt panel on desktop.
 - [ ] Group the picker, help, status and preview in one panel.
 - [ ] Support clear replacement and removal with validation feedback.

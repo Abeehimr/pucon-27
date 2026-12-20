@@ -105,3 +105,17 @@
 .registration-page input:not([type="radio"]):focus, .registration-page select:focus { border-color: var(--color-accent-lime); }
 .registration-page button[type="submit"]:not(.secondary), #quote-continue, #registration-submit { justify-self: end; }
 #registration-module > .button { display: flex; margin-left: auto; }
+
+@media (min-width: 761px) {
+  #registration-roster, [data-step="discount"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  #roster-rules, #registration-roster button, #quote-continue { grid-column: 1 / -1; }
+  #quote-form { align-content: start; }
+  #quote-total { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: start; }
+  #quote-status { grid-column: 1; }
+  .registration-page .registration-grid { gap: 20px 24px; }
+}
+@media (max-width: 600px) {
+  .registration-page .button { width: 100%; justify-content: center; }
+  .registration-page dl { grid-template-columns: auto minmax(0, 1fr); }
+  .registration-page #registration-back { width: auto; }
+}
