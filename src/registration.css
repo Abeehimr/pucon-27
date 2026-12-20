@@ -12,14 +12,15 @@
 .registration-modules { margin-bottom: 18px; }
 .registration-page label { display: grid; gap: 6px; color: var(--color-ink-secondary); }
 .registration-page .registration-module {
-  grid-template-columns: auto auto minmax(0, 1fr); overflow-wrap: anywhere; align-items: center; gap: 12px; min-height: 90px; padding: 14px;
+  display: grid; width: 100%; font: inherit; text-align: left; color: var(--color-ink-secondary);
+  grid-template-columns: auto minmax(0, 1fr) auto; overflow-wrap: anywhere; align-items: center; gap: 12px; min-height: 90px; padding: 14px;
   background: var(--color-surface-terminal); border: 1px solid var(--line); cursor: pointer;
 }
-.registration-module:hover, .registration-module:has(:checked) { border-color: var(--color-accent-lime); }
+.registration-module:enabled:hover, .registration-module[aria-current] { border-color: var(--color-accent-lime); }
 .registration-module strong, .registration-module small { display: block; }
 .registration-module strong { color: white; }
 .registration-module small { margin-top: 3px; }
-.registration-module input { accent-color: var(--color-accent-lime); margin: 0; }
+.registration-module:enabled::after { content: "→" / ""; font-size: 22px; color: var(--color-accent-lime); }
 #unavailable-modules { margin: 0 0 20px; color: var(--color-ink-secondary); }
 #unavailable-modules summary { cursor: pointer; width: fit-content; }
 .registration-page input:not([type="radio"]), .registration-page select {
@@ -75,11 +76,11 @@
 #registration-context { min-height: 1em; }
 #registration-context:empty { display: none; }
 .registration-page .registration-module { min-height: 100px; border-inline-start-width: 3px; }
-.registration-module:has(:checked), .registration-module:focus-within { background: var(--color-surface-elevated); }
+.registration-module[aria-current], .registration-module:focus-visible { background: var(--color-surface-elevated); }
 .registration-module[data-availability="open"] small { color: var(--color-accent-lime); }
-.registration-module:has(:disabled) { cursor: default; border-color: var(--line); background: var(--color-canvas-obsidian); }
-.registration-module:has(:disabled) img { filter: saturate(.3); opacity: .65; }
-.registration-module:has(:disabled) strong { color: var(--color-ink-secondary); }
+.registration-page .registration-module:disabled { opacity: 1; cursor: default; border-color: var(--line); background: var(--color-canvas-obsidian); }
+.registration-module:disabled img { filter: saturate(.3); opacity: .65; }
+.registration-module:disabled strong { color: var(--color-ink-secondary); }
 .registration-page [data-notice]:empty { display: none; }
 .registration-page [data-notice]:not(:empty) {
   --notice-accent: var(--color-spectrum-cyan);
@@ -111,8 +112,7 @@
 .registration-page .registration-module small { font-size: 12px; font-weight: 400; }
 .registration-page .registration-bill dd { text-align: right; font-variant-numeric: tabular-nums; }
 .registration-page input:not([type="radio"]):focus, .registration-page select:focus { border-color: var(--color-accent-lime); }
-.registration-page button[type="submit"]:not(.secondary), #quote-continue, #registration-submit { justify-self: end; }
-#registration-module > .button { display: flex; margin-left: auto; }
+.registration-page .button[type="submit"]:not(.secondary), #quote-continue, #registration-submit { justify-self: end; }
 
 @media (min-width: 761px) {
   #registration-roster, [data-step="discount"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }

@@ -180,9 +180,11 @@ function showStep(requested, replace = false) {
   }
   find('#registration-context').textContent = step === 'module' ? '' : moduleLabel();
   if (step === 'module') {
-    const selected = moduleForm.elements.module;
-    selected.value = draft.moduleInput || draft.module || new URLSearchParams(location.search).get('module') || '';
-    if (!openModules.has(selected.value)) selected.value = '';
+    const current = draft.module || new URLSearchParams(location.search).get('module');
+    for (const choice of moduleChoices) {
+      if (choice.dataset.module === current && !choice.disabled) choice.setAttribute('aria-current', 'true');
+      else choice.removeAttribute('aria-current');
+    }
   }
   if (step === 'team') showTeam();
   if (step === 'discount') {
@@ -220,13 +222,9 @@ find('#registration-restart').addEventListener('click', () => {
   showStep('module', true);
 });
 
-moduleForm.addEventListener('change', () => {
-  draft.moduleInput = moduleForm.elements.module.value;
-  save();
-});
 moduleForm.addEventListener('submit', event => {
   event.preventDefault();
-  const slug = moduleForm.elements.module.value;
+  const slug = event.submitter?.dataset.module;
   if (!openModules.has(slug)) return;
   if (slug !== draft.module) {
     if ((draft.teamInput?.name || draft.members.some(person => person?.id)) && !window.confirm('Changing modules clears the entered participants and payment details. Continue?')) return;
@@ -594,7 +592,7 @@ async function start() {
       const availability = module?.availability ?? 'closed';
       const available = availability === 'open';
       choice.dataset.availability = availability;
-      choice.querySelector('input').disabled = !available;
+      choice.disabled = !available;
       const status = choice.querySelector('small');
       if (available) {
         openModules.set(module.slug, module);
@@ -606,7 +604,6 @@ async function start() {
         status.textContent = {expired: 'Deadline passed', full: 'Full'}[availability] ?? 'Closed';
       }
     }
-    moduleForm.querySelector('button[type="submit"]').disabled = !openModules.size;
     find('#module-availability-notice').textContent = openModules.size ? '' : 'Registration is not open for any module right now.';
     const module = selectedModule();
     if (draft.module && !module) {
