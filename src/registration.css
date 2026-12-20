@@ -119,3 +119,12 @@
   .registration-page dl { grid-template-columns: auto minmax(0, 1fr); }
   .registration-page #registration-back { width: auto; }
 }
+
+.payment-overview, .payment-columns { align-items: start; }
+.payment-overview > div, .payment-fields, .receipt-panel { display: grid; min-width: 0; gap: 14px; }
+.payment-columns > div { padding: clamp(16px, 2vw, 26px); border: 1px solid var(--line); }
+.payment-fields h2, .receipt-panel > label > span { font: 600 20px/1.4 var(--font-sans); color: white; }
+.payment-overview { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .payment-overview, .payment-columns { grid-template-columns: minmax(0, 1fr); }
+}
