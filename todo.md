@@ -158,7 +158,7 @@
 - [x] Use one primary button to confirm and advance. Take the last participant to fee review.
 - [x] Block incomplete, duplicate or ineligible entries. Recheck saved cards on refresh.
 - [x] Test new and saved cards, corrected CNICs, mixed teams and slow connections.
-- [ ] Obtain approval and merge.
+- [x] Obtain approval and merge.
 
 ### 7 · Mobile layout and end-to-end checks
 
