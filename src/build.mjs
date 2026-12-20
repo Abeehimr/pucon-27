@@ -70,8 +70,13 @@ const supportingCards = [
   { slug: 'registration', name: 'Registration', intro: 'Registration is not open yet.', linkLabel: 'View registration' }
 ].map(item => card({ ...item, href: '/' + item.slug + '/' })).join('');
 
-const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
-  const module = modules[index];
+const featured = [
+  'competitive-programming', 'web-hackathon', 'ai-ml-hackathon', 'line-following-robot',
+  'rc-car', 'ui-ux', 'game-design', 'esports-fifa', 'data-analytics', 'capture-the-flag',
+  'reel-deal', 'esports-pubg'
+];
+const orbit = featured.map(slug => {
+  const module = modules.find(item => item.slug === slug);
   return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}" data-category="${module.category}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
 }).join('');
 
