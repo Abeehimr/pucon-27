@@ -171,7 +171,7 @@
 ### Modules 4–7 · HTTPS test-site update
 
 - [x] Build the merged frontend and run registration, mail and Quiz upgrade checks locally.
-- [ ] Verify HTTPS routing, private admin and shared settings in the local release stack.
+- [x] Verify HTTPS routing, private admin and shared settings in the local release stack.
 - [ ] Submit synthetic entries through the browser with a disposable database.
 - [ ] Package the tested source and document the test-only rollout and rollback.
 - [ ] Obtain approval before merging and updating the test site.
