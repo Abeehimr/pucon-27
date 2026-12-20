@@ -169,7 +169,7 @@ function showStep(requested, replace = false) {
   } else {
     title.textContent = titles[step];
   }
-  find('#registration-context').textContent = step === 'module' ? '' : moduleLabel();
+  find('#registration-context').textContent = step === 'module' || step === 'payment' ? '' : moduleLabel();
   if (step === 'module') {
     const current = draft.module || new URLSearchParams(location.search).get('module');
     for (const choice of moduleChoices) {
@@ -302,7 +302,7 @@ function checkParticipant() {
   const id = normalizeId(idInput.value);
   if (!idInput.validity.valid) {
     member().complete = false;
-    showNotice(participantStatus, 'Enter a complete CNIC or B-form number to unlock the fields.');
+    showNotice(participantStatus, 'Enter 13 digits to unlock the fields.');
     return;
   }
   if (isDuplicate(id)) {
@@ -531,6 +531,7 @@ function showConfirmation(result) {
   fields.hidden = true;
   find('#registration-navigation').hidden = true;
   find('#registration-progress').hidden = true;
+  find('#registration-step-label').textContent = '';
   title.textContent = 'Registration received';
   find('#registration-context').textContent = '';
   find('#confirmation-summary').textContent = [moduleLabel(), result.team_name, result.participant_count + (result.participant_count === 1 ? ' participant' : ' participants')].filter(Boolean).join(' · ');
@@ -554,6 +555,7 @@ submit.addEventListener('click', async () => {
   submit.disabled = true;
   try {
     const evidence = payment.read();
+    if (!evidence) return;
     fields.inert = true;
     find('#registration-navigation').inert = true;
     const entry = JSON.stringify({

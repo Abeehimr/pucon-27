@@ -4,11 +4,13 @@
     <button id="registration-restart" class="registration-text-button" type="button">Start over</button>
   </div>
   <div class="page-heading registration-heading">
-    <p class="registration-kicker">PUCON / Registration</p>
+    <div class="registration-meta">
+      <span>Registration</span>
+      <label for="registration-progress-bar" id="registration-step-label"></label>
+    </div>
     <h1 id="registration-title" tabindex="-1">Registration</h1>
     <p id="registration-context"></p>
     <div id="registration-progress" hidden>
-      <label for="registration-progress-bar" id="registration-step-label"></label>
       <progress id="registration-progress-bar" value="1" max="1"></progress>
     </div>
   </div>
@@ -21,8 +23,7 @@
   <div id="registration-fields" hidden>
     <form id="registration-module" data-step="module">
       <p id="module-availability-notice" class="registration-notice" data-notice="warning" role="status"></p>
-      <fieldset>
-        <legend>Select an open module to continue.</legend>
+      <fieldset aria-label="Modules">
         <div id="registration-modules" class="registration-modules">__REGISTRATION_MODULES__</div>
       </fieldset>
     </form>
@@ -40,12 +41,12 @@
       <p id="participant-status" data-notice="info" role="status"></p>
       <button id="participant-retry" class="registration-text-button" type="button" hidden>Retry lookup</button>
       <fieldset id="participant-fields" class="registration-grid" aria-label="Participant details" disabled>
-        <label><span>Full name <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="full_name" autocomplete="off" maxlength="120" required></label>
-        <label><span>Email <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="email" type="email" autocomplete="off" maxlength="254" required></label>
-        <label><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" maxlength="13" placeholder="03XXXXXXXXX" required></label>
+        <label><span>Full name <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="full_name" pattern=".*\S.*" autocomplete="off" maxlength="120" required></label>
+        <label><span>Email <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="email" type="email" pattern="[^@]+@[^@.]+(\.[^@.]+)+" title="Enter an email like name@example.com" autocomplete="off" maxlength="254" required></label>
+        <label><span>Phone <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="phone" type="tel" pattern="(03|\+923)[0-9]{9}" title="Use 03XXXXXXXXX or +923XXXXXXXXX" maxlength="13" placeholder="03XXXXXXXXX" required></label>
         <label><span>Semester <span class="required-mark" aria-hidden="true">*</span></span> <select data-card-field="semester" required><option value="">Select semester</option></select></label>
-        <label data-student><span>Institution <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="institution" maxlength="160"></label>
-        <label data-student><span>Degree <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="degree" maxlength="120"></label>
+        <label data-student><span>Institution <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="institution" pattern=".*\S.*" maxlength="160"></label>
+        <label data-student><span>Degree <span class="required-mark" aria-hidden="true">*</span></span> <input data-card-field="degree" pattern=".*\S.*" maxlength="120"></label>
       </fieldset>
       <p id="participant-help" class="registration-notice" data-notice="info" hidden></p>
       <button id="participant-next" class="button" type="submit" disabled>Continue</button>
@@ -75,10 +76,10 @@
         <div class="payment-fields">
           <h2>Transfer details</h2>
           <label for="transfer-reference"><span>Transaction reference/ID <span class="required-mark" aria-hidden="true">*</span></span>
-            <input id="transfer-reference" maxlength="128" autocomplete="off" required>
+            <input id="transfer-reference" pattern=".*\S.*" maxlength="128" autocomplete="off" required>
           </label>
           <label for="transfer-sender"><span>Sender name <span class="required-mark" aria-hidden="true">*</span></span>
-            <input id="transfer-sender" maxlength="120" autocomplete="off" required>
+            <input id="transfer-sender" pattern=".*\S.*" maxlength="120" autocomplete="off" required>
           </label>
           <label for="transfer-amount"><span>Amount paid (PKR) <span class="required-mark" aria-hidden="true">*</span></span>
             <input id="transfer-amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>

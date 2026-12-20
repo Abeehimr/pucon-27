@@ -28,7 +28,7 @@ const navigation = [
 function page(title, content, path = '/') {
   return `<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1${apiOrigin && path === '/registration/' ? ', interactive-widget=resizes-content' : ''}">
 <title>${title} | PUCON ’27</title>
 <meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
 <link rel="icon" href="/assets/brand/logo-white.png">
