@@ -255,6 +255,9 @@ teamForm.addEventListener('submit', event => {
   }
   draft.team = name;
   draft.count = count;
+  for (const removed of draft.members.slice(count)) {
+    if (removed?.id) checkedCards.delete(normalizeId(removed.id));
+  }
   draft.members.length = Math.min(draft.members.length, count);
   goNext();
 });
@@ -283,7 +286,7 @@ idInput.addEventListener('input', () => {
   const id = idInput.value;
   const previous = normalizeId(member().id ?? '');
   if (previous !== normalizeId(id)) {
-    checkedCards.delete(previous);
+    if (!isDuplicate(previous)) checkedCards.delete(previous);
     draft.members[memberIndex] = {id};
     invalidateBill();
     clearPayment();
@@ -295,6 +298,7 @@ idInput.addEventListener('input', () => {
 function checkParticipant() {
   cancelLookup();
   nextParticipant.disabled = true;
+  nextParticipant.textContent = 'Continue';
   cardFields.disabled = true;
   participantHelp.hidden = true;
   retryLookup.hidden = true;
@@ -359,6 +363,8 @@ function finishParticipant(semesterValue) {
 }
 
 cardFields.addEventListener('input', () => {
+  if (cardFields.disabled || member().saved) return;
+  participantStatus.textContent = '';
   syncStudentFields();
   const person = member();
   person.fields = Object.fromEntries(inputs.map(input => [input.dataset.cardField, input.value]));
@@ -367,8 +373,15 @@ cardFields.addEventListener('input', () => {
   clearPayment();
   save();
 });
-cardFields.addEventListener('submit', event => {
+participantForm.addEventListener('submit', event => {
   event.preventDefault();
+  const id = normalizeId(idInput.value);
+  if (nextParticipant.disabled || !checkedCards.has(id) || isDuplicate(id)) return;
+  const card = checkedCards.get(id);
+  if (card) {
+    finishParticipant(card.semester);
+    return;
+  }
   try {
     const details = readParticipantFields(cardFields);
     if (details.semester === null) {
