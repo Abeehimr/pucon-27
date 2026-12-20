@@ -105,7 +105,7 @@
 - [x] Apply semester limits only to students.
 - [x] Validate new cards, saved cards and restored drafts.
 - [x] Enforce eligibility on submission and admin roster corrections.
-- [ ] Update schema and decisions log.
+- [x] Update schema and decisions log.
 - [ ] Test mixed rosters, eligibility changes and locks locally.
 - [ ] Obtain approval and merge.
 
