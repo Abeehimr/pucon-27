@@ -168,7 +168,7 @@ PYTHON
 # Change a closed module through the actual admin role, then read it through Caddy.
 "${compose[@]}" exec -T -e PGPASSWORD=fixture-admin-not-for-production db psql -v ON_ERROR_STOP=1 \
     -h 127.0.0.1 -U pucon_admin -d pucon_cards_test -c \
-    "SELECT pucon_api.update_module_settings('web-hackathon', false, 2, 4, NULL, NULL, NULL, NULL, 100000, NULL, NULL)"
+    "SELECT pucon_api.update_module_settings('web-hackathon', false, 2, 4, NULL, NULL, NULL, NULL, 100000, NULL, NULL, true)"
 "${exec_owner[@]}" python - <<'PY'
 import json
 import os

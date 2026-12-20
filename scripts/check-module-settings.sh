@@ -64,20 +64,20 @@ async def verify():
         await connection.execute("SET ROLE pucon_admin")
         await connection.execute("""
             SELECT pucon_api.update_module_settings('quiz-competition', true, 2, 4, NULL, NULL,
-                                                    NULL, NULL, 100000, NULL, NULL)
+                                                    NULL, NULL, 100000, NULL, NULL, true)
         """)
         quiz = modules()["quiz-competition"]
         assert quiz["availability"] == "open"
         assert (quiz["min_team_size"], quiz["max_team_size"]) == (2, 4)
         await connection.execute("""
             SELECT pucon_api.update_module_settings('junior-competitive-programming', true, 1, 2, 2, 6,
-                                                    NULL, NULL, 100000, NULL, NULL)
+                                                    NULL, NULL, 100000, NULL, NULL, false)
         """)
         junior = modules()["junior-competitive-programming"]
         assert (junior["min_semester"], junior["max_semester"]) == (2, 6)
         await connection.execute("""
             SELECT pucon_api.update_module_settings('junior-competitive-programming', true, 1, 2, NULL, NULL,
-                                                    NULL, NULL, 100000, NULL, NULL)
+                                                    NULL, NULL, 100000, NULL, NULL, false)
         """)
         junior = modules()["junior-competitive-programming"]
         assert junior["availability"] == "open"

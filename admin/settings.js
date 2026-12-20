@@ -60,7 +60,7 @@ export function adminSettings(onSaved) {
     }
     form.elements.allow_non_students.checked = item.allow_non_students;
     form.elements.allow_non_students.disabled = active > 0;
-    rosterLock.textContent = active > 0 ? 'Team size and semester rules are locked while this module has active entries.'
+    rosterLock.textContent = active > 0 ? 'Team size and participant eligibility are locked while this module has active entries.'
       : 'Semester limits apply only to students. Leave both blank to accept all semesters.';
     form.elements.deadline_pkt.value = item.deadline_pkt ?? '';
     form.elements.is_open.checked = item.is_open;

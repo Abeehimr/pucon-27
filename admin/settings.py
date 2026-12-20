@@ -94,7 +94,7 @@ class NewDiscount(StrictInput):
 
 ERRORS = {
     "PZ001": (404, "Module not found."),
-    "PZ002": (409, "Team size and semester rules are locked while active entries exist."),
+    "PZ002": (409, "Team size and participant eligibility are locked while active entries exist."),
     "PZ003": (422, "Check the team size and FCIT discount."),
     "PZ004": (409, "That code already exists. Use a different code for a new offer."),
     "PZ005": (404, "Discount code not found."),

@@ -42,7 +42,7 @@ BEGIN
         OR has_function_privilege(current_user, 'pucon_api.record_admin_session()', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.create_discount_code(text,text,integer)', 'EXECUTE')
         OR has_function_privilege(current_user, 'pucon_api.disable_discount_code(text)', 'EXECUTE')
-        OR has_function_privilege(current_user, 'pucon_api.update_module_settings(text,boolean,integer,integer,integer,integer,timestamptz,integer,integer,text,integer)', 'EXECUTE')
+        OR has_function_privilege(current_user, 'pucon_api.update_module_settings(text,boolean,integer,integer,integer,integer,timestamptz,integer,integer,text,integer,boolean)', 'EXECUTE')
     THEN RAISE EXCEPTION 'Public role has admin privileges';
     END IF;
 
@@ -78,24 +78,24 @@ SQL
 DO $$
 BEGIN
     BEGIN
-        PERFORM pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        PERFORM pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, true);
         RAISE EXCEPTION 'Opened a module without a fee';
     EXCEPTION WHEN check_violation THEN NULL;
     END;
 END
 $$;
-SELECT pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, 100000, NULL, NULL);
+SELECT pucon_api.update_module_settings('web-hackathon', true, 1, 3, NULL, NULL, NULL, NULL, 100000, NULL, NULL, true);
 SELECT pucon_api.create_discount_code('ADMINTEST', 'fixed', 20000);
 DO $$
 BEGIN
     BEGIN
-        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, 1, 8, NULL, 2, 110000, 'percentage', 1000);
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, 1, 8, NULL, 2, 110000, 'percentage', 1000, true);
         RAISE EXCEPTION 'Changed roster constraints with active entries';
     EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
     END;
 END
 $$;
-SELECT pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000);
+SELECT pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, true);
 SQL
 "${compose[@]}" exec -T api python - <<'PYTHON'
 import json
