@@ -82,6 +82,53 @@
 - [ ] Deploy with registration closed and install cron. Verify HTTPS, the existing app and shared admin settings.
 - [ ] Approve launch and verify the intended modules open.
 
+## Registration improvements
+
+### 1 · Registration UI
+
+- [ ] Center all steps and align the heading and progress bar.
+- [ ] Improve typography, spacing, focus and step navigation.
+- [ ] Adapt team, participant and fee layouts to desktop and mobile.
+- [ ] Place payment details beside the receipt panel on desktop.
+- [ ] Group the picker, help, status and preview in one panel.
+- [ ] Support clear replacement and removal with validation feedback.
+- [ ] Hide the registration ID on the success screen.
+- [ ] Check both builds for the temporary test banner.
+- [ ] Test navigation, refresh recovery and submission locally.
+- [ ] Obtain approval and merge.
+
+### 2 · Non-student eligibility
+
+- [ ] Add migration 018 and preserve existing eligibility.
+- [ ] Expose the setting through both APIs and add the admin checkbox.
+- [ ] Audit changes and lock them for pending or confirmed entries.
+- [ ] Apply semester limits only to students.
+- [ ] Validate new cards, saved cards and restored drafts.
+- [ ] Enforce eligibility on submission and admin roster corrections.
+- [ ] Update schema and decisions log.
+- [ ] Test mixed rosters, eligibility changes and locks locally.
+- [ ] Obtain approval and merge.
+
+### 3 · Competition catalog
+
+- [ ] Add Maze Solver under Robotics.
+- [ ] Add Innovate and Pitch under Creative.
+- [ ] Create unique branded icons and banners for both.
+- [ ] Verify both pages, homepage filters and registration options.
+- [ ] Seed both closed and students-only in migration 019 with no fees or team sizes.
+- [ ] Derive counts from the catalog and verify 19 modules.
+- [ ] Update schema and decisions log.
+- [ ] Verify admin settings, analytics and reporting locally.
+- [ ] Obtain approval and merge.
+
+### Final test-site deployment
+
+- [ ] Run regression checks after all three approvals.
+- [ ] Back up the isolated test database and receipts.
+- [ ] Deploy only to the HTTPS test site and apply both migrations.
+- [ ] Verify existing data, all modules, registration and private admin.
+- [ ] Confirm the temporary warning is gone and test payment instructions remain.
+
 ## V3 backlog
 
 ### V3-A · Payment gateway

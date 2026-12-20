@@ -2,6 +2,13 @@
 
 The Node build outputs static pages. FastAPI uses PostgreSQL 17 and a private receipt volume. Docker installs pinned Python dependencies with uv. The organizer dashboard runs separately with restricted database access and a read-only receipt mount in production.
 
+## Registration update
+
+- Use one centered responsive grid. Keep the receipt preview inside its uploader and retain client resizing and server validation. Omit the ID from the success screen only. Preserve the API response, email and admin references.
+- Migration 018 adds `allow_non_students`. Set it true for existing modules without semester bounds and false for bounded modules. Expose it through public module availability and admin settings. Audit changes and lock the rule while pending or confirmed entries exist. Validate new and saved participants, restored drafts, submissions and roster corrections against the same rules.
+- Migration 019 adds `maze-solver` and `innovate-and-pitch` closed with non-students disabled and fees and team sizes unset. Derive website counts from the catalog.
+- After all three modules pass local review, back up the isolated `pucon-registration-test` database and receipts. Upgrade only that project. Serve the generated pages without injecting the temporary banner. Keep dummy payment instructions and SSH-only admin on port 18765. Verify HTTPS, admin and existing data before accepting the release.
+
 ## Local development
 
 Run these commands from `website/`. Use Docker Compose with support for the `!reset` merge tag.

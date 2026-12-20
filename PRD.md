@@ -1,13 +1,17 @@
 # PUCON ’27 product requirements
 
-PUCON is the FCIT, University of the Punjab computing convention. The responsive, English-language site uses the PUCON brand kit and provides a home page, 17 module pages, Highlights, Event Timeline and Registration. The module catalog lives in [src/modules.mjs](src/modules.mjs). Keep unconfirmed event details pending and support keyboard navigation and reduced motion.
+PUCON is the FCIT, University of the Punjab computing convention. The responsive, English-language site uses the PUCON brand kit and provides a home page, 19 module pages, Highlights, Event Timeline and Registration. The module catalog lives in [src/modules.mjs](src/modules.mjs). Keep unconfirmed event details pending and support keyboard navigation and reduced motion.
+
+Maze Solver belongs to Robotics and Innovate and Pitch to Creative. Both start closed to registration and students-only, with fees and team sizes unset.
 
 ## Registration
 
+- Center every step at the same width. Use paired fields on desktop and one column on mobile. Keep the upload control, receipt preview, validation and replacement actions together.
+
 - Use an account-free flow for module selection, team setup, one screen per participant, optional discount and payment. The first participant is the captain. Require a team name whenever the module allows teams, even for one member. Permit one active captain entry per module and allow participants to join other rosters. Reject repeated members and identical rosters regardless of order.
 - Look up reusable cards by a 13-digit CNIC or B-form number during open registration. Show saved name, email, phone and academic details as read-only. Collect those details for new cards and save them on successful submission. Students supply institution, degree and semester 1–8. Organizers handle corrections.
-- Organizers set team sizes and optional semester ranges for each module, along with fees, deadlines, caps and availability. Pending and confirmed entries count against capacity. Active entries lock team size and semester rules.
-- Charge a positive fee per entry after applying the larger of the captain’s FCIT saving and one valid code. Collect transfer reference, sender, amount and a readable JPG, PNG or WebP receipt under 1 MB. Save the entry as pending and show its ID and support details. Registration has no draft or slot hold.
+- Organizers set team sizes and optional semester ranges for each module, along with fees, deadlines, caps and availability. Pending and confirmed entries count against capacity. Organizers can allow non-students independently of semester limits, which apply only to students. Active entries lock all three roster rules.
+- Charge a positive fee per entry after applying the larger of the captain’s FCIT saving and one valid code. Collect transfer reference, sender, amount and a readable JPG, PNG or WebP receipt under 1 MB. Save the entry as pending and show the payment status and organizer contact without the registration ID. Preserve progress in the current tab. Reloading requires selecting the receipt again. No slot is held.
 
 ## Admin
 
