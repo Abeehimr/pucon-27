@@ -71,6 +71,19 @@ def post(payload, key=None, image=receipt):
         return response.status, json.load(response)
 
 
+def quote_status(roster, name):
+    ids = [f"{number:013}" for number in roster]
+    check = Request(base_url + "/api/registration/quote", data=json.dumps({
+        "module_slug": "quiz-competition", "id_number": ids[0], "email": "test@example.org",
+        "participant_ids": ids, "team_name": name,
+    }).encode(), headers={"Content-Type": "application/json"})
+    try:
+        with urlopen(check, timeout=5, context=tls_context) as response:
+            return response.status
+    except HTTPError as exc:
+        return exc.code
+
+
 async def verify():
     connection = await asyncpg.connect(timeout=5)
     assert await connection.fetchval("SELECT current_database()") == "pucon_cards_test"
@@ -106,9 +119,11 @@ async def verify():
         assert await asyncio.to_thread(post, first, key) == (200, result)
         assert (await asyncio.to_thread(post, first | {"sender_name": "Different sender"}, key))[1]["code"] == "retry_conflict"
 
-        assert (await asyncio.to_thread(post, entry([2, 1, 3], "TRANS-2")))[1]["code"] == "duplicate_roster"
-        assert (await asyncio.to_thread(post, entry([1, 4, 5], "TRANS-3", total=90000)))[1]["code"] == "captain_registered"
-        status, overlap = await asyncio.to_thread(post, entry([4, 2, 6], "trans- 1", paid=80000))
+        for roster in ([2, 1, 3], [4, 2, 6]):
+            status, blocked = await asyncio.to_thread(post, entry(roster, "OTHER"))
+            assert status == 409 and "participant" in blocked["detail"], (status, blocked)
+        assert await asyncio.to_thread(quote_status, [4, 2, 6], "Fixture team") == 409
+        status, overlap = await asyncio.to_thread(post, entry([4, 5, 6], "trans- 1", paid=80000))
         assert status == 201 and overlap["amount_mismatch"] and overlap["duplicate_reference"], (status, overlap)
         assert await connection.fetchval("SELECT count(*) FROM registration_payment_review WHERE reference_reused") == 2
 
@@ -169,6 +184,7 @@ async def verify_quiz_upgrade():
         assert await connection.fetch(snapshot) == before
         with urlopen(base_url + "/api/modules", timeout=5) as response:
             quiz = next(row for row in json.load(response) if row["slug"] == "quiz-competition")
+        assert not quiz["allow_repeat_entries"]
         assert (quiz["min_team_size"], quiz["max_team_size"]) == (1, 3)
         for roster, error in (([21], "team_name"), ([21, 22, 23, 24], "roster_ineligible")):
             payload = entry(roster, "INVALID")
@@ -179,6 +195,36 @@ async def verify_quiz_upgrade():
         for roster in ([21], [22, 23], [24, 25, 26]):
             status, result = await asyncio.to_thread(post, entry(roster, f"QUIZ-{len(roster)}"))
             assert status == 201 and result["participant_count"] == len(roster), (status, result)
+
+        await connection.execute("DELETE FROM participant_lookup_limits")
+        async def submit(roster, name, slug="quiz-competition"):
+            payload = entry(roster, str(uuid4())) | {"module_slug": slug, "team_name": name}
+            return await asyncio.to_thread(post, payload)
+
+        # Shared member with different captains. Only one concurrent write can win.
+        race = await asyncio.gather(submit([30, 31], "Alpha"), submit([32, 31], "Beta"))
+        assert sorted(status for status, _ in race) == [201, 409], race
+        assert (await submit([34], "Fixture team"))[0] == 201
+        assert (await submit([22, 33], "Gamma"))[0] == 409
+        await connection.execute("""
+            SELECT pucon_api.update_module_settings('quiz-competition', true, 1, 3, NULL, NULL,
+                NULL, NULL, 100000, 'percentage', 1000, true, true)
+        """)
+        assert await asyncio.to_thread(quote_status, [23, 22], "FIXTURE   TEAM") == 409
+        assert await asyncio.to_thread(quote_status, [23, 22, 41], "Fixture team") == 200
+        assert (await submit([23, 22], "FIXTURE   TEAM"))[0] == 409
+        assert (await submit([22, 23], "Gamma"))[0] == 201
+        assert (await submit([23, 22], "gamma"))[0] == 409
+        assert (await submit([22, 34], "Gamma"))[0] == 201
+        assert (await submit([22, 22], "Twice"))[0] == 422
+
+        await connection.execute("""
+            SELECT pucon_api.update_module_settings('web-hackathon', true, 1, 1, NULL, NULL,
+                NULL, NULL, 100000, NULL, NULL, true, true)
+        """)
+        assert (await submit([22], None, "web-hackathon"))[0] == 201
+        assert (await submit([22], None, "web-hackathon"))[0] == 201
+        print("Default overlap protection, concurrent teams, normalized names and repeat solo/team entries passed.")
     finally:
         await connection.close()
 

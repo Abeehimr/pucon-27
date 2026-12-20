@@ -195,7 +195,7 @@
 
 - [x] Enforce participation and team name rules on registration and admin corrections.
 - [x] Expose the audited repeat switch on every module and explain the rules to participants.
-- [ ] Test overlaps, repeated team names, solo entries, cancellation, concurrent requests and settings locks.
+- [x] Test overlaps, repeated team names, solo entries, cancellation, concurrent requests and settings locks.
 - [ ] Obtain approval before merge and test deployment.
 
 ## V3 backlog
