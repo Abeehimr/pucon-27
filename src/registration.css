@@ -1,6 +1,6 @@
 .registration-page { max-width: 1080px; padding-block: clamp(36px, 7vw, 84px); }
 .registration-page [hidden] { display: none !important; }
-.registration-heading { margin-bottom: 32px; }
+.registration-heading { max-width: none; margin-bottom: 32px; }
 .registration-heading h1 { font-size: clamp(36px, 7vw, 68px); scroll-margin-top: 96px; }
 .registration-kicker, #registration-step-label { color: var(--color-accent-lime); font: 13px var(--font-mono); }
 .registration-kicker { margin-bottom: 14px; }
@@ -67,7 +67,6 @@
 .registration-kicker, #registration-step-label, .registration-module small { font-family: var(--font-mono); }
 #registration-context { min-height: 1em; }
 #registration-context:empty { display: none; }
-.registration-page [data-step]:not([data-step="module"]) { max-width: 780px; }
 .registration-page .registration-module { min-height: 100px; border-inline-start-width: 3px; }
 .registration-module:has(:checked), .registration-module:focus-within { background: var(--color-surface-elevated); }
 .registration-module[data-availability="open"] small { color: var(--color-accent-lime); }
