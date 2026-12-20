@@ -101,6 +101,13 @@ assert {"participant_corrected", "roster_corrected", "payment_reversed", "regist
 full_report = expect(200, "/api/reporting")
 assert full_report["summary"] == dict(entries=3, participants=8, pending=2, confirmed=0, cancelled=1,
                                       billed_paisa=190000, confirmed_paid_paisa=0, discount_paisa=10000)
+settings = {row["slug"]: row for row in expect(200, "/api/settings/modules")}
+analytics = {row["slug"]: row for row in full_report["modules"]}
+for slug in ("maze-solver", "innovate-and-pitch"):
+    module = settings[slug]
+    assert not module["is_open"] and not module["allow_non_students"]
+    assert module["fee_paisa"] is module["min_team_size"] is module["max_team_size"] is None
+    assert analytics[slug]["active_entries"] == analytics[slug]["entries"] == 0
 quiz = next(row for row in full_report["modules"] if row["slug"] == "quiz-competition")
 assert (quiz["entries"], quiz["active_entries"], quiz["entry_cap"]) == (3, 2, 3)
 assert full_report["days"] == [{"day": "2027-01-02", "entries": 1}, {"day": "2027-01-03", "entries": 2}]

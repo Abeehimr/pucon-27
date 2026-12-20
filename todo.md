@@ -118,7 +118,7 @@
 - [x] Seed both closed and students-only in migration 019 with no fees or team sizes.
 - [x] Derive counts from the catalog and verify 19 modules.
 - [x] Update schema and decisions log.
-- [ ] Verify admin settings, analytics and reporting locally.
+- [x] Verify admin settings, analytics and reporting locally.
 - [ ] Obtain approval and merge.
 
 ### Final test-site deployment
