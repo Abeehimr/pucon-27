@@ -117,7 +117,7 @@
 - [x] Verify both pages, homepage filters and registration options.
 - [x] Seed both closed and students-only in migration 019 with no fees or team sizes.
 - [x] Derive counts from the catalog and verify 19 modules.
-- [ ] Update schema and decisions log.
+- [x] Update schema and decisions log.
 - [ ] Verify admin settings, analytics and reporting locally.
 - [ ] Obtain approval and merge.
 

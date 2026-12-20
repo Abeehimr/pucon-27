@@ -25,6 +25,8 @@
 
 - `018` (D-035) adds `module_settings.allow_non_students` and exposes it on `registration_modules`. Existing modules without semester bounds allow non-students. New modules default to students only. The audited settings function locks eligibility while entries are pending or confirmed. Submissions, roster edits and admin warnings use the same student rules.
 
+- `019` (D-036) seeds Maze Solver and Innovate and Pitch as closed, students-only modules. Fee and team sizes remain unset.
+
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.
