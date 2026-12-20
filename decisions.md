@@ -37,3 +37,4 @@ Get organizer approval before adopting a new product, technical, schema or opera
 - D-032 · Approved. Supersedes D-007 email recipients. Send registration and payment confirmation notices to the captain. Allow a manual rejection email that directs the captain to support and leaves the entry pending. Use `ibraheemkureshi@gmail.com` initially with a configurable sender name and the app password in the private production env.
 - D-033 · Approved. Quiz Competition uses the team-size bounds saved in admin, superseding the fixed three-person rule in D-004.
 - D-034 · Approved. Junior Competitive Programming uses the optional semester bounds saved in admin, superseding the fixed semester range in D-004 and D-015.
+- D-035 · Approved. Each module can allow non-students independently of its student semester limits. Pending or confirmed entries lock this setting. Preserve existing eligibility when upgrading.

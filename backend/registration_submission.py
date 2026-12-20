@@ -135,9 +135,10 @@ async def submit_registration(connection, payload: RegistrationInput, receipt: V
         if not roster_is_eligible(
             [card["semester"] for card in cards],
             min_team_size=module["min_team_size"], max_team_size=module["max_team_size"],
+            allow_non_students=module["allow_non_students"],
             min_semester=module["min_semester"], max_semester=module["max_semester"],
         ):
-            raise RegistrationError("roster_ineligible", "Check this module’s team size and semester rules.", 422)
+            raise RegistrationError("roster_ineligible", "Check this module’s team size and participant eligibility.", 422)
         roster_key = hashlib.sha256(",".join(str(card_id) for card_id in sorted(card["id"] for card in cards)).encode()).digest()
         duplicates = await connection.fetchrow(
             "SELECT * FROM pucon_api.registration_conflicts($1, $2, $3)",

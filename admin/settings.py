@@ -24,6 +24,7 @@ class StrictInput(BaseModel):
 
 class ModuleSettings(StrictInput):
     is_open: bool
+    allow_non_students: bool
     min_team_size: TeamSize | None
     max_team_size: TeamSize | None
     min_semester: Semester | None
@@ -93,7 +94,7 @@ class NewDiscount(StrictInput):
 
 ERRORS = {
     "PZ001": (404, "Module not found."),
-    "PZ002": (409, "Team size and semester rules are locked while active entries exist."),
+    "PZ002": (409, "Team size and participant eligibility are locked while active entries exist."),
     "PZ003": (422, "Check the team size and FCIT discount."),
     "PZ004": (409, "That code already exists. Use a different code for a new offer."),
     "PZ005": (404, "Discount code not found."),
@@ -127,10 +128,10 @@ def settings_router(pool, require_session) -> APIRouter:
     @router.put("/modules/{slug}", status_code=204)
     async def update_module(slug: Slug, payload: ModuleSettings):
         await database_query(pool.execute, """
-            SELECT pucon_api.update_module_settings($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            SELECT pucon_api.update_module_settings($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         """, slug, payload.is_open, payload.min_team_size, payload.max_team_size,
             payload.min_semester, payload.max_semester, payload.deadline(), payload.entry_cap,
-            payload.fee_paisa, payload.fcit_discount_kind, payload.fcit_discount_value)
+            payload.fee_paisa, payload.fcit_discount_kind, payload.fcit_discount_value, payload.allow_non_students)
         return Response(status_code=204)
 
     @router.get("/discounts")

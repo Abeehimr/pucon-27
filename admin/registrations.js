@@ -100,7 +100,7 @@ export function adminRegistrations() {
     for (const flag of [
       data.amount_mismatch && 'The paid amount differs from the submitted bill.',
       data.reference_reused && 'This transfer reference is used by another active entry.',
-      data.roster_ineligible && 'An existing roster member is outside the module’s semester range.',
+      data.roster_ineligible && 'A roster member does not meet the module’s student or semester requirements.',
       data.review_bill && 'Captain or email-domain changes may affect discount eligibility. The submitted bill is preserved.',
     ].filter(Boolean)) {
       const item = document.createElement('li');
