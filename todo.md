@@ -189,7 +189,7 @@
 - [x] Verify typing, editing, pasting and restoring partial numbers on mobile and desktop.
 - [x] Limit local phone input to 11 digits while allowing full +92 numbers.
 - [x] Keep the fee visible during edits and clear rejected discounts without losing newer input.
-- [ ] Obtain approval, merge and update the HTTPS test site.
+- [x] Obtain approval, merge and update the HTTPS test site.
 
 ## V3 backlog
 
