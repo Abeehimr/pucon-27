@@ -38,3 +38,4 @@ Get organizer approval before adopting a new product, technical, schema or opera
 - D-033 · Approved. Quiz Competition uses the team-size bounds saved in admin, superseding the fixed three-person rule in D-004.
 - D-034 · Approved. Junior Competitive Programming uses the optional semester bounds saved in admin, superseding the fixed semester range in D-004 and D-015.
 - D-035 · Approved. Each module can allow non-students independently of its student semester limits. Pending or confirmed entries lock this setting. Preserve existing eligibility when upgrading.
+- D-036 · Approved. Add Maze Solver to Robotics and Innovate and Pitch to Creative. Start both closed, students only, with fees and team sizes unset.

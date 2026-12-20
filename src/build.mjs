@@ -56,7 +56,7 @@ async function emit(path, html) {
 const back = '<a class="back" href="/#modules">← All modules</a>';
 const icon = (module, lazy = false) => `<img src="/assets/modules/${module.slug}.svg" alt="" width="96" height="96"${lazy ? ' loading="lazy" decoding="async"' : ''}>`;
 const categories = ['All', ...new Set(modules.map(module => module.category))];
-const filters = `<div class="filters" hidden aria-label="Filter competitions">${categories.map(category => `<button type="button" data-filter="${category}" aria-pressed="${category === 'All'}">${category}</button>`).join('')}<span class="filter-count" aria-live="polite">17 modules</span></div>`;
+const filters = `<div class="filters" hidden aria-label="Filter competitions">${categories.map(category => `<button type="button" data-filter="${category}" aria-pressed="${category === 'All'}">${category}</button>`).join('')}<span class="filter-count" aria-live="polite">${modules.length} modules</span></div>`;
 const gradients = ['wide', 'vertical', 'panoramic', 'square'];
 const pixels = '<canvas class="pixel-field" aria-hidden="true"></canvas>';
 function card({ href, slug, name, intro, category, linkLabel }) {
@@ -70,8 +70,13 @@ const supportingCards = [
   { slug: 'registration', name: 'Registration', intro: 'Registration is not open yet.', linkLabel: 'View registration' }
 ].map(item => card({ ...item, href: '/' + item.slug + '/' })).join('');
 
-const orbit = [0, 2, 3, 7, 9, 11, 12, 14, 4, 5, 13, 16].map(index => {
-  const module = modules[index];
+const featured = [
+  'competitive-programming', 'web-hackathon', 'ai-ml-hackathon', 'line-following-robot',
+  'rc-car', 'ui-ux', 'game-design', 'esports-fifa', 'data-analytics', 'capture-the-flag',
+  'reel-deal', 'esports-pubg'
+];
+const orbit = featured.map(slug => {
+  const module = modules.find(item => item.slug === slug);
   return `<a class="orbit-item" href="/modules/${module.slug}/" aria-label="${module.name}" data-category="${module.category}">${icon(module)}<span class="orbit-label" aria-hidden="true">${module.name}</span></a>`;
 }).join('');
 
@@ -97,7 +102,7 @@ await emit('', page('Code the Chaos', `
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration <span aria-hidden="true">↘</span></a></div><p class="pending">Event date to be announced.</p></div>
 </section>
 <aside class="section-index" aria-label="Homepage sections"><div class="rail-track"><div class="rail-fill" aria-hidden="true"></div><div class="rail-marker" aria-hidden="true"><span class="rail-caption">Overview</span><span class="rail-percent">00%</span></div><div class="rail-links"><a href="#overview" aria-label="Overview" aria-current="location">Overview</a><a href="#modules" aria-label="Modules">Modules</a><a href="#explore" aria-label="Explore">Explore</a><a href="#footer" aria-label="Community">Community</a></div></div></aside>
-<section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>17 modules across computing, robotics, design and gaming.</p></div>${filters}${lineup}</section>
+<section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>${modules.length} modules across computing, robotics, creative challenges and gaming.</p></div>${filters}${lineup}</section>
 <section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${supportingCards}</div></section>`));
 
 for (const [index, module] of modules.entries()) {
@@ -156,4 +161,4 @@ if (apiOrigin) {
 }
 
 await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
-console.log('Built 21 pages and 404 fallback.');
+console.log(`Built ${modules.length + 4} pages and 404 fallback.`);

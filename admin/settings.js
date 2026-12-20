@@ -1,6 +1,4 @@
-function friendlySlug(slug) {
-  return slug.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
-}
+import {moduleName} from './reporting.js';
 
 function decimal(raw, title) {
   if (!raw.trim()) return null;
@@ -73,7 +71,7 @@ export function adminSettings(onSaved) {
   async function loadModules() {
     const selected = selector.value;
     modules = new Map((await apiRequest('/modules')).map(item => [item.slug, item]));
-    selector.replaceChildren(...[...modules.keys()].map(slug => new Option(friendlySlug(slug), slug)));
+    selector.replaceChildren(...[...modules.keys()].map(slug => new Option(moduleName(slug), slug)));
     if (modules.has(selected)) selector.value = selected;
     selector.disabled = !modules.size;
     fields.disabled = !modules.size;

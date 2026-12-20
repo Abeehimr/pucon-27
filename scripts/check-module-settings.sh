@@ -35,13 +35,16 @@ import asyncpg
 def modules():
     with urlopen("http://127.0.0.1:8000/api/modules", timeout=5) as response:
         rows = json.load(response)
-    assert len(rows) == len({row["slug"] for row in rows}) == 17
+    assert len(rows) == len({row["slug"] for row in rows}) == 19
     return {row["slug"]: row for row in rows}
 
 
 async def verify():
     seeded = modules()
     assert all(row["availability"] == "closed" for row in seeded.values())
+    for slug in ("maze-solver", "innovate-and-pitch"):
+        assert not seeded[slug]["allow_non_students"]
+        assert seeded[slug]["min_team_size"] is None and seeded[slug]["max_team_size"] is None
     quiz = seeded["quiz-competition"]
     assert quiz["min_team_size"] == quiz["max_team_size"] == 3
     junior = seeded["junior-competitive-programming"]

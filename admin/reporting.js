@@ -3,7 +3,7 @@ const dateTime = new Intl.DateTimeFormat('en-PK', {
   timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short',
 });
 const currency = paisa => money.format(paisa / 100);
-const moduleName = slug => slug.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
+export const moduleName = slug => slug.split('-').map(part => part === 'and' ? part : part[0].toUpperCase() + part.slice(1)).join(' ');
 
 export function adminReporting(navigate) {
   const find = selector => document.querySelector(selector);

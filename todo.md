@@ -111,15 +111,15 @@
 
 ### 3 · Competition catalog
 
-- [ ] Add Maze Solver under Robotics.
-- [ ] Add Innovate and Pitch under Creative.
-- [ ] Create unique branded icons and banners for both.
-- [ ] Verify both pages, homepage filters and registration options.
-- [ ] Seed both closed and students-only in migration 019 with no fees or team sizes.
-- [ ] Derive counts from the catalog and verify 19 modules.
-- [ ] Update schema and decisions log.
-- [ ] Verify admin settings, analytics and reporting locally.
-- [ ] Obtain approval and merge.
+- [x] Add Maze Solver under Robotics.
+- [x] Add Innovate and Pitch under Creative.
+- [x] Create unique branded icons and banners for both.
+- [x] Verify both pages, homepage filters and registration options.
+- [x] Seed both closed and students-only in migration 019 with no fees or team sizes.
+- [x] Derive counts from the catalog and verify 19 modules.
+- [x] Update schema and decisions log.
+- [x] Verify admin settings, analytics and reporting locally.
+- [x] Obtain approval and merge.
 
 ### Final test-site deployment
 

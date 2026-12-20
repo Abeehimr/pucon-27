@@ -31,7 +31,7 @@ assert "connect-src 'self'" in headers["Content-Security-Policy"]
 assert headers["X-Content-Type-Options"] == "nosniff"
 code, _, registration = fetch("/registration/")
 assert code == 200 and f'data-registration-api="{origin}"'.encode() in registration
-for path in ("/modules/quiz-competition/", "/highlights/", "/timeline/"):
+for path in ("/modules/quiz-competition/", "/modules/maze-solver/", "/modules/innovate-and-pitch/", "/highlights/", "/timeline/"):
     assert fetch(path)[0] == 200, path
 for path in ("/never-a-page/", "/_headers", "/admin/", "/api/dashboard"):
     assert fetch(path)[0] == 404, path
@@ -39,7 +39,7 @@ assert b"Page not found" in fetch("/never-a-page/")[2]
 
 status, _, response = fetch("/api/modules")
 modules = json.loads(response)
-assert status == 200 and len(modules) == 17 and all(row["availability"] == "closed" for row in modules)
+assert status == 200 and len(modules) == 19 and all(row["availability"] == "closed" for row in modules)
 # Wait for the edge's response before transmitting a body it can reject from the headers.
 for path, size, content_type in (
     ("/api/receipts/validate", 1_000_001, "image/png"),
