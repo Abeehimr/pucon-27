@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import sys
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -144,5 +145,43 @@ async def verify():
         await connection.close()
 
 
-asyncio.run(verify())
-print("Registration, replay, payment review, rollback and concurrent capacity checks passed.")
+async def verify_quiz_upgrade():
+    # The mail fixture leaves three-person Quiz entries, including a confirmed team.
+    connection = await asyncpg.connect(timeout=5)
+    try:
+        await connection.execute("""
+            UPDATE module_settings SET min_team_size = 3, entry_cap = NULL
+            WHERE slug = 'quiz-competition'
+        """)
+        snapshot = """
+            SELECT r.id, r.status, m.position, m.participant_id, p.receipt_reference
+            FROM registrations r JOIN registration_members m ON m.registration_id = r.id
+            JOIN registration_payments p ON p.registration_id = r.id
+            WHERE r.module_slug = 'quiz-competition' ORDER BY r.id, m.position
+        """
+        before = await connection.fetch(snapshot)
+        assert any(row["status"] == "confirmed" for row in before)
+        await connection.execute(Path("migrations/020_quiz_team_size.sql").read_text())
+        assert await connection.fetch(snapshot) == before
+        with urlopen(base_url + "/api/modules", timeout=5) as response:
+            quiz = next(row for row in json.load(response) if row["slug"] == "quiz-competition")
+        assert (quiz["min_team_size"], quiz["max_team_size"]) == (1, 3)
+        for roster, error in (([21], "team_name"), ([21, 22, 23, 24], "roster_ineligible")):
+            payload = entry(roster, "INVALID")
+            if error == "team_name":
+                payload["team_name"] = None
+            status, result = await asyncio.to_thread(post, payload)
+            assert status == 422 and result["code"] == error, (status, result)
+        for roster in ([21], [22, 23], [24, 25, 26]):
+            status, result = await asyncio.to_thread(post, entry(roster, f"QUIZ-{len(roster)}"))
+            assert status == 201 and result["participant_count"] == len(roster), (status, result)
+    finally:
+        await connection.close()
+
+
+if sys.argv[1:] == ["--quiz-upgrade"]:
+    asyncio.run(verify_quiz_upgrade())
+    print("Quiz upgrade, existing rosters, team names and one-to-three participant checks passed.")
+else:
+    asyncio.run(verify())
+    print("Registration, replay, payment review, rollback and concurrent capacity checks passed.")
