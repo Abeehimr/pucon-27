@@ -19,8 +19,12 @@ const restricted = {min_semester: 1, max_semester: 4, allow_non_students: true};
 assert.ok(eligible(restricted, null) && eligible(restricted, 4) && !eligible(restricted, 5));
 assert.ok(!eligible({allow_non_students: false}, null));
 assert.ok(eligible({allow_non_students: false}, 8));
-const quiz = {max_team_size: 3};
-assert.equal(registrationSteps(quiz, 3).length, 7);
+const quiz = {min_team_size: 1, max_team_size: 3};
+for (const count of [1, 2, 3]) {
+  const participants = ['participant-1', 'participant-2', 'participant-3'].slice(0, count);
+  assert.deepEqual(registrationSteps(quiz, count), ['module', 'team', ...participants, 'discount', 'payment']);
+  assert.equal(firstIncomplete({count, members: []}, quiz), 'team');
+}
 const draft = {count: 3, members: [{complete: true}, {complete: true}], discountReady: true};
 assert.equal(firstIncomplete(draft, quiz), 'team');
 draft.team = 'Team';

@@ -27,6 +27,7 @@ trap cleanup EXIT
 import asyncio
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.request import urlopen
 
 import asyncpg
@@ -46,7 +47,7 @@ async def verify():
         assert not seeded[slug]["allow_non_students"]
         assert seeded[slug]["min_team_size"] is None and seeded[slug]["max_team_size"] is None
     quiz = seeded["quiz-competition"]
-    assert quiz["min_team_size"] == quiz["max_team_size"] == 3
+    assert (quiz["min_team_size"], quiz["max_team_size"]) == (1, 3)
     junior = seeded["junior-competitive-programming"]
     assert quiz["allow_non_students"] and not junior["allow_non_students"]
     assert (junior["min_semester"], junior["max_semester"]) == (1, 4)
@@ -89,6 +90,9 @@ async def verify():
         assert junior["availability"] == "open"
         assert junior["min_semester"] is None and junior["max_semester"] is None
         await connection.execute("RESET ROLE")
+        await connection.execute(Path("migrations/020_quiz_team_size.sql").read_text())
+        custom = modules()["quiz-competition"]
+        assert (custom["min_team_size"], custom["max_team_size"]) == (2, 4)
         await connection.execute("UPDATE module_settings SET deadline_at = $1 WHERE slug = $2",
                                  datetime(2000, 1, 1, tzinfo=UTC), "quiz-competition")
         assert modules()["quiz-competition"]["availability"] == "expired"

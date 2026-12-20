@@ -27,6 +27,8 @@
 
 - `019` (D-036) seeds Maze Solver and Innovate and Pitch as closed, students-only modules. Fee and team sizes remain unset.
 
+- `020` (D-037) lowers the Quiz minimum to one only when both limits are three. Existing registrations and all other ranges remain unchanged.
+
 ## Data and access
 
 - Cards have an internal ID, a unique keyed lookup digest and an encrypted CNIC or B-form number. Rate limits store digested client addresses.

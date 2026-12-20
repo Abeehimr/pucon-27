@@ -30,3 +30,4 @@ openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj /CN=localhost \
 chmod 0644 "$run_dir/smtp.pem"
 "${compose[@]}" cp "$run_dir/smtp.pem" api:/tmp/pucon-fixture-smtp.pem
 "${compose[@]}" exec -T -e SSL_CERT_FILE=/tmp/pucon-fixture-smtp.pem api python - < scripts/test-registration-mail.py
+"${compose[@]}" exec -T api python - --quiz-upgrade < scripts/test-registration-submission.py

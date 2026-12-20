@@ -89,18 +89,23 @@ SELECT pucon_api.create_discount_code('ADMINTEST', 'fixed', 20000);
 DO $$
 BEGIN
     BEGIN
-        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, 1, 8, NULL, 2, 110000, 'percentage', 1000, true);
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 2, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, true);
+        RAISE EXCEPTION 'Changed team size with active entries';
+    EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
+    END;
+    BEGIN
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 1, 3, 1, 8, NULL, 2, 110000, 'percentage', 1000, true);
         RAISE EXCEPTION 'Changed roster constraints with active entries';
     EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
     END;
     BEGIN
-        PERFORM pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, false);
+        PERFORM pucon_api.update_module_settings('quiz-competition', true, 1, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, false);
         RAISE EXCEPTION 'Changed non-student eligibility with active entries';
     EXCEPTION WHEN SQLSTATE 'PZ002' THEN NULL;
     END;
 END
 $$;
-SELECT pucon_api.update_module_settings('quiz-competition', true, 3, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, true);
+SELECT pucon_api.update_module_settings('quiz-competition', true, 1, 3, NULL, NULL, NULL, 2, 110000, 'percentage', 1000, true);
 SQL
 "${compose[@]}" exec -T api python - <<'PYTHON'
 import json
