@@ -24,6 +24,8 @@
   width: 100%; min-width: 0; padding: 12px; color: white; background: var(--color-surface-terminal);
   border: 1px solid var(--line); border-radius: 0; font: inherit; color-scheme: dark;
 }
+.registration-page input::placeholder, .registration-page select:required:invalid { color: #91a1ae; opacity: 1; }
+.registration-page select option { color: white; }
 .registration-page input:focus-visible, .registration-page select:focus-visible,
 .registration-page button:focus-visible, .registration-page summary:focus-visible {
   outline: 2px solid var(--color-accent-lime); outline-offset: 3px;

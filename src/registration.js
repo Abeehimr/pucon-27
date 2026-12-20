@@ -120,7 +120,7 @@ function showTeam() {
   const module = selectedModule();
   const counts = Array.from({length: module.max_team_size - module.min_team_size + 1},
     (_, index) => String(module.min_team_size + index));
-  teamCount.replaceChildren(...counts.map(count => new Option(count, count)));
+  teamCount.replaceChildren(teamCount.options[0], ...counts.map(count => new Option(count, count)));
   teamCount.value = String(draft.teamInput?.count ?? draft.count);
   if (!teamCount.value) teamCount.value = counts[0];
   teamCount.disabled = counts.length === 1;
@@ -513,6 +513,7 @@ async function showPayment() {
   }
   if (step !== 'payment' || visit !== paymentVisit) return;
   showBill(bill, quote);
+  find('#transfer-amount').placeholder = 'e.g. ' + (quote.payable_paisa / 100).toFixed(2);
   if (quote.code_status === 'unavailable') {
     showNotice(note, 'Your discount code is no longer available. Review the updated total before paying.', 'warning');
     save();

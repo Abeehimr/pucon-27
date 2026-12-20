@@ -180,7 +180,7 @@
 
 ### 8 · Registration fields and payment summary
 
-- [ ] Add field examples, selection prompts and a receipt hint. Use the current total as the amount example.
+- [x] Add field examples, selection prompts and a receipt hint. Use the current total as the amount example.
 - [ ] Remove the test transfer message and payment contact while keeping real instructions.
 - [ ] Show status, amounts and help without boxes. Preserve payment warnings.
 - [ ] Set the registration support address to pucon@pucit.edu.pk.
