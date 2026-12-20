@@ -115,7 +115,7 @@
 - [x] Add Innovate and Pitch under Creative.
 - [x] Create unique branded icons and banners for both.
 - [x] Verify both pages, homepage filters and registration options.
-- [ ] Seed both closed and students-only in migration 019 with no fees or team sizes.
+- [x] Seed both closed and students-only in migration 019 with no fees or team sizes.
 - [ ] Derive counts from the catalog and verify 19 modules.
 - [ ] Update schema and decisions log.
 - [ ] Verify admin settings, analytics and reporting locally.

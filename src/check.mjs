@@ -28,7 +28,8 @@ assert.equal(firstIncomplete(draft, quiz), 'participant-3');
 draft.members.push({complete: true});
 assert.equal(firstIncomplete(draft, quiz), 'payment');
 
-const moduleSeed = await readFile(new URL('../backend/migrations/002_seed_module_settings.sql', import.meta.url), 'utf8');
+const moduleSeed = (await Promise.all(['002_seed_module_settings', '019_seed_competitions'].map(name =>
+  readFile(new URL('../backend/migrations/' + name + '.sql', import.meta.url), 'utf8')))).join('\n');
 const seedSlugs = [...moduleSeed.matchAll(/^\s*\('([a-z0-9-]+)',/gm)].map(match => match[1]);
 assert.deepEqual(seedSlugs.sort(), modules.map(module => module.slug).sort(), 'Database seed must match website modules');
 
