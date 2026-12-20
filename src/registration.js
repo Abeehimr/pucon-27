@@ -182,11 +182,11 @@ function showStep(requested, replace = false) {
   if (step === 'team') showTeam();
   if (step === 'discount') {
     discount.value = draft.discountInput ?? draft.code ?? '';
-    quoteContinue.disabled = !quote || quote.code_status === 'unavailable';
+    quoteContinue.disabled = !quote || discount.value.trim() !== draft.code;
     quoteStatus.textContent = '';
     find('#quote-total').hidden = !quote;
     if (quote) showBill(find('#quote-total'), quote);
-    else if (discount.value === (draft.code ?? '')) priceDiscount(discount.value);
+    else priceDiscount(draft.code ?? '', true);
   }
   if (step === 'payment') showPayment();
   save();
@@ -458,41 +458,40 @@ function displayCard(card) {
 
 discount.addEventListener('input', () => {
   draft.discountInput = discount.value;
-  invalidateBill();
-  find('#quote-total').hidden = true;
+  draft.discountReady = false;
   quoteContinue.disabled = true;
   quoteStatus.textContent = '';
   save();
   if (!discount.value.trim()) priceDiscount('');
 });
 
-async function loadQuote(code, status) {
+async function loadQuote(code, status, restoring = false) {
   const request = ++quoteRequest;
+  const editing = () => status === quoteStatus && discount.value.trim() !== code;
   showNotice(status, 'Checking the fee…');
   try {
     const result = await registrationQuote(origin, draft.module, draft.members[0], code);
     if (request !== quoteRequest) return false;
+    if (editing() && !restoring) return false;
     quote = result;
     draft.code = result.code_status === 'unavailable' ? '' : code;
-    draft.discountInput = code;
-    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Apply another code or clear the field to continue.'
+    if (!editing()) draft.discountInput = draft.code;
+    showNotice(status, result.code_status === 'unavailable' ? 'That code is unavailable. Try another code or continue with the total shown.'
       : result.code_status === 'no_extra_saving' ? 'Your current discount already gives the best price.' : '',
     result.code_status === 'unavailable' ? 'warning' : 'info');
     return true;
   } catch (error) {
-    if (request === quoteRequest) showNotice(status, error.message || 'Could not load the fee. Try again.', 'error');
+    if (request === quoteRequest && (!editing() || restoring)) showNotice(status, error.message || 'Could not load the fee. Try again.', 'error');
     return false;
   }
 }
 
-async function priceDiscount(code) {
-  quote = undefined;
+async function priceDiscount(code, restoring = false) {
   quoteContinue.disabled = true;
-  find('#quote-total').hidden = true;
-  if (await loadQuote(code, quoteStatus)) {
+  if (await loadQuote(code, quoteStatus, restoring)) {
     showBill(find('#quote-total'), quote);
-    quoteContinue.disabled = quote.code_status === 'unavailable';
-    if (!code) discount.value = '';
+    discount.value = draft.discountInput;
+    quoteContinue.disabled = discount.value.trim() !== draft.code;
     save();
   }
 }
@@ -501,7 +500,7 @@ find('#quote-form').addEventListener('submit', event => {
   priceDiscount(discount.value.trim());
 });
 quoteContinue.addEventListener('click', () => {
-  if (!quote || quote.code_status === 'unavailable') return;
+  if (!quote || discount.value.trim() !== draft.code) return;
   draft.discountReady = true;
   goNext();
 });
@@ -618,7 +617,7 @@ submit.addEventListener('click', async () => {
     if (!response.ok) {
       if (result.code === 'quote_changed' && result.quote) {
         quote = result.quote;
-        if (quote.code_status === 'unavailable') draft.code = '';
+        if (quote.code_status === 'unavailable') draft.discountInput = draft.code = '';
         showPaymentBill();
         save();
       }
