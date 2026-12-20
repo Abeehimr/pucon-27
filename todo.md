@@ -102,7 +102,7 @@
 - [x] Add migration 018 and preserve existing eligibility.
 - [x] Expose the setting through both APIs and add the admin checkbox.
 - [x] Audit changes and lock them for pending or confirmed entries.
-- [ ] Apply semester limits only to students.
+- [x] Apply semester limits only to students.
 - [ ] Validate new cards, saved cards and restored drafts.
 - [ ] Enforce eligibility on submission and admin roster corrections.
 - [ ] Update schema and decisions log.

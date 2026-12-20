@@ -11,7 +11,7 @@ class RosterTests(unittest.TestCase):
                 self.assertEqual(
                     roster_is_eligible(
                         [None] * count, min_team_size=3, max_team_size=3,
-                        min_semester=None, max_semester=None,
+                        min_semester=None, max_semester=None, allow_non_students=True,
                     ),
                     count == 3,
                 )
@@ -22,7 +22,7 @@ class RosterTests(unittest.TestCase):
                 self.assertEqual(
                     roster_is_eligible(
                         semesters, min_team_size=1, max_team_size=2,
-                        min_semester=1, max_semester=4,
+                        min_semester=1, max_semester=4, allow_non_students=False,
                     ),
                     eligible,
                 )
@@ -33,14 +33,22 @@ class RosterTests(unittest.TestCase):
                 self.assertEqual(
                     roster_is_eligible(
                         [semester], min_team_size=1, max_team_size=1,
-                        min_semester=None, max_semester=None,
+                        min_semester=None, max_semester=None, allow_non_students=True,
                     ),
                     eligible,
                 )
 
+    def test_non_students_are_independent_of_student_bounds(self):
+        rules = dict(min_team_size=1, max_team_size=2, min_semester=2, max_semester=4)
+        self.assertTrue(roster_is_eligible([None, 3], **rules, allow_non_students=True))
+        self.assertFalse(roster_is_eligible([None, 5], **rules, allow_non_students=True))
+        rules.update(min_semester=None, max_semester=None)
+        self.assertFalse(roster_is_eligible([None, 3], **rules, allow_non_students=False))
+        self.assertTrue(roster_is_eligible([1, 8], **rules, allow_non_students=False))
+
     def test_unconfigured_team_sizes_are_ineligible(self):
         self.assertFalse(roster_is_eligible(
-            [2], min_team_size=None, max_team_size=None, min_semester=None, max_semester=None,
+            [2], min_team_size=None, max_team_size=None, min_semester=None, max_semester=None, allow_non_students=True,
         ))
 
 
