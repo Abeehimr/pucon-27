@@ -134,7 +134,11 @@ for (const route of routes) {
     if (fragment) assert.ok((await readFile(target, 'utf8')).includes('id="' + fragment + '"'), link);
   }
   if (route === '/registration/' && html.includes('data-registration-api=')) {
-    assert.ok(html.includes('id="participant-lookup"') && html.includes('id="participant-card"'));
+    const participant = html.split('<form id="participant-form"')[1].split('</form>')[0];
+    assert.ok(participant.includes('id="participant-id"'));
+    assert.match(participant, /<fieldset id="participant-fields"[^>]*disabled>/);
+    assert.equal(participant.match(/data-card-field=/g).length, 6);
+    assert.equal(participant.match(/type="submit"/g).length, 1);
     const panel = html.split('class="receipt-panel">')[1].split('</div>')[0];
     for (const id of ['transfer-receipt', 'receipt-status', 'receipt-preview', 'receipt-replace', 'receipt-remove']) {
       assert.ok(panel.includes('id="' + id + '"'), id + ' belongs inside the receipt panel');

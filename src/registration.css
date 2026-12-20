@@ -34,7 +34,6 @@
 .registration-page form:not(#registration-module), #registration-payment { display: grid; gap: 18px; }
 .registration-page button { justify-self: start; cursor: pointer; }
 .registration-page button:disabled { opacity: .5; cursor: default; }
-.registration-lookup { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .registration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 #registration-navigation { margin-bottom: 12px; }
 #registration-navigation button { min-height: 44px; padding: 0; }
@@ -43,10 +42,8 @@
 #registration-navigation button:hover { color: white; }
 .registration-text-button { background: none; border: 0; color: var(--color-ink-secondary); font: inherit; text-decoration: underline; }
 .registration-notice { background: var(--color-surface-terminal); border-inline-start: 3px solid var(--color-accent-lime); padding: 14px 18px; }
-#participant-card, #participant-help { margin-top: 18px; }
-#participant-card h2 { font-size: 25px; margin-bottom: 12px; }
-#participant-help button, #quote-continue { margin-top: 14px; }
-#participant-status:not(:empty), #quote-status:not(:empty) { margin-top: 12px; color: var(--color-ink-secondary); }
+#quote-continue { margin-top: 14px; }
+#quote-status:not(:empty) { margin-top: 12px; color: var(--color-ink-secondary); }
 .registration-page dl {
   display: grid; grid-template-columns: 1fr minmax(0, 1fr); gap: 8px 16px;
   margin: 0 0 16px; border-block: 1px solid var(--line); padding: 16px 0;
@@ -70,9 +67,12 @@
 #registration-confirmation { border-inline-start: 3px solid var(--color-accent-lime); padding-left: 18px; }
 #registration-confirmation p + p { margin-top: 10px; }
 @media (max-width: 600px) {
-  .registration-grid, .registration-modules, .registration-lookup { grid-template-columns: minmax(0, 1fr); }
+  .registration-grid, .registration-modules { grid-template-columns: minmax(0, 1fr); }
 }
 
+#participant-fields:disabled { opacity: .65; }
+#participant-fields input:read-only, #participant-fields select:disabled { color: var(--color-ink-secondary); opacity: 1; }
+#participant-help { overflow-wrap: anywhere; }
 .registration-page .required-mark { color: var(--color-accent-lime); }
 
 .registration-page .registration-heading h1 { scroll-margin-top: 96px; font-family: var(--font-display); font-size: clamp(22px, 4.1vw, 40px); line-height: 1.4; }
