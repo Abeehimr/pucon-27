@@ -107,7 +107,7 @@ ERRORS = {
     "PJ007": (404, "Participant card not found."),
     "PJ009": (409, "Cancel the registration before permanently deleting it."),
     "PJ008": (422, "Enter a team name for this module."),
-    "PJ010": (409, "This team name is already in use in this module."),
+    "PJ010": (409, "This roster already uses that team name in this module."),
     "23505": (409, "This change conflicts with an existing record."),
     "23514": (422, "Check the registration, participant or payment fields."),
 }

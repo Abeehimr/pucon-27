@@ -77,10 +77,10 @@ BEGIN
     ) THEN
         RAISE EXCEPTION USING ERRCODE = 'PJ006', MESSAGE = 'Participant already registered';
     END IF;
-    IF team IS NOT NULL AND EXISTS (
+    IF repeats AND team IS NOT NULL AND array_position(members, NULL) IS NULL AND EXISTS (
         SELECT FROM public.registrations r
         WHERE r.module_slug = module_value AND r.status IN ('pending', 'confirmed')
-          AND r.id IS DISTINCT FROM current_entry
+          AND r.id IS DISTINCT FROM current_entry AND r.roster_key = pucon_api.roster_digest(members)
           AND lower(btrim(regexp_replace(r.team_name, '[[:space:]]+', ' ', 'g')))
             = lower(btrim(regexp_replace(team, '[[:space:]]+', ' ', 'g')))
     ) THEN
@@ -181,7 +181,9 @@ $$;
 CREATE FUNCTION pucon_api.check_entry_quote(module_value text, team text, digests bytea[])
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
     SELECT pucon_api.check_module_entry(m.slug, m.allow_repeat_entries, team,
-        ARRAY(SELECT id FROM public.participant_cards WHERE id_digest = ANY(digests)), NULL)
+        -- Keep a NULL for each new card so a partial match cannot look like the entire team.
+        ARRAY(SELECT c.id FROM unnest(digests) AS input(digest)
+              LEFT JOIN public.participant_cards c ON c.id_digest = input.digest), NULL)
     FROM public.module_settings m WHERE m.slug = module_value
 $$;
 REVOKE EXECUTE ON FUNCTION pucon_api.check_entry_quote(text,text,bytea[]) FROM PUBLIC;

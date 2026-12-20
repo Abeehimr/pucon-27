@@ -130,8 +130,8 @@ function showTeam() {
   const guidance = counts.length === 1 ? 'This module requires exactly ' + counts[0] + ' participants.'
     : 'Choose ' + counts[0] + ' to ' + counts.at(-1) + ' participants.';
   find('#roster-rules').textContent = guidance + ' ' + eligibilityNote(module)
-    + ' Choose a unique team name. ' + (module.allow_repeat_entries
-      ? 'Participants may enter more than once.' : 'Each participant can join only one team in this module.');
+    + ' ' + (module.allow_repeat_entries
+      ? 'Repeat entries are allowed. If the same participants enter again, use a different team name.' : 'Each participant can join only one team in this module.');
 }
 
 function writeLocation(key, replace) {

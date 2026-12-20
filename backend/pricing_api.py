@@ -26,7 +26,7 @@ FCIT_DOMAINS = frozenset(
 
 ENTRY_CONFLICTS = {
     "PJ006": "A participant already has an active entry in this module.",
-    "PJ010": "This team name is taken in this module. Choose a different name.",
+    "PJ010": "These participants already have an entry with this name. Choose a different team name.",
 }
 
 

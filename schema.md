@@ -28,7 +28,7 @@
 - `019` (D-036) seeds Maze Solver and Innovate and Pitch as closed, students-only modules. Fee and team sizes remain unset.
 
 - `020` (D-037) lowers the Quiz minimum to one only when both limits are three. Existing registrations and all other ranges remain unchanged.
-- `021` adds module_settings.allow_repeat_entries (boolean, default false) and exposes it through registration_modules. Module-locked writes replace the active captain and roster unique indexes. Active team names must be distinct per module after case and whitespace normalization.
+- `021` adds module_settings.allow_repeat_entries (boolean, default false) and exposes it through registration_modules. Module-locked writes replace the active captain and roster unique indexes. Names must be distinct only for the same active roster in a module after case and whitespace normalization.
 
 ## Data and access
 
