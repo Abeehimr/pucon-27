@@ -133,6 +133,22 @@ for (const slug of ['highlights', 'timeline', 'registration']) {
 assert.equal(artwork.size, modules.length + 3);
 assert.equal(banners.size, modules.length + 3);
 assert.equal(home.split('class="lineup-card"').length - 1, modules.length + 3);
+const site = 'https://pucon.pucit.edu.pk';
+const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
+assert.equal(sitemap.split('<loc>').length - 1, routes.length);
+assert.ok((await readFile(join(dist, 'robots.txt'), 'utf8')).includes('Sitemap: ' + site + '/sitemap.xml'));
+const descriptions = new Set();
+for (const route of routes) {
+  const html = await readFile(join(dist, route, 'index.html'), 'utf8');
+  assert.ok(sitemap.includes('<loc>' + site + route + '</loc>'), route);
+  assert.ok(html.includes('<link rel="canonical" href="' + site + route + '">'), route);
+  descriptions.add(html.match(/<meta name="description" content="([^"]+)">/)[1]);
+}
+assert.equal(descriptions.size, routes.length);
+const front = await readFile(join(dist, 'index.html'), 'utf8');
+assert.match(front, /<title>PUCON ’27 \| Computing Convention at PUCIT, Lahore<\/title>/);
+JSON.parse(front.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+assert.match(await readFile(join(dist, '404.html'), 'utf8'), /<meta name="robots" content="noindex">/);
 const files = await readdir(dist, { recursive: true });
 assert.equal(files.filter(file => file.endsWith('index.html')).length, routes.length);
 for (const route of routes) {

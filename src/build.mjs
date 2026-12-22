@@ -25,12 +25,26 @@ const navigation = [
   ['/timeline/', 'Event timeline'], ['/registration/', 'Registration']
 ];
 
-function page(title, content, path = '/') {
+const siteOrigin = 'https://pucon.pucit.edu.pk';
+const siteDescription = 'PUCON ’27 is the computing convention at PUCIT (FCIT), University of the Punjab, Lahore: programming, robotics, creative and esports competitions.';
+const organization = { '@type': 'Organization', name: 'PUCON', url: siteOrigin + '/', logo: siteOrigin + '/assets/brand/logo-white.png', sameAs: ['https://instagram.com/pucon.fcit'] };
+const structuredData = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', name: 'PUCON', alternateName: ['PUCON ’27', 'PUCON PUCIT'], url: siteOrigin + '/' },
+  organization
+] });
+
+// A null path marks a page that search engines must not index.
+function page(title, content, path, description = siteDescription) {
+  const fullTitle = path === '/' ? title : `${title} | PUCON ’27`;
+  const searchTags = path === null ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${siteOrigin}${path}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PUCON"><meta property="og:title" content="${fullTitle}"><meta property="og:description" content="${description}"><meta property="og:url" content="${siteOrigin}${path}"><meta property="og:image" content="${siteOrigin}/assets/highlights/08.webp"><meta name="twitter:card" content="summary_large_image">${path === '/' ? `
+<script type="application/ld+json">${structuredData}</script>` : ''}`;
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1${apiOrigin && path === '/registration/' ? ', interactive-widget=resizes-content' : ''}">
-<title>${title} | PUCON ’27</title>
-<meta name="description" content="PUCON ’27 — Computing convention at FCIT, University of the Punjab.">
+<title>${fullTitle}</title>
+<meta name="description" content="${description}">
+${searchTags}
 <link rel="icon" href="/assets/brand/logo-white.png">
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/${styleName}">
 ${apiOrigin && path === '/registration/' ? '<link rel="stylesheet" href="/registration.css">' : ''}
@@ -95,18 +109,18 @@ await Promise.all([
   cp(join(root, 'src/hero.js'), join(dist, 'hero.js')),
   cp(join(root, 'src/pixels.js'), join(dist, 'pixels.js'))
 ]);
-await emit('', page('Code the Chaos', `
+await emit('', page('PUCON ’27 | Computing Convention at PUCIT, Lahore', `
 <section class="hero" id="overview">
   <div class="hero-pixels" data-gradient="panoramic">${pixels}</div><div class="orbit-stage" role="group" aria-label="Featured module links"><div class="orbit-track">${orbit}</div></div>
-  <div class="hero-copy"><div class="hero-logo"><img src="/assets/brand/logo-white.png" alt="PUCON official logo" width="1496" height="1728"></div><p class="eyebrow">FCIT / University of the Punjab</p><h1><span class="wordmark-text">PUCON</span><span class="wordmark-edition">’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">A computing convention where code, creativity, robotics and competitive gaming come together.</p>
+  <div class="hero-copy"><div class="hero-logo"><img src="/assets/brand/logo-white.png" alt="PUCON official logo" width="1496" height="1728"></div><p class="eyebrow">FCIT / University of the Punjab</p><h1><span class="wordmark-text">PUCON</span><span class="wordmark-edition">’27</span></h1><p class="slogan">CODE THE CHAOS.</p><p class="intro">The computing convention of PUCIT (FCIT), University of the Punjab, Lahore, where code, creativity, robotics and competitive gaming come together.</p>
   <div class="hero-actions"><a class="button" href="#modules">Explore modules <span aria-hidden="true">↘</span></a><a class="button secondary" href="/registration/">Registration <span aria-hidden="true">↘</span></a></div><p class="pending">Event date to be announced.</p></div>
 </section>
 <aside class="section-index" aria-label="Homepage sections"><div class="rail-track"><div class="rail-fill" aria-hidden="true"></div><div class="rail-marker" aria-hidden="true"><span class="rail-caption">Overview</span><span class="rail-percent">00%</span></div><div class="rail-links"><a href="#overview" aria-label="Overview" aria-current="location">Overview</a><a href="#modules" aria-label="Modules">Modules</a><a href="#explore" aria-label="Explore">Explore</a><a href="#footer" aria-label="Community">Community</a></div></div></aside>
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>${modules.length} modules across computing, robotics, creative challenges and gaming.</p></div>${filters}${lineup}</section>
-<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${supportingCards}</div></section>`));
+<section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${supportingCards}</div></section>`, '/'));
 
 for (const [index, module] of modules.entries()) {
-  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`));
+  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`, '/modules/' + module.slug + '/', `${module.name} at PUCON ’27, PUCIT, University of the Punjab, Lahore. ${module.intro}`));
 }
 
 const highlightPhotos = [
@@ -132,10 +146,10 @@ const photoDimensions = { '07': [853, 1280], '14': [853, 1280], '13': [1280, 117
 await emit('highlights', page('Highlights', `<section class="wrap detail highlights-page"><div class="page-heading"><h1>Highlights</h1><p class="intro">Moments from previous editions of PUCON.</p></div><div class="comic-grid">${highlightPhotos.map(([number, label, alt, layout], index) => {
   const [width, height] = photoDimensions[number] || [1280, 853];
   return `<figure class="${layout}"><img src="/assets/highlights/${number}.webp" alt="${alt}" width="${width}" height="${height}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><figcaption>${label}</figcaption></figure>`;
-}).join('')}</div></section>`, '/highlights/'));
+}).join('')}</div></section>`, '/highlights/', 'Photos from previous editions of PUCON, the computing convention at PUCIT, University of the Punjab, Lahore.'));
 
 function supportingDetail({ slug, title, status, description, actions }) {
-  return page(title, `<section class="wrap detail supporting-detail"><div><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></div><img class="supporting-illustration" src="/assets/banner-illustrations/${slug}.svg" alt=""></section>`, '/' + slug + '/');
+  return page(title, `<section class="wrap detail supporting-detail"><div><div class="page-heading"><h1>${title}</h1><p class="intro">${description}</p></div><p class="supporting-status">${status}</p><div class="supporting-actions">${actions}</div></div><img class="supporting-illustration" src="/assets/banner-illustrations/${slug}.svg" alt=""></section>`, '/' + slug + '/', `${title} for PUCON ’27 at PUCIT, University of the Punjab, Lahore. ${description}`);
 }
 const exploreButton = '<a class="button" href="/#modules">Explore modules <span aria-hidden="true">↘</span></a>';
 await emit('timeline', supportingDetail({
@@ -148,7 +162,7 @@ if (apiOrigin) {
   const options = modules.map(({ slug, name }) => `<button type="submit" class="registration-module" data-module="${slug}" disabled><img src="/assets/modules/${slug}.svg" alt="" width="48" height="48"><span><strong>${name}</strong><small></small></span></button>`).join('');
   await emit('registration', page('Registration', markup
     .replace('__REGISTRATION_API__', apiOrigin)
-    .replace('__REGISTRATION_MODULES__', options), '/registration/'));
+    .replace('__REGISTRATION_MODULES__', options), '/registration/', 'Register for PUCON ’27 competitions at PUCIT, University of the Punjab, Lahore.'));
   await Promise.all(['registration.js', 'registration-pricing.js', 'registration-payment.js', 'registration-roster.js', 'registration.css'].map(asset =>
     cp(join(root, 'src', asset), join(dist, asset))
   ));
@@ -160,5 +174,12 @@ if (apiOrigin) {
   }));
 }
 
-await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>'));
+await writeFile(join(dist, '404.html'), page('Page not found', '<section class="wrap detail"><h1>Page not found</h1><a class="button" href="/">Back to home</a></section>', null));
+const indexed = ['/', '/highlights/', '/timeline/', '/registration/', ...modules.map(module => `/modules/${module.slug}/`)];
+await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${indexed.map(path => `<url><loc>${siteOrigin}${path}</loc></url>`).join('\n')}
+</urlset>
+`);
+await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteOrigin}/sitemap.xml\n`);
 console.log(`Built ${modules.length + 4} pages and 404 fallback.`);
