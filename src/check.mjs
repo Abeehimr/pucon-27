@@ -133,6 +133,19 @@ for (const slug of ['highlights', 'timeline', 'registration']) {
 assert.equal(artwork.size, modules.length + 3);
 assert.equal(banners.size, modules.length + 3);
 assert.equal(home.split('class="lineup-card"').length - 1, modules.length + 3);
+const unpublished = ['data-analytics', 'capture-the-flag', 'reel-deal'];
+for (const { slug } of modules) {
+  const html = await readFile(join(dist, 'modules', slug, 'index.html'), 'utf8');
+  const published = !unpublished.includes(slug);
+  assert.equal(html.includes('Competition details will be announced here.'), !published, slug);
+  assert.equal(html.includes('class="facts"'), published, slug);
+  assert.ok(!html.includes('data-gradient=') && !html.includes('id="at-a-glance"'), slug);
+  for (const id of ['overview', 'format', 'rules', 'module-head']) assert.equal(html.includes(`<h2 id="${id}">`), published, slug + ' ' + id);
+  assert.ok(!html.includes('[TBA]') && !html.includes('robotics-common') && !/PUcon/.test(html), slug);
+}
+const aiml = await readFile(join(dist, 'modules/ai-ml-hackathon/index.html'), 'utf8');
+assert.ok(aiml.includes('There is no submission limit.') && aiml.includes('advance as finalists'));
+
 const site = 'https://pucon.pucit.edu.pk';
 const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
 assert.equal(sitemap.split('<loc>').length - 1, routes.length);

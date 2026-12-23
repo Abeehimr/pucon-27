@@ -43,7 +43,6 @@ const railCaption = document.querySelector('.rail-caption');
 const railPercent = document.querySelector('.rail-percent');
 const links = [...document.querySelectorAll('.section-index a')];
 const sections = links.map(link => document.querySelector(link.hash));
-const panels = [...document.querySelectorAll('.detail-art')];
 let pixelAttempted = !motion.matches;
 let renderPixels = pixelAttempted ? createPixels(heroCanvas) : null;
 let paused = false;
@@ -54,7 +53,6 @@ let lastTime = 0;
 let frame = 0;
 let heroVisible = false;
 let lastPixelFrame = -Infinity;
-let panelsObserved = false;
 let orbitWidth = 0, orbitHeight = 0, orbitSize = 0;
 let logoClearX = 0, logoClearY = 0;
 let previousScroll = window.scrollY || 0;
@@ -68,22 +66,10 @@ const observer = new IntersectionObserver(entries => {
     if (entry.target === hero) {
       heroVisible = entry.isIntersecting;
       hero.classList.toggle('offscreen', !heroVisible);
-    } else {
-      entry.target.classList.toggle('pixel-visible', entry.isIntersecting);
     }
   }
   schedule();
 });
-function observePanels() {
-  const desktop = window.innerWidth > 760;
-  if (desktop === panelsObserved) return;
-  panelsObserved = desktop;
-  panels.forEach(panel => {
-    if (desktop) observer.observe(panel);
-    else { observer.unobserve(panel); panel.classList.remove('pixel-visible'); }
-  });
-}
-observePanels();
 if (hero) {
   orbitTrack.classList.add('kinetic');
   if (!motion.matches) {
@@ -165,7 +151,7 @@ window.addEventListener('scroll', () => {
   previousScrollTime = now;
   updateSection();
 }, { passive: true });
-window.addEventListener('resize', () => { updateSection(); measureOrbit(); positionOrbit(0); observePanels(); });
+window.addEventListener('resize', () => { updateSection(); measureOrbit(); positionOrbit(0); });
 updateSection();
 
 function finishIntro() {
@@ -315,4 +301,4 @@ const reveal = new IntersectionObserver(entries => {
     if (!paused && !motion.matches) entry.target.animate([{ opacity: .55, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
 }, { threshold: .12 });
-if (window.innerWidth > 760) document.querySelectorAll('.section-head,.module-list li,.next-grid a,.detail-grid,.comic-grid figure').forEach(item => reveal.observe(item));
+if (window.innerWidth > 760) document.querySelectorAll('.section-head,.module-list li,.next-grid a,.module-hero,.comic-grid figure').forEach(item => reveal.observe(item));
