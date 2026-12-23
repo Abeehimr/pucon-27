@@ -119,8 +119,44 @@ await emit('', page('PUCON ’27 | Computing Convention at PUCIT, Lahore', `
 <section id="modules" class="wrap lineup"><div class="section-head"><h2>Find your challenge.</h2><p>${modules.length} modules across computing, robotics, creative challenges and gaming.</p></div>${filters}${lineup}</section>
 <section class="wrap next" id="explore"><h2>Explore PUCON.</h2><div class="next-grid">${supportingCards}</div></section>`, '/'));
 
-for (const [index, module] of modules.entries()) {
-  await emit('modules/' + module.slug, page(module.name, `<section class="wrap detail">${back}<div class="detail-grid"><div><p class="eyebrow">${module.category}</p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="notice">Competition details will be announced here.</div><a class="button" href="/registration/">Registration ↗</a></div><div class="detail-art" data-gradient="${gradients[index % gradients.length]}">${icon(module)}</div></div></section>`, '/modules/' + module.slug + '/', `${module.name} at PUCON ’27, PUCIT, University of the Punjab, Lahore. ${module.intro}`));
+const roboticsCommon = await readFile(join(root, 'src/module-details/robotics-common.html'), 'utf8');
+// Modules without a rulebook file keep the pending notice.
+async function moduleDetails(slug) {
+  try {
+    return (await readFile(join(root, 'src/module-details', slug + '.html'), 'utf8')).replace('<!-- robotics-common -->\n', () => roboticsCommon);
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+// The rulebook's "At a glance" table becomes the fact strip under the title.
+function moduleBody(details) {
+  let facts = '';
+  const body = details.replace(/<h2 id="at-a-glance">.*?<\/h2>\n(<div class="table-scroll".*?<\/div>)\n/, (_, table) => {
+    facts = `<dl class="facts">${[...table.matchAll(/<th scope="row">(.*?)<\/th><td>(.*?)<\/td>/g)].map(([, term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    return '';
+  });
+  const links = [];
+  const sections = body.split(/(?=<h2 )/).map(part => {
+    const heading = part.match(/^<h2 id="([^"]+)">(.*?)<\/h2>/);
+    if (!heading) return part;
+    const [, id, title] = heading;
+    links.push(`<a href="#${id}">${title}</a>`);
+    // Long rulebooks fold into one block per topic; the first stays open.
+    if (id === 'rules') part = part.split(/(?=<h3>)/).map((block, i) => i ? block.replace(/^<h3>(.*?)<\/h3>([\s\S]*)$/, (_, topic, rest) => `<details${i === 1 ? ' open' : ''}><summary><h3>${topic}</h3></summary>${rest}</details>\n`) : block).join('');
+    return `<section class="rule-${id}">${part}</section>`;
+  }).join('');
+  return { facts, rulebook: `<div class="rulebook-layout"><aside class="page-links" aria-label="On this page">${links.join('')}</aside><div class="rulebook">${sections}</div></div>` };
+}
+
+for (const module of modules) {
+  const details = await moduleDetails(module.slug);
+  const { facts, rulebook } = details ? moduleBody(details) : { facts: '', rulebook: '<div class="notice">Competition details will be announced here.</div>' };
+  const rulesButton = details ? '<a class="button secondary" href="#rules">Read the rules <span aria-hidden="true">↓</span></a>' : '';
+  await emit('modules/' + module.slug, page(module.name, `<article class="wrap detail module-page" data-category="${module.category}">${back}
+<header class="module-hero"><div><p class="module-tag">${icon(module)}<span>${module.category}</span></p><h1>${module.name}</h1><p class="intro">${module.intro}</p><div class="module-actions"><a class="button" href="/registration/">Registration <span aria-hidden="true">↗</span></a>${rulesButton}</div></div><img class="module-hero-art" src="/assets/banner-illustrations/${module.slug}.svg" alt=""></header>
+${facts}${rulebook}</article>`, '/modules/' + module.slug + '/', `${module.name} at PUCON ’27, PUCIT, University of the Punjab, Lahore. ${module.intro}`));
 }
 
 const highlightPhotos = [
